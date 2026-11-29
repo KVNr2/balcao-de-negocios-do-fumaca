@@ -23,6 +23,7 @@ jobs:
           python-version: "3.12"
       - run: pip install beautifulsoup4
       - run: python3 tools/atualizar_comps.py
+      - run: python3 tools/atualizar_comps_grind.py
       - name: Atualizar a versão dos arquivos e publicar se mudou
         run: |
           if [ -n "$(git status --porcelain data)" ]; then

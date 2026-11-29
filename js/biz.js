@@ -430,9 +430,38 @@ function renderWKMine(){
 
 /* ================= matchups ================= */
 let MU = null;                      // data/matchups.json
-const LINE_RX = {espada:/espad|sword/i,machado:/machad|\baxe/i,maca:/maç|\bmace/i,martelo:/martel|hammer/i,lanca:/lanç|spear|pike|glaive/i,bordao:/bordõ|bordão|quarterstaff/i,adaga:/adag|dagger/i,luvas:/luva|gloves|bracer|fists/i,arco:/\barco|\bbow\b|longbow|warbow/i,besta:/besta|crossbow|boltcaster|repeater/i,metamorfo:/metamorf|shapeshift/i,fogo:/fogo|\bfire/i,gelo:/gelo|frost/i,arcano:/arcan/i,sagrado:/sagrad|holy/i,natureza:/naturez|nature/i,maldito:/maldit|amaldi|curse/i};
+/* Os textos das fichas foram escritos com nomes de habilidades e itens em inglês.
+   A tradução vem dos mesmos dicionários do Patch (skills.json e nomes-ptbr.json):
+   troca o nome no texto e cola o ícone da skill, como já acontece nas notas de patch. */
+let MU_NOMES=null, MU_SKILLS=null, MU_MAP=null, MU_RE=null;
+const muNorm = s => String(s==null?"":s).replace(/\s*\([^)]*\)/g,"").trim().replace(/\s+/g," ").toLocaleLowerCase("pt-BR");
+function muPrepara(){
+  if(MU_RE) return;
+  const alvo=MU.map(m=>[m.w,m.ameaca,m.outras,m.janela,m.guardar,m.erro,m.patch,...[].concat(m.forte_contra||[])].filter(Boolean).join(" ")).join(" ").toLocaleLowerCase("pt-BR");
+  const vistos=new Set(), pares=[];
+  const add=(en,pt)=>{ const k=muNorm(en); if(k.length<4||vistos.has(k)||!alvo.includes(k)) return; vistos.add(k); pares.push({nome:String(en).trim(),pt:String(pt||en).trim()}); };
+  for(const v of Object.values((MU_SKILLS&&MU_SKILLS.s)||{})) if(v&&v[2]) add(v[2],v[0]||v[2]);
+  for(const [en,pt] of Object.entries((MU_NOMES&&MU_NOMES.i)||{})) add(en,pt);
+  for(const [en,pt] of Object.entries((MU_NOMES&&MU_NOMES.h)||{})) add(en,pt);
+  pares.sort((a,b)=>b.nome.length-a.nome.length);
+  MU_MAP=new Map(pares.map(v=>[muNorm(v.nome),v]));
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  MU_RE=pares.length?new RegExp("(^|[^\\p{L}\\p{N}])("+pares.map(v=>esc(v.nome)).join("|")+")(?=$|[^\\p{L}\\p{N}])","giu"):null;
+}
+function muTexto(txt){
+  const s=String(txt==null?"":txt); if(!s) return s;
+  const comIcon=x=>typeof ptTextoSkills==="function"?ptTextoSkills(x):document.createTextNode(x);
+  if(typeof LANG!=="undefined"&&LANG==="en") return comIcon(s); /* nome original, mas com o ícone da skill */
+  muPrepara();
+  const trad=MU_RE?s.replace(MU_RE,(tudo,antes,nome)=>{ const v=MU_MAP.get(muNorm(nome)); return antes+(v?v.pt:nome); }):s;
+  return comIcon(trad);
+}
+const LINE_RX ={espada:/espad|sword/i,machado:/machad|\baxe/i,maca:/maç|\bmace/i,martelo:/martel|hammer/i,lanca:/lanç|spear|pike|glaive/i,bordao:/bordõ|bordão|quarterstaff/i,adaga:/adag|dagger/i,luvas:/luva|gloves|bracer|fists/i,arco:/\barco|\bbow\b|longbow|warbow/i,besta:/besta|crossbow|boltcaster|repeater/i,metamorfo:/metamorf|shapeshift/i,fogo:/fogo|\bfire/i,gelo:/gelo|frost/i,arcano:/arcan/i,sagrado:/sagrad|holy/i,natureza:/naturez|nature/i,maldito:/maldit|amaldi|curse/i};
 async function renderMU(){
-  const box=$("muCards"); if(!MU){ box.textContent="Abrindo as fichas…"; try{ MU=await need("matchups"); }catch(e){ box.textContent="Não consegui abrir as fichas agora."; return; } }
+  const box=$("muCards"); if(!MU){ box.textContent="Abrindo as fichas…"; try{
+    const [d,dic]=await Promise.all([need("matchups"),ptGaranteDados()]);
+    MU=d; MU_NOMES=dic.nomes; MU_SKILLS=dic.skills;
+  }catch(e){ box.textContent="Não consegui abrir as fichas agora."; return; } }
   const q=($("muFind").value||"").trim().toLowerCase(), hi=$("muMine").checked, mine=LINES.filter(([k])=>wl(k)>=2).map(([k])=>k);
   box.textContent="";
   for(const m of MU){ if(q&&!(m.w+" "+(LINE_NAME[m.l]||"")).toLowerCase().includes(q)) continue;
@@ -443,10 +472,10 @@ async function renderMU(){
       if(m.sp&&m.sp.length){ const sk=el("div",{class:"mu-sks",title:"Habilidades mais usadas nas builds com esta arma"}); m.sp.forEach((id,i)=>{ const b=el("span",{class:"mu-sk"+(i===3?" pas":"")}); b.append(spellImg(id,"mu-sp"),el("i",{text:["Q","W","E","P"][i]||""})); sk.append(b); }); hd.append(sk); }
       return hd; };
     card.append(head());
-    const dl=el("dl"); const row=(t,d,cls)=>{ if(!d) return; dl.append(el("dt",{text:t}),el("dd",{class:cls||"",text:d})); };
+    const dl=el("dl"); const row=(t,d,cls)=>{ if(!d) return; const dd=el("dd",{class:cls||""}); dd.append(muTexto(d)); dl.append(el("dt",{text:t}),dd); };
     row("O perigo",m.ameaca,"threat"); row("Costuma vir com",m.outras); row("Quando entrar",m.janela); row("Guarde",m.guardar); row("Erro comum",m.erro); row("Quem lida bem",[].concat(m.forte_contra||[]).join("; ")); if(m.patch) row("Patch",m.patch);
-    const resumo=el("p",{class:"mu-sum"}); resumo.append(el("b",{text:"O perigo: "}),m.ameaca||""); card.append(resumo);
-    if(m.janela){ const w=el("p",{class:"mu-win"}); w.append(el("b",{text:"Quando entrar: "}),m.janela); card.append(w); }
+    const resumo=el("p",{class:"mu-sum"}); resumo.append(el("b",{text:"O perigo: "}),muTexto(m.ameaca||"")); card.append(resumo);
+    if(m.janela){ const w=el("p",{class:"mu-win"}); w.append(el("b",{text:"Quando entrar: "}),muTexto(m.janela)); card.append(w); }
     if(hi&&good.length) card.append(el("p",{class:"small",text:`Suas linhas citadas: ${good.map(k=>LINE_NAME[k]).join(", ")}.`}));
     card.append(el("span",{class:"mu-more",text:"Ver a ficha completa ›"}));
     const open=()=>{ const dlg=$("muDlg"), body=$("muBody"); body.textContent=""; body.append(head(),dl);

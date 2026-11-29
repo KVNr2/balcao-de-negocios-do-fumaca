@@ -82,7 +82,11 @@ function pvCard(b,d){
   const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:b.id; renderPvp(); });
   const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"pv:"+b.id,{costHost:card}),ib); card.append(act);
   if(!open) gbCardClick(card,()=>{ pvOpen=b.id; renderPvp(); });
-  if(open){ card.append(kbPanel(b),pvStats(b,d)); qMoveTop(card); }
+  if(open){ const kx=kbPanel(b); card.append(kx,pvStats(b,d));
+    /* igual à aba Builds: tier, set e cidade ficam no painel lateral, ao lado de "Em resumo" */
+    const cp=card.querySelector(".bld-cost"), host=kx.querySelector(".kx-costhost");
+    if(cp&&host) host.append(cp);
+    qMoveTop(card); }
   return card;
 }
 function pvTiersComp(L){ return pvTiers(L); }

@@ -87,17 +87,12 @@ async function simular(p) {
   conf("bônus diário casa com a categoria do item", bd.arc === 0.1 && bd.placa === 0.1 && bd.couro === 0 && bd.espada === 0, bd);
   conf("faixa de bônus aparece no cabeçalho, sem botão de fechar", bd.naMain && /Cajados arcanos/.test(bd.barra || "") && /Halloween/.test(bd.barra || ""), bd);
 
-  /* 8. conjuntos de builds: principais = mínimo, opcionais até o máximo, salvo no aparelho */
+  /* 8. aba Builds da comunidade sem "Meus conjuntos" / "Novo conjunto" */
   const cj = await p.evaluate(async () => { document.getElementById("t-builds").click();
     for (let i = 0; i < 80 && !document.querySelector("#bList .bcard"); i++) await new Promise(f => setTimeout(f, 250));
-    localStorage.removeItem("conjuntos"); CJ = []; CJ_ED = null; renderBuilds();
-    document.querySelector("#bConj .btn").click();
-    for (let i = 0; i < 6; i++) { const b = [...document.querySelectorAll("#bList .cj-add")].find(x => !x.disabled && /Pôr/.test(x.textContent)); if (b) b.click(); }
-    const c = CJ[0], cheio = [...document.querySelectorAll("#bList .cj-add")].some(x => x.disabled);
-    c.min = 2; c.max = 3; cjAjusta(c); cjSalvar();
-    const salvo = JSON.parse(localStorage.getItem("conjuntos") || "[]")[0] || {};
-    return { p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, txt: cjTexto(c).split("\n").length, cheio6: cheio }; });
-  conf("conjunto de builds guarda principais e opcionais", cj.p === 2 && cj.o === 1 && cj.txt === 6, cj);
+    return { secao: !!document.getElementById("bConj"),
+      botoes: [...document.querySelectorAll("#p-builds button")].filter(x => /Novo conjunto|Meus conjuntos|Pôr no conjunto|Tirar do conjunto/.test(x.textContent)).length }; });
+  conf("Builds da comunidade sem Meus conjuntos nem Novo conjunto", !cj.secao && cj.botoes === 0, cj);
 
   /* 8a. Builds: todas as habilidades usadas têm nome em português no dicionário */
   const sk = await p.evaluate(async () => {
@@ -111,6 +106,23 @@ async function simular(p) {
   conf("Builds: habilidades das builds têm nome em português", sk.faltam.length === 0 &&
     sk.meta[0] === "Transformação - Lobisomem" && sk.meta[1] === "Choque Pulsante" &&
     sk.meta[2] === "Distorção" && sk.meta[3] === "Polimorfo", sk);
+
+  /* 8a. composições da mesma origem das builds da comunidade entram na sinergia */
+  const cg = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    for (let i = 0; i < 100 && !COMPS; i++) await esp(100);
+    const d = await need("comps-grind").catch(() => null);
+    const novo = d && Array.isArray(d.comps) ? d.comps : [];
+    const g = novo.find(c => (c.slots || []).some(s => s.arma) && (c.modos || []).length);
+    const wc = g && g.slots.find(s => s.arma).arma;
+    const b = (GB || []).find(x => x.wc === wc);
+    const antes = bMode; if (g) bMode = g.modos[0];
+    const s = b ? synergyOf(b) : null; bMode = antes;
+    return { n: novo.length, fonte: /AlbionOnlineGrind/.test((d && d.fonte) || ""),
+      slots: g && g.slots.length, total: (COMPS && COMPS.comps.length) || 0,
+      usa: !!(s && s.comps.some(r => r.c.grupo === "grind")) };
+  });
+  conf("Composições do AlbionOnlineGrind alimentam a sinergia", cg.n > 100 && cg.fonte && cg.slots > 0 && cg.total > 193 && cg.usa, cg);
 
   /* 8a. Tag: base vem da maestria da linha, item da spec da arma e árvore da soma das specs */
   const tg = await p.evaluate(() => {
@@ -245,6 +257,29 @@ async function simular(p) {
     /Sugestão/.test(pvs.aviso || "") && /não informa/.test(pvs.aviso || "") && /não refletem/.test(pvs.aviso || "") &&
     pvs.duvidas.length === 4 && pvs.duvidas.every(t => t === "?") && pvs.armas.length === 0, pvs);
 
+  /* 8a. PvP: o seletor de set fica no painel lateral, como em Builds, e alterna o carregamento */
+  const pvSet = await p.evaluate(async () => {
+    const d = PVP.conteudos["hg2:2"], b = d.builds.find(x => x.id === "hg22:MAIN_HOLYSTAFF|OFF_HORN_KEEPER");
+    if (!b) return { erro: "sem build de teste" };
+    const aberto = pvOpen, tmp = el("div", {}); document.body.append(tmp);
+    pvOpen = b.id; const card = pvCard(b, d); tmp.append(card);
+    const host = card.querySelector(".kx-costhost"), custo = card.querySelector(".bld-cost");
+    const seg = custo && [...custo.querySelectorAll(".bld-seg")].find(g => g.getAttribute("aria-label") === "Set");
+    const botoes = seg ? [...seg.querySelectorAll("button")].map(x => x.textContent.trim()) : [];
+    const copia = () => albionLoadout(b, b._set || 0, b._tier || 0, bQf(b));
+    const antes = copia(),pressionados = seg ? [...seg.querySelectorAll("button")].map(x => x.getAttribute("aria-pressed")) : [];
+    const bt2 = seg ? [...seg.querySelectorAll("button")].find(x => /Set 2/.test(x.textContent)) : null;
+    if (bt2) bt2.click();
+    const depois = copia(), trocados = seg ? [...seg.querySelectorAll("button")].map(x => x.getAttribute("aria-pressed")) : [];
+    const res = { lateral: !!(host && custo && host.contains(custo)), botoes, pressionados, trocados, muda: antes !== depois, set: b._set };
+    tmp.remove(); pvOpen = aberto;
+    return res;
+  });
+  conf("PvP: Set 1 / Set 2 no painel lateral e alterna o carregamento",
+    pvSet.lateral && pvSet.botoes.join("|") === "Set 1|Set 2" &&
+    pvSet.pressionados.join("|") === "true|false" && pvSet.trocados.join("|") === "false|true" &&
+    pvSet.muda && pvSet.set === 1, pvSet);
+
   /* 8a. Favoritos: estrela e filtro "Só favoritos" nas abas Builds e PvP */
   const fv = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
@@ -289,6 +324,29 @@ async function simular(p) {
   conf("Cards: hover destaca o card inteiro, não só o botão",
     antesHover.fundo === "none" && /linear-gradient/.test(noHover.fundo) && noHover.borda !== antesHover.borda && /inset/.test(noHover.sombra),
     { antesHover, noHover });
+
+  /* 8a. Matchups: os nomes de skills e itens nos textos saem dos dicionários, com ícone e seletor PT/EN */
+  const mu = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-matchup").click();
+    for (let i = 0; i < 80 && !document.querySelector("#muCards .mu-c"); i++) await esp(100);
+    const cards = [...document.querySelectorAll("#muCards .mu-c")], txt = cards.map(c => c.textContent).join(" ");
+    cards[0].click(); /* "outras" (itens do set) só entra na ficha completa */
+    for (let i = 0; i < 40 && !document.querySelector("#muBody .pt-sk"); i++) await esp(50);
+    const ficha = document.getElementById("muBody").textContent;
+    const antes = { cards: cards.length, icones: cards.reduce((n, c) => n + c.querySelectorAll(".pt-sk").length, 0),
+      estocadas: /Estocadas/.test(txt), fantasma: /Golpe Fantasma/.test(txt), casaco: /Casaco de Espreitador/.test(ficha),
+      ingles: /Lunging Stabs|Ghost Strike|Stalker Jacket/.test(txt + " " + ficha) };
+    document.getElementById("muDlg").close();
+    setLang("en");
+    for (let i = 0; i < 80 && /Estocadas/.test(document.getElementById("muCards").textContent); i++) await esp(100);
+    antes.en = /Lunging Stabs/.test(document.getElementById("muCards").textContent);
+    setLang("pt");
+    for (let i = 0; i < 80 && /Lunging Stabs/.test(document.getElementById("muCards").textContent); i++) await esp(100);
+    return antes;
+  });
+  conf("Matchups: skills e itens traduzidos nos textos, com ícone e idioma",
+    mu.cards > 0 && mu.estocadas && mu.fantasma && mu.casaco && !mu.ingles && mu.icones > 0 && mu.en, mu);
 
   /* 8b. Nossas builds: criar composição, ver build sozinha e voltar à composição */
   const nc = await p.evaluate(async () => {

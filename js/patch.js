@@ -86,6 +86,16 @@ function ptTextoSkills(txt,extras){
   return frag;
 }
 let PT_NOMES=null; /* data/nomes-ptbr.json: nomes oficiais do jogo (i: itens, h: habilidades), inglês → português */
+
+/* dicionários sob demanda: o Patch e a Matchups usam os mesmos (need caches o download) */
+async function ptGaranteDados(){
+  if(!PT_NOMES||!PT_SKS){
+    const [n,s]=await Promise.all([PT_NOMES?Promise.resolve():need("nomes-ptbr"),PT_SKS?Promise.resolve():need("skills")]);
+    if(!PT_NOMES) PT_NOMES=n;
+    if(!PT_SKS) PT_SKS=s;
+  }
+  return {nomes:PT_NOMES,skills:PT_SKS};
+}
 function ptUm(n){ n=(n||"").trim(); if(!n) return n; const d=PT_NOMES&&PT_NOMES.i; if(d&&d[n]) return d[n];
   const m=n.match(/^(?:Todos os|Todas as|All)\s+(.+?)s?$/); if(m&&d&&d[m[1]]) return "Todos os "+d[m[1]];
   try{ const k=GEAR&&typeof gearKey==="function"?gearKey(n):null; if(k&&GEAR.p&&GEAR.p[k]) return GEAR.p[k]; }catch(e){} return n; }
@@ -159,6 +169,6 @@ function ptRender(){
 }
 async function renderPatch(){
   const box=$("patchBox"); if(!box) return;
-  if(!PATCHES){ box.textContent="Carregando as notas de patch…"; try{ const [pj]=await Promise.all([need("patches"),(PT_NOMES?Promise.resolve():need("nomes-ptbr").then(n=>{ PT_NOMES=n; }).catch(()=>{})),(PT_SKS?Promise.resolve():need("skills").then(d=>{ PT_SKS=d; }).catch(()=>{})),(GEAR?Promise.resolve():need("gear").then(g=>{ GEAR=g; }).catch(()=>{}))]); PATCHES=pj; }catch(e){ box.textContent="Não consegui carregar as notas de patch agora."; return; } }
+  if(!PATCHES){ box.textContent="Carregando as notas de patch…"; try{ const [pj]=await Promise.all([need("patches"),ptGaranteDados(),(GEAR?Promise.resolve():need("gear").then(g=>{ GEAR=g; }).catch(()=>{}))]); PATCHES=pj; }catch(e){ box.textContent="Não consegui carregar as notas de patch agora."; return; } }
   ptRender();
 }

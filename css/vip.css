@@ -2202,6 +2202,7 @@ nav.tabs #t-live.ao-vivo .tl::after{content:"";display:inline-block;width:8px;he
 .pt-ch{display:flex;align-items:center;gap:10px}.pt-ic{width:48px;height:48px;object-fit:contain;flex:none}
 .pt-ct{display:flex;flex-direction:column;min-width:0;flex:1}.pt-ct b{color:var(--parch);font:600 16px var(--f-display)}.pt-ct small{color:var(--smoke);font-size:13.5px}
 .pt-sk{width:24px;height:24px;object-fit:contain;vertical-align:-6px;margin:0 4px 0 0;flex:none}.pt-hab{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.pt-hab .pt-sk{width:26px;height:26px}
+.mu .pt-sk{width:20px;height:20px;vertical-align:-5px;margin:0 3px 0 0}
 .pt-badge{font:700 11px var(--f-body);letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:3px 8px;flex:none}
 .pt-badge.buff{background:rgba(110,190,120,.18);color:var(--gain)}.pt-badge.nerf{background:rgba(230,100,90,.18);color:var(--loss)}.pt-badge.mudou{background:rgba(232,171,69,.18);color:var(--saffron)}
 .pt-row{display:flex;flex-direction:column;gap:3px;font-size:14px;border-top:1px solid var(--line-soft,var(--line));padding-top:6px}
