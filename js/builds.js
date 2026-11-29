@@ -99,8 +99,9 @@ function gbLinha(b){ if(!b.l||typeof SPECS==="undefined"||!SPECS) return null; c
 const gbOk = b => { const L=gbLinha(b); return !!L&&L.soma>=L.min; };
 const gbSoma = b => { const L=gbLinha(b); return L?L.soma:0; };
 function gbSpecTag(b){ if(!b.l) return null; const L=gbLinha(b), nv=gbSpec(b);
-  if(!L||!L.soma) return el("span",{class:"tag",text:`${b.nome}: sem spec`});
-  return el("span",{class:"tag"+(L.soma>=L.min?" good":""),text:`${b.nome}: spec ${nv} · linha ${L.soma}/${L.max}`,title:`Soma das specs das armas desta linha: ${L.soma} de ${L.max}. A partir de ${L.min} (média ${SPEC_MED} por arma) a build conta como sua.`}); }
+  /* o nome da arma já está em .bc-wlabel; aqui só o que muda entre builds da mesma linha */
+  if(!L||!L.soma) return el("span",{class:"tag",text:"sem spec"});
+  return el("span",{class:"tag"+(L.soma>=L.min?" good":""),text:`base ${nv} · árvore ${L.soma}/${L.max}`,title:`${b.nome}: spec base ${nv}; soma da árvore ${L.soma} de ${L.max}. A partir de ${L.min} (média ${SPEC_MED} por arma) a build conta como sua.`}); }
 function gbGaps(b){ const miss=new Set(); for(const sl of ["h","a","s"]) for(const id of (b[sl]||[]).slice(0,1)){ const m=/^T\d_(?:HEAD|ARMOR|SHOES)_(PLATE|LEATHER|CLOTH)/.exec(id); const t=m&&({PLATE:"placa",LEATHER:"couro",CLOTH:"pano"})[m[1]]; if(t&&armorLv(t)<1) miss.add(t); } return [...miss]; }
 /* IP de cada peça embaixo do ícone; a mais baixa fica em vermelho (o que puxa a média para baixo) */
 /* "Qualidade de todas as peças" sobe para a barra de controles (junto de Set e Tier) */

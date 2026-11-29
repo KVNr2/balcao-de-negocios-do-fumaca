@@ -659,8 +659,8 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
    Cores, fontes, cantos e botões continuam sendo os do souk. */
 #p-builds>.bld-geral{margin:0 0 12px}
 #p-builds>.bld-geral[hidden]{display:none!important}
-.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
-.blist>.bcard{grid-column:auto;display:grid;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:stretch}
+.blist>.bcard{grid-column:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
 .blist>.bcard:hover{border-color:var(--brass)}
 .blist>.bcard.open{grid-column:1/-1;border-color:var(--saffron);box-shadow:none}
 .blist>.bcard .bc-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
@@ -690,6 +690,8 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>.bcard:not(.open){cursor:pointer}
 .blist>.bcard:not(.open) .bgear,.blist>.bcard:not(.open) .kx-alb,.blist>.bcard:not(.open)>.bld-cost,.blist>.bcard:not(.open)>.bld-geral{display:none!important}
 .blist>.bcard .bc-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0}
+/* rodapé dos cards fechados grudado embaixo: a prateleira fica alinhada sem altura fixa nem texto cortado */
+.blist>.bcard:not(.open) .bc-act{margin-top:auto}
 .blist>.bcard .bc-act .bc-tog{height:34px;padding:0 12px;font:600 13px var(--f-body)}
 .blist>.bcard.open .bld-geral{width:100%;margin:0}
 .blist>.bcard.open>.bld-cost{width:100%}

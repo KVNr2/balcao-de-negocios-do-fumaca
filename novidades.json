@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-11-29T03:34:19Z",
+   "titulo": "Builds: cards alinhados e spec mais enxuta",
+   "itens": [
+    "Cards fechados com a mesma altura por linha e as ações alinhadas no rodapé, sem cortar texto.",
+    "A tag de spec agora mostra base X e árvore Y/Z; o nome da arma não se repete."
+   ]
+  },
+  {
    "t": "2026-11-29T03:20:05Z",
    "titulo": "Builds: detalhe da build no estilo do Albion Outpost",
    "itens": [
