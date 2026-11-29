@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-11-29T03:52:41Z",
+   "titulo": "Builds: base, item e árvore na tag; habilidades em português",
+   "itens": [
+    "A tag agora mostra base (maestria da linha), item (spec da arma da build) e árvore (soma das specs da linha).",
+    "As habilidades das builds, inclusive as de metamorfo, usam os nomes em português do dicionário do jogo."
+   ]
+  },
+  {
    "t": "2026-11-29T03:34:19Z",
    "titulo": "Builds: cards alinhados e spec mais enxuta",
    "itens": [
