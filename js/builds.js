@@ -90,7 +90,8 @@ function gbPrep(){
   for(const b of GB){ if(b.wc) continue; b.wc=b.w.replace(/^T\d_/,"").replace(/@\d$/,""); b.l=W2LINE[b.wc]||""; b.nome=codeName(b.wc); }
 }
 const SPEC_MED = 75;   // média por arma da linha: 75 em 8 armas = 600 de 960 (a soma que o jogo mostra no centro da linha de maestria)
-/* spec da arma específica da build (não a maestria da linha): vem de PF.sp["c:linha"].s[código da arma] */
+/* base = maestria da linha; item = spec da arma específica da build; árvore = soma das specs da linha */
+const gbBase = b => b.l ? (+((typeof spMastery==="function" ? spMastery("c:"+b.l) : ((PF.armas||{})[b.l]||0)))||0) : 0;
 const gbSpec = b => b.l ? (+(((PF.sp||{})["c:"+b.l]||{}).s||{})[b.wc]||0) : 0;
 /* soma das specs de todas as armas da linha, igual ao número no centro da linha de maestria no jogo (ex.: 674/960 nos arcos: 8 armas, cristal incluído) */
 function gbLinha(b){ if(!b.l||typeof SPECS==="undefined"||!SPECS) return null; const g=SPECS.g.find(x=>x.k==="c:"+b.l); if(!g) return null;
@@ -98,10 +99,9 @@ function gbLinha(b){ if(!b.l||typeof SPECS==="undefined"||!SPECS) return null; c
   return {soma,max,min:Math.round(SPEC_MED*its.length)}; }
 const gbOk = b => { const L=gbLinha(b); return !!L&&L.soma>=L.min; };
 const gbSoma = b => { const L=gbLinha(b); return L?L.soma:0; };
-function gbSpecTag(b){ if(!b.l) return null; const L=gbLinha(b), nv=gbSpec(b);
-  /* o nome da arma já está em .bc-wlabel; aqui só o que muda entre builds da mesma linha */
-  if(!L||!L.soma) return el("span",{class:"tag",text:"sem spec"});
-  return el("span",{class:"tag"+(L.soma>=L.min?" good":""),text:`base ${nv} · árvore ${L.soma}/${L.max}`,title:`${b.nome}: spec base ${nv}; soma da árvore ${L.soma} de ${L.max}. A partir de ${L.min} (média ${SPEC_MED} por arma) a build conta como sua.`}); }
+function gbSpecTag(b){ if(!b.l) return null; const L=gbLinha(b), base=gbBase(b), nv=gbSpec(b);
+  if(!L) return null;
+  return el("span",{class:"tag"+(L.soma>=L.min?" good":""),text:`base ${base} · item ${nv} · árvore ${L.soma}/${L.max}`,title:`${b.nome}: base (maestria da linha) ${base}; item (spec desta arma) ${nv}; árvore (soma das specs da linha) ${L.soma} de ${L.max}. A partir de ${L.min} (média ${SPEC_MED} por arma) a build conta como sua.`}); }
 function gbGaps(b){ const miss=new Set(); for(const sl of ["h","a","s"]) for(const id of (b[sl]||[]).slice(0,1)){ const m=/^T\d_(?:HEAD|ARMOR|SHOES)_(PLATE|LEATHER|CLOTH)/.exec(id); const t=m&&({PLATE:"placa",LEATHER:"couro",CLOTH:"pano"})[m[1]]; if(t&&armorLv(t)<1) miss.add(t); } return [...miss]; }
 /* IP de cada peça embaixo do ícone; a mais baixa fica em vermelho (o que puxa a média para baixo) */
 /* "Qualidade de todas as peças" sobe para a barra de controles (junto de Set e Tier) */
@@ -132,6 +132,8 @@ function spellTip(im,id){ const set=()=>{ const d=spellDesc(id); im.title=spellN
 function spellImg(id,cls){ const im=el("img",{class:cls||"kx-sp",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; spellTip(im,id);
   /* primeiro o arquivo local (icons/spells/ID.png, baixado pelo script), depois o render oficial do jogo */
   const fontes=[`icons/spells/${id}.png`,SPELL(id)]; let i=0; im.onerror=()=>{ if(++i<fontes.length) im.src=fontes[i]; else im.remove(); }; im.src=fontes[0]; return im; }
+/* rótulo de texto: corrige sozinho quando o dicionário de skills chega depois da renderização */
+function spellLabel(id){ const sp=el("span",{text:spellName(id)}); const set=()=>{ sp.textContent=spellName(id); }; if(!SKS) skLoad().then(set); return sp; }
 /* comidas, poções e capas: nome em português e o que fazem, do jogo (data/cons.json) */
 let COS=null, COS_P=null; const cosLoad=()=>COS_P||(COS_P=need("cons").then(d=>{ COS=d; cosGeneric(); if(typeof CONS_PT!=="undefined") for(const k in CONS_PT) if(d.c[k]) CONS_PT[k]=d.c[k].n; return d; }).catch(()=>null));
 const cosFxTxt = d => (d||"").replace(/^Condição:\s*/,"Quando: ").replace(/\n+Efeito:\s*/,"\nEfeito: ").replace(/\s+m\s+ao seu/,"m ao seu").trim();
@@ -159,7 +161,7 @@ function kxItem(id,skills,b,slot){
 const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Peito",s:"Botas",c:"Capa",p:"Poção",f:"Comida",gb:"Bolsa",m:"Montaria"};
 const skLab=(k,i,n)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`; return i===(n||2)-1?"Passiva":({h:"D",a:"R",s:"F"}[k]||"Ativa"); };
 function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return s[k]||[]; const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
-function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),el("span",{text:spellName(id)})); return c; }
+function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),spellLabel(id)); return c; }
 function skillGrid(ids,k){ const g=el("div",{class:"kx-skillgrid",role:"list"}); const n=ids.length; if(!n) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."})); else ids.forEach((x,i)=>{ if(x) g.append(skillCell(x,skLab(k,i,n))); }); return g; }
 /* carregamento do Albion (Loadouts > Colar texto): JSON no mesmo formato que o jogo gera em "Copiar como texto" */
 /* "Equivalente a TN": todas as peças passam a valer N (tier + encanto = N: T8 = 8.0, 7.1, 6.2, 5.3, 4.4; T5 = 5.0 ou 4.1; T4 = só 4.0).

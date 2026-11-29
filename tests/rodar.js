@@ -99,6 +99,32 @@ async function simular(p) {
     return { p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, txt: cjTexto(c).split("\n").length, cheio6: cheio }; });
   conf("conjunto de builds guarda principais e opcionais", cj.p === 2 && cj.o === 1 && cj.txt === 6, cj);
 
+  /* 8a. Builds: todas as habilidades usadas têm nome em português no dicionário */
+  const sk = await p.evaluate(async () => {
+    await skLoad();
+    const usadas = new Set();
+    for (const b of GB) for (const v of Object.values(b.sk || {})) (Array.isArray(v) ? v.flat() : []).forEach(x => { if (x) usadas.add(x); });
+    const faltam = [...usadas].filter(id => !SKS || !SKS.s[id] || !SKS.s[id][0]);
+    return { faltam, total: usadas.size,
+      meta: ["SHAPESHIFT_WEREWOLF", "SHAPE_Q_CONE_MELEE", "SHAPE_W_DAMAGE_AOE", "SHAPE_W_POLYMORPH"].map(id => spellName(id)) };
+  });
+  conf("Builds: habilidades das builds têm nome em português", sk.faltam.length === 0 &&
+    sk.meta[0] === "Transformação - Lobisomem" && sk.meta[1] === "Choque Pulsante" &&
+    sk.meta[2] === "Distorção" && sk.meta[3] === "Polimorfo", sk);
+
+  /* 8a. Tag: base vem da maestria da linha, item da spec da arma e árvore da soma das specs */
+  const tg = await p.evaluate(() => {
+    const b = GB.find(x => x.l === "metamorfo"); if (!b) return { erro: "sem build de metamorfo" };
+    const g = SPECS.g.find(x => x.k === "c:metamorfo"), dona = PF.armas.metamorfo, wc = b.wc, sp = JSON.parse(JSON.stringify(PF.sp["c:metamorfo"] || { m: 0, s: {} }));
+    try {
+      PF.armas.metamorfo = 100;
+      b.wc = g.it[1][0];                       // a arma desta build não tem spec
+      PF.sp["c:metamorfo"] = { m: 0, s: { [g.it[0][0]]: 120, [g.it[2][0]]: 41 } };
+      return { txt: gbSpecTag(b).textContent, max: g.it.length * 120 };
+    } finally { PF.armas.metamorfo = dona; b.wc = wc; PF.sp["c:metamorfo"] = sp; }
+  });
+  conf("Builds: tag mostra base, item e árvore", tg.txt === `base 100 · item 0 · árvore 161/${tg.max}`, tg);
+
   /* 8b. Nossas builds: criar composição, ver build sozinha e voltar à composição */
   const nc = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
