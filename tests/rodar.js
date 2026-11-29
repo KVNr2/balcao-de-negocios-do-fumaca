@@ -132,7 +132,9 @@ async function simular(p) {
     document.querySelectorAll("#bSrc button")[0].click();
     for (let i = 0; i < 80 && !document.querySelector("#bList>.bcard"); i++) await esp(100);
     let alvo = null;
-    for (const card of [...document.querySelectorAll("#bList>.bcard")].slice(0, 20)) {
+    const cards0 = [...document.querySelectorAll("#bList>.bcard")].slice(0, 20);
+    const clicavel = cards0.length > 0 && cards0.every(c => c.dataset.gbClick === "1");
+    for (const card of cards0) {
       const tog = card.querySelector(".bc-tog"); if (!tog) continue; tog.click();
       for (let i = 0; i < 30 && !document.querySelector("#bList>.bcard.open"); i++) await esp(50);
       const aberto = document.querySelector("#bList>.bcard.open");
@@ -143,9 +145,9 @@ async function simular(p) {
     const slot = [...alvo.querySelectorAll(".kb-slot")].find(s => s.querySelector(".kb-spi"));
     if (slot) { slot.click(); for (let i = 0; i < 30 && !alvo.querySelector(".kx-sk-i"); i++) await esp(80); }
     const w = s => { const x = alvo.querySelector(s); return x ? Math.round(x.getBoundingClientRect().width) : 0; };
-    return { sk: w(".kx-sk-i"), spi: w(".kb-spi"), swap: w(".kb-swap") };
+    return { sk: w(".kx-sk-i"), spi: w(".kb-spi"), swap: w(".kb-swap"), clicavel };
   });
-  conf("Builds: skills no set maiores, detalhe e Set 2 inalterados", ic.sk === 64 && ic.spi === 34 && ic.swap === 44, ic);
+  conf("Builds: skills no set maiores, detalhe e Set 2 inalterados", ic.sk === 64 && ic.spi === 34 && ic.swap === 44 && ic.clicavel, ic);
 
   /* 8a. Poção, comida e capa: efeito fixo colado no item, fora dos ajustes de qualidade */
   const cons = await p.evaluate(async () => {
@@ -209,10 +211,11 @@ async function simular(p) {
     return { cards: document.querySelectorAll("#pvList>.bcard").length,
       gear: disp(card && card.querySelector(".bgear")), cost: disp(card && card.querySelector(".bld-cost")),
       span: tier ? getComputedStyle(tier).gridColumnEnd : null,
-      larga: !!tier && !!list && tier.getBoundingClientRect().width > list.getBoundingClientRect().width * 0.8 };
+      larga: !!tier && !!list && tier.getBoundingClientRect().width > list.getBoundingClientRect().width * 0.8,
+      clicavel: !!card && card.dataset.gbClick === "1" };
   });
   conf("PvP: card fechado enxuto como na comunidade e tier list na largura toda",
-    pv.cards > 0 && pv.gear === "none" && pv.cost === "none" && pv.span === "-1" && pv.larga, pv);
+    pv.cards > 0 && pv.gear === "none" && pv.cost === "none" && pv.span === "-1" && pv.larga && pv.clicavel, pv);
 
   /* 8a. PvP: a skill acompanha o item (estatística da comunidade), nunca a arma; aviso diz que é sugestão */
   const pvs = await p.evaluate(async () => {
@@ -252,6 +255,9 @@ async function simular(p) {
       const card = document.querySelector(`${lista}>.bcard`);
       const star = card && card.querySelector(".favstar"), key = star && star.dataset.k;
       if (!star) return { tab, erro: "sem estrela" };
+      const ip = card && card.querySelector(".ip-badge");
+      const estrelaGrande = star.getBoundingClientRect().width >= 28;
+      const ipNoFim = !!ip && !!ip.closest(".bc-act") && ip.getBoundingClientRect().top > star.getBoundingClientRect().top;
       const antes = FAV.has(tab, key);
       star.click();
       const ligou = FAV.has(tab, key) !== antes;
@@ -263,15 +269,26 @@ async function simular(p) {
       if (ctl) { ctl.checked = false; ctl.dispatchEvent(new Event("change")); await esp(200); }
       const voltarFav = [...document.querySelectorAll(`${lista} .favstar`)].find(x => x.dataset.k === key);
       if (voltarFav && FAV.has(tab, key) !== antes) voltarFav.click();
-      return { tab, estrela: true, ligou, filtro: !!ctl, soFav, restaurado: FAV.has(tab, key) === antes };
+      return { tab, estrela: true, ligou, filtro: !!ctl, soFav, restaurado: FAV.has(tab, key) === antes, estrelaGrande, ipNoFim };
     };
     const builds = await testar("builds", "t-builds", "#bList");
     const pvp = await testar("pvp", "t-pvp", "#pvList");
     return { builds, pvp };
   });
   conf("Favoritos: estrela e “Só favoritos” funcionam em Builds e PvP",
-    fv.builds.estrela && fv.builds.ligou && fv.builds.filtro && fv.builds.soFav && fv.builds.restaurado &&
-    fv.pvp.estrela && fv.pvp.ligou && fv.pvp.filtro && fv.pvp.soFav && fv.pvp.restaurado, fv);
+    fv.builds.estrela && fv.builds.ligou && fv.builds.filtro && fv.builds.soFav && fv.builds.restaurado && fv.builds.estrelaGrande && fv.builds.ipNoFim &&
+    fv.pvp.estrela && fv.pvp.ligou && fv.pvp.filtro && fv.pvp.soFav && fv.pvp.restaurado && fv.pvp.estrelaGrande && fv.pvp.ipNoFim, fv);
+
+  /* 8a. O card fechado inteiro aparenta ser clicável: hover muda fundo e borda */
+  const estiloCard = () => p.evaluate(() => { const c = document.querySelector("#pvList>.bcard"), s = getComputedStyle(c);
+    return { borda: s.borderTopColor, fundo: s.backgroundImage, sombra: s.boxShadow }; });
+  const antesHover = await estiloCard();
+  await p.locator("#pvList>.bcard").first().hover();
+  await p.waitForTimeout(150);
+  const noHover = await estiloCard();
+  conf("Cards: hover destaca o card inteiro, não só o botão",
+    antesHover.fundo === "none" && /linear-gradient/.test(noHover.fundo) && noHover.borda !== antesHover.borda && /inset/.test(noHover.sombra),
+    { antesHover, noHover });
 
   /* 8b. Nossas builds: criar composição, ver build sozinha e voltar à composição */
   const nc = await p.evaluate(async () => {
@@ -287,7 +304,8 @@ async function simular(p) {
     const fechado = document.querySelector("#nbBox .bcard:not(.open)");
     const padraoFechado = !!fechado && !!fechado.querySelector(".bc-show") && getComputedStyle(fechado.querySelector(".bgear")).display === "none";
     const voto = fechado && fechado.querySelector(".nb-vote"), ip = fechado && fechado.querySelector(".ip-badge");
-    const votoCompacto = !!voto && !!ip && voto.getBoundingClientRect().width <= 50 && ip.getBoundingClientRect().top < voto.getBoundingClientRect().top;
+    const votoCompacto = !!voto && !!ip && voto.getBoundingClientRect().width <= 40 &&
+      ip.getBoundingClientRect().top > voto.getBoundingClientRect().top && !!ip.closest(".bc-act") && fechado.dataset.gbClick === "1";
     const criar = [...document.querySelectorAll("#nbBox .nb-bar button")].find(b => /Criar composição/.test(b.textContent));
     criar.click();
     for (let i = 0; i < 60 && (!document.querySelector(".nb-cp-form") || document.querySelectorAll(".nb-cp-form input[type=number]").length < 2); i++) await esp(100);

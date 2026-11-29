@@ -78,9 +78,10 @@ function pvCard(b,d){
   mid.append(meta); top.append(mid);
   const ib=albionBadge(b); const rt=el("div",{class:"bc-r"});
   const wr=el("div",{class:"pv-wc",title:`${b.v} vitórias e ${b.d} derrotas. Winrate = vitórias ÷ lutas.`}); wr.append(el("b",{text:b.wr.toLocaleString("pt-BR")+"%"}),el("small",{text:`winrate em ${b.n} ${b.n===1?"luta":"lutas"}`}));
-  h4.append(wr); rt.append(ib); const fav=gbFavStar(b,"pvp"); if(fav) rt.append(fav); top.append(rt); card.append(top); card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Abrir ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:b.id; renderPvp(); });
-  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"pv:"+b.id,{costHost:card})); card.append(act);
+  h4.append(wr); const fav=gbFavStar(b,"pvp"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top); card.append(gbStrip(b));
+  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:b.id; renderPvp(); });
+  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"pv:"+b.id,{costHost:card}),ib); card.append(act);
+  if(!open) gbCardClick(card,()=>{ pvOpen=b.id; renderPvp(); });
   if(open){ card.append(kbPanel(b),pvStats(b,d)); qMoveTop(card); }
   return card;
 }
@@ -96,8 +97,9 @@ function pvComp(x,nv){
   const gp=el("div",{class:"pv-cc-g",title:"Peças mais usadas de cada jogador (abra para ver tudo)"}); x.m.forEach(m=>{ const g=el("div",{class:"pv-cc-gi"}); for(const s of ["o","h","a","s","c"]){ const id=Array.isArray(m[s])?m[s][0]:m[s]; const im=id?fullImg(id,"nico bi-s"):null; if(im) g.append(im); } if(g.children.length) gp.append(g); }); if(gp.children.length) top.append(gp);
   const wc=el("div",{class:"pv-cc-r",title:`${x.v} vitórias e ${x.d} derrotas, contando a luta inteira.`}); const big=el("div",{class:"pv-cc-wr"}); big.append(el("b",{text:x.wr.toLocaleString("pt-BR")+"%"}),el("small",{text:"winrate"}));
   const barra=el("div",{class:"pv-cc-bar"}); barra.append(el("span",{class:x.wr>=50?"up":"dn",style:`width:${Math.max(3,Math.min(100,x.wr))}%`})); wc.append(big,barra); top.append(wc);
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Abrir ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:x.id; renderPvp(); }); top.append(btn);
+  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:x.id; renderPvp(); }); top.append(btn);
   card.append(top);
+  if(!open) gbCardClick(card,()=>{ pvOpen=x.id; renderPvp(); });
   if(open){ const lst=el("div",{class:"pv-cmp"}); x.m.forEach((m,i)=>{
       const wcd=(m.k||"").split("|")[0]; const b={id:x.id+":"+i,wc:wcd,w:m.w,w2:m.w2,o:m.o,h:m.h,a:m.a,s:m.s,c:m.c,p:m.p,f:m.f,ip:m.ip,n:x.n,v:x.v,d:x.d,wr:x.wr,jog:1}; pvPrep(b); b._qi=[];
       const row=el("div",{class:"pv-cm"}); const hd=el("div",{class:"pv-cm-h"}); const wi=qImg(b,"w",b.w,"nico zbig"); if(wi) hd.append(wi); const nm=el("div"); nm.append(el("b",{text:b.nome}),el("br"),el("small",{class:"muted",text:`Jogador ${i+1} de ${x.m.length}`})); hd.append(nm);

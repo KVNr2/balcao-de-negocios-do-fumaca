@@ -494,6 +494,14 @@ function gbFavStar(b,tab){
   st.addEventListener("click",()=>{ if(FAV.on(tab)) (tab==="pvp"?renderPvp:renderBuilds)(); });
   return st;
 }
+/* card fechado clicável em Builds, PvP e Nossas builds: abre em qualquer ponto,
+   menos nos controles internos (estrela, voto, copiar, selects...) */
+function gbCardClick(card,open){
+  if(card.dataset.gbClick) return;
+  card.dataset.gbClick="1"; card.tabIndex=0;
+  card.addEventListener("click",e=>{ if(e.target.closest("button,a,select,input,label,textarea,[contenteditable]")) return; open(); });
+  card.addEventListener("keydown",e=>{ if(e.target!==card) return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(); } });
+}
 /* cartão fechado comum às abas de build: arma grande e peças em miniatura */
 function gbShow(b,wi){
   const show=el("div",{class:"bc-show"}); show.append(wi||el("span",{class:"btile"}));
@@ -515,14 +523,13 @@ function buildCard(b){
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t})));
   const by=el("p",{class:"bc-by"}); by.append(el("span",{text:b.au?`por ${b.au}`:""}),(b.au?" · ":"")+`${b.pop} votos`);
   mid.append(meta,by); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(ib); const fav=gbFavStar(b,"builds"); if(fav) rt.append(fav); top.append(rt); card.append(top);
+  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); const fav=gbFavStar(b,"builds"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top);
   card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Ver build ▾"});
+  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
   btn.addEventListener("click",()=>{ bOpen=open?null:b.id; renderBuilds(); });
-  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"g:"+b.id,{costHost:card})); card.append(act);
+  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"g:"+b.id,{costHost:card}),ib); card.append(act);
   if(cjAtual()) act.prepend(cjBotao(b));
-  if(!open){ b._skillsRefresh=null; b._glance=null; card.tabIndex=0; card.addEventListener("click",e=>{ if(e.target.closest("button,a,select,input,label")) return; bOpen=b.id; renderBuilds(); });
-    card.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); bOpen=b.id; renderBuilds(); } }); }
+  if(!open){ b._skillsRefresh=null; b._glance=null; gbCardClick(card,()=>{ bOpen=b.id; renderBuilds(); }); }
   if(open){ const kx=kbPanel(b); card.append(kx);
     /* o custo, que antes ficava solto no card, agora entra no painel lateral */
     const cp=card.querySelector(".bld-cost"), host=kx.querySelector(".kx-costhost");

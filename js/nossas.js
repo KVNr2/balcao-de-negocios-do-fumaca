@@ -78,15 +78,16 @@ function nbCard(b){
   { const t=gbSpecTag(b); if(t) meta.append(t); const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`})); }
   if(b.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(ib,nbVoteBtn(b)); top.append(rt); card.append(top);
+  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(nbVoteBtn(b)); top.append(rt); card.append(top);
   if(b.desc) card.append(el("p",{class:"nb-desc small",text:b.desc}));
   card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Abrir ▾"});
+  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
   btn.addEventListener("click",()=>{ nbOpen=open?null:b.id; nbRender(); });
   const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"n:"+b.id,{costHost:card}));
   if(nbBackComp&&nbOpen===b.id){ const vb=el("button",{type:"button",class:"bc-more",text:"← Voltar para a composição"}); vb.addEventListener("click",nbVoltarComp); act.append(vb); }
-  nbAcoesLocais(b,act);
-  card.append(act); if(open){ card.append(kbPanel(b)); qMoveTop(card); } return card;
+  nbAcoesLocais(b,act); act.append(ib);
+  card.append(act); if(!open) gbCardClick(card,()=>{ nbOpen=b.id; nbRender(); });
+  if(open){ card.append(kbPanel(b)); qMoveTop(card); } return card;
 }
 /* ---------- composições em "Nossas builds" ---------- */
 function nbCompTexto(c){
@@ -128,11 +129,12 @@ function nbCompCard(c){
   if(c.desc) card.append(el("p",{class:"nb-desc small",text:c.desc}));
   const res=el("div",{class:"nb-cp-res"}); nbMembers(c).slice(0,8).forEach(m=>{ const b=nbResolve(m), t=el("div",{class:"nb-cp-tile"}); const im=b&&b.w?fullImg(b.w,"nico"):null; if(im) t.append(im); t.append(el("small",{text:b?(b.t||b.nome||""):"Build indisponível"})); res.append(t); });
   if(nbMembers(c).length>8) res.append(el("span",{class:"cc-more",text:`+${nbMembers(c).length-8}`})); card.append(res);
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Abrir composição ▾"});
+  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
   btn.addEventListener("click",()=>{ nbOpen=open?null:c.id; nbRender(); });
   const cp=el("button",{type:"button",class:"bc-more",text:"Copiar para a party"});
   cp.addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(e){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
   const act=el("div",{class:"bc-act"}); act.append(btn,cp);
+  if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbRender(); });
   if(c.local&&!NB_CLOUD){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar"}); ed.addEventListener("click",()=>nbFormComp(c)); act.append(ed); }
   nbAcoesLocais(c,act); card.append(act);
   if(open){ const det=el("div",{class:"nb-cp-det"});

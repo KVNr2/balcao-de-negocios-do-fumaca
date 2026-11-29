@@ -664,6 +664,8 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>:not(.bcard){grid-column:1/-1}
 :is(.blist>.bcard,#nbBox .bcard){grid-column:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
 :is(.blist>.bcard,#nbBox .bcard):hover{border-color:var(--brass)}
+/* card fechado "convida" ao clique em qualquer ponto: fica mais claro e dourado no hover */
+:is(.blist>.bcard,#nbBox .bcard,.pv-cc):not(.open):hover{border-color:var(--saffron);background-image:linear-gradient(rgba(232,171,69,.18),rgba(232,171,69,.18));box-shadow:inset 0 0 0 1px rgba(232,171,69,.3)}
 :is(.blist>.bcard,#nbBox .bcard).open{grid-column:1/-1;border-color:var(--saffron);box-shadow:none}
 :is(.blist>.bcard,#nbBox .bcard) .bc-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 :is(.blist>.bcard,#nbBox .bcard) .bc-show{grid-column:1;grid-row:1;display:flex;align-items:center;gap:12px;min-width:0}
@@ -678,26 +680,29 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 :is(.blist>.bcard,#nbBox .bcard) .bc-meta .tag{display:inline-block;padding:1px 8px;font-size:11.5px}
 :is(.blist>.bcard,#nbBox .bcard) .bc-by{margin:6px 0 0;font:500 12px var(--f-body);color:var(--smoke)}
 :is(.blist>.bcard,#nbBox .bcard) .bc-r{grid-column:2;grid-row:1;justify-self:end;text-align:right;gap:4px;display:flex;flex-direction:column;align-items:flex-end}
-/* voto compacto: o IP continua em cima, a estrela de favorito fica ao lado */
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote{min-width:46px;padding:4px 7px;gap:0;border-radius:8px}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote b{font-size:15px}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote small{font-size:9px}
+/* topo do card: só a estrela (Builds/PvP) ou o voto (Nossas builds), com o mesmo tamanho */
+:is(.blist>.bcard,#nbBox .bcard) .bc-r:empty{display:none}
+:is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote{min-width:30px;padding:3px 5px;gap:0;border-radius:8px}
+:is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote b{font-size:16px}
+:is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote small{display:none}
 :is(.blist>.bcard,#nbBox .bcard) .bc-r .nb-vote .nb-arrow{font-size:11px}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .favstar{margin:0;padding:1px}
+:is(.blist>.bcard,#nbBox .bcard) .bc-r .favstar{box-sizing:border-box;width:30px;height:30px;margin:0;padding:5px}
+:is(.blist>.bcard,#nbBox .bcard) .bc-r .favstar svg{width:20px;height:20px}
 .pv-cc-tt .favstar{margin:0 0 0 2px;flex:none}
 .bsortrow{flex-wrap:wrap}
-/* IP na mesma linguagem das tags do site: pílula escura, latão no rótulo,
+/* IP vai para o fim do card, no rodapé: pílula escura, latão no rótulo,
    açafrão no número e chipinhos de metadados; "sem ficha" usa o vermelho de .tag.bad. */
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .ip-badge{display:inline-flex;flex-direction:row;align-items:baseline;gap:5px 8px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:#151c2b;box-shadow:none;color:var(--parch)}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .ip-l{font:600 11px var(--f-body);color:var(--brass);opacity:1;text-transform:none;letter-spacing:0}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .ip-n{font:700 21px/1 var(--f-display);color:var(--saffron)}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .ip-s{display:flex;flex-basis:100%;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-top:4px}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .ip-c{font:600 10.5px var(--f-body);padding:1px 8px;border:1px solid var(--line-soft);border-radius:999px;background:var(--night-2);color:var(--parch-2);white-space:nowrap}
-:is(.blist>.bcard,#nbBox .bcard) .bc-r .ip-c.off{border-color:#5b2327;background:#2a1416;color:var(--loss)}
-:is(.blist>.bcard,#nbBox .bcard):not(.open) .bc-r .ip-s{display:none}
+:is(.blist>.bcard,#nbBox .bcard) .ip-badge{display:inline-flex;flex-direction:row;align-items:baseline;gap:5px 8px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:#151c2b;box-shadow:none;color:var(--parch)}
+:is(.blist>.bcard,#nbBox .bcard) .ip-l{font:600 11px var(--f-body);color:var(--brass);opacity:1;text-transform:none;letter-spacing:0}
+:is(.blist>.bcard,#nbBox .bcard) .ip-n{font:700 21px/1 var(--f-display);color:var(--saffron)}
+:is(.blist>.bcard,#nbBox .bcard) .ip-s{display:flex;flex-basis:100%;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-top:4px}
+:is(.blist>.bcard,#nbBox .bcard) .ip-c{font:600 10.5px var(--f-body);padding:1px 8px;border:1px solid var(--line-soft);border-radius:999px;background:var(--night-2);color:var(--parch-2);white-space:nowrap}
+:is(.blist>.bcard,#nbBox .bcard) .ip-c.off{border-color:#5b2327;background:#2a1416;color:var(--loss)}
+:is(.blist>.bcard,#nbBox .bcard):not(.open) .ip-s{display:none}
+:is(.blist>.bcard,#nbBox .bcard) .bc-act .ip-badge{margin-left:auto;align-self:center;flex:none}
 :is(.blist>.bcard,#nbBox .bcard) .bc-r .pop{font:600 12px var(--f-body);color:var(--smoke)}
 /* cartão fechado: só o essencial. Tier, qualidade, encanto, custo e cópia ficam no detalhe. */
-:is(.blist>.bcard,#nbBox .bcard):not(.open){cursor:pointer}
+:is(.blist>.bcard,#nbBox .bcard):not(.open),.pv-cc:not(.open){cursor:pointer}
 /* os três cards fechados (comunidade, PvP e Nossas builds) seguem o mesmo padrão:
    arma grande, peças em miniatura e só o botão de abrir no rodapé */
 #bList>.bcard:not(.open) .bgear,#bList>.bcard:not(.open) .kx-alb,#bList>.bcard:not(.open)>.bld-cost,#bList>.bcard:not(.open)>.bld-geral,
