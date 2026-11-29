@@ -125,6 +125,21 @@ async function simular(p) {
   });
   conf("Builds: tag mostra base, item e árvore", tg.txt === `base 100 · item 0 · árvore 161/${tg.max}`, tg);
 
+  /* 8a. PvP: card fechado no mesmo padrão da comunidade e tier list na linha toda */
+  const pv = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-pvp").click();
+    for (let i = 0; i < 100 && !document.querySelector("#pvList>.bcard"); i++) await esp(100);
+    const card = document.querySelector("#pvList>.bcard"), tier = document.querySelector("#pvList>.pv-arm"), list = document.getElementById("pvList");
+    const disp = x => x ? getComputedStyle(x).display : null;
+    return { cards: document.querySelectorAll("#pvList>.bcard").length,
+      gear: disp(card && card.querySelector(".bgear")), cost: disp(card && card.querySelector(".bld-cost")),
+      span: tier ? getComputedStyle(tier).gridColumnEnd : null,
+      larga: !!tier && !!list && tier.getBoundingClientRect().width > list.getBoundingClientRect().width * 0.8 };
+  });
+  conf("PvP: card fechado enxuto como na comunidade e tier list na largura toda",
+    pv.cards > 0 && pv.gear === "none" && pv.cost === "none" && pv.span === "-1" && pv.larga, pv);
+
   /* 8b. Nossas builds: criar composição, ver build sozinha e voltar à composição */
   const nc = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));

@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-11-29T04:24:22Z",
+   "titulo": "PvP: cards iguais aos da comunidade e tier list na largura toda",
+   "itens": [
+    "Os cards fechados do PvP agora seguem o mesmo padrão dos cards da Builds da comunidade: só o essencial, com as ações no rodapé.",
+    "A tier list e os avisos ocupam a linha inteira, sem ficar apertados ao lado dos cards. Build ZvZ e Matchups seguem com o próprio desenho."
+   ]
+  },
+  {
    "t": "2026-11-29T04:11:53Z",
    "titulo": "Builds: ícones maiores e faixa de peças em Nossas builds",
    "itens": [

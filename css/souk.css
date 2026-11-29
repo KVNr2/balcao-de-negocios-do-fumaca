@@ -660,6 +660,8 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 #p-builds>.bld-geral{margin:0 0 12px}
 #p-builds>.bld-geral[hidden]{display:none!important}
 .blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:stretch}
+/* o que não é card (tier list, avisos, paginação) ocupa a linha inteira nas abas de build */
+.blist>:not(.bcard){grid-column:1/-1}
 .blist>.bcard{grid-column:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
 .blist>.bcard:hover{border-color:var(--brass)}
 .blist>.bcard.open{grid-column:1/-1;border-color:var(--saffron);box-shadow:none}
@@ -688,8 +690,10 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>.bcard .bc-r .pop{font:600 12px var(--f-body);color:var(--smoke)}
 /* cartão fechado: só o essencial. Tier, qualidade, encanto, custo e cópia ficam no detalhe. */
 .blist>.bcard:not(.open){cursor:pointer}
-/* só os cards da comunidade ficam enxutos; em Nossas builds a faixa de peças continua visível */
-#bList>.bcard:not(.open) .bgear,#bList>.bcard:not(.open) .kx-alb,#bList>.bcard:not(.open)>.bld-cost,#bList>.bcard:not(.open)>.bld-geral{display:none!important}
+/* cards fechados da comunidade e do PvP seguem o mesmo padrão enxuto;
+   em Nossas builds a faixa de peças continua visível */
+#bList>.bcard:not(.open) .bgear,#bList>.bcard:not(.open) .kx-alb,#bList>.bcard:not(.open)>.bld-cost,#bList>.bcard:not(.open)>.bld-geral,
+#pvList>.bcard:not(.open) .bgear,#pvList>.bcard:not(.open) .kx-alb,#pvList>.bcard:not(.open)>.bld-cost,#pvList>.bcard:not(.open)>.bld-geral{display:none!important}
 .blist>.bcard .bc-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0}
 /* rodapé dos cards fechados grudado embaixo: a prateleira fica alinhada sem altura fixa nem texto cortado */
 .blist>.bcard:not(.open) .bc-act{margin-top:auto}
