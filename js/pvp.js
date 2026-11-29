@@ -1,5 +1,17 @@
 /* ================= aba PVP: o que os jogadores que mais lutam usam em cada conteúdo (Américas, Europa e Ásia) ================= */
 let PVP = null, pvC = "hg2", pvV = "build", pvT = 0, pvSort = "wilson", pvOpen = null, pvR = "";
+/* o killboard traz os itens, mas não as habilidades usadas: cada skill do PvP é apenas uma sugestão
+   calculada por ITEM (a mais usada nas builds da comunidade), nunca um dado da luta. */
+let PVSK = null, PVSK_P = null;
+const pvSkLoad = () => PVSK_P || (PVSK_P = need("pvp-skills").then(d => { PVSK = d.itens; return d; }).catch(() => null));
+const pvSkCode = id => (id || "").replace(/^T\d_/, "").replace(/@\d$/, "");
+function pvSugSkills(b, k, id){
+  if (!PVSK || !["w", "h", "a", "s"].includes(k)) return null;
+  id = id || (k === "w" ? b.w : (b[k] || [])[0]); if (!id) return null;
+  const linha = PVSK[pvSkCode(id)]; if (!linha) return null;
+  const arr = linha.slice(0, k === "w" ? 4 : 2).map(x => x && x[0] || null);
+  return arr.some(Boolean) ? arr : null;
+}
 /* função da arma (tank, healer, support, range, melee): vem de PVP.roles, gerado junto com os dados */
 const PV_ROLES = [["tank","Tanks"],["healer","Curandeiros"],["support","Suportes"],["range","Ranged"],["melee","Melee"]];
 const pvRole = w => (PVP&&PVP.roles&&PVP.roles[w])||"";
@@ -50,14 +62,13 @@ function pvStats(b,d){
   const two=el("div",{class:"pv-two"});
   two.append(pvRel("Fortes contra esta build","Builds que mais vencem esta. Clique no ícone.",b.counter||[],"bad",b,d),pvRel("Fracas contra esta build","Builds que esta vence com mais frequência. Clique no ícone.",b.fraco||[],"good",b,d)); box.append(two);
   if((b.parc||[]).length){ const bx=el("div",{class:"pv-rel"}); bx.append(el("h4",{text:"Joga junto"}),el("p",{class:"tiny muted",text:"Builds que estavam no mesmo grupo nas vitórias."})); const row=el("div",{class:"pv-ic"}); for(const [k,g] of b.parc){ const bt=el("span",{class:"pv-i",title:`${pvNome(k)}: ${g} vitórias juntos`}); bt.append(itemImg(pvKey(k).w,[4,5,6,7,8,3]),el("small",{text:`${g}×`})); row.append(bt); } bx.append(row); box.append(bx); }
-  box.append(el("p",{class:"tiny muted",text:"O jogo não informa as habilidades usadas em cada morte. As habilidades da build abaixo são as mais indicadas pela comunidade (AlbionOnlineGrind) para essa arma neste conteúdo."}));
   return box;
 }
 /* favoritos do PvP: mesma estrela e o mesmo filtro "Só favoritos" do resto do site */
 function pvFavCtl(){ if(typeof FAV==="undefined") return; const row=document.querySelector("#p-pvp .bsortrow"); if(row) FAV.only("pvp",row); }
 const pvFavOn=()=>typeof FAV!=="undefined"&&FAV.on("pvp");
 function pvCard(b,d){
-  pvPrep(b); b._qi=[]; const open=pvOpen===b.id; const card=el("article",{class:"bcard"+(open?" open":"")});
+  pvPrep(b); b._qi=[]; b._pvSug=true; const open=pvOpen===b.id; const card=el("article",{class:"bcard"+(open?" open":"")});
   const top=el("div",{class:"bc-top"}); top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
   const mid=el("div",{class:"bc-mid"}); const h4=el("h4"); h4.append(el("span",{text:b.t})); mid.append(h4);
   const meta=el("div",{class:"bc-meta"});
@@ -108,6 +119,7 @@ function pvJog(p,d){
   r.append(bs); return r;
 }
 function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
+  if(!PVSK&&!PVSK_P){ pvSkLoad().then(()=>renderPvp()); return; }   /* as sugestões por item vêm antes de desenhar os cards */
   pvFavCtl();
   const host=$("pvList"); if(!host) return;
   if(!PVP){ if(!renderPvp._l){ renderPvp._l=1; need("pvp").then(d=>{ PVP=d; renderPvp(); }).catch(()=>{ $("pvNote").textContent="Os dados do PVP ainda não foram gerados. Eles aparecem depois da primeira atualização automática."; }); } return; }

@@ -129,31 +129,65 @@ const spellName=id=>{ const v=SKS&&SKS.s[id]; if(v) return LANG==="en"?v[2]:v[0]
   return id.replace(/^PASSIVE_/,"").replace(/_/g," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()); };   /* sem tradução: ao menos o ID vira um nome legível */
 const spellDesc=id=>{ const v=SKS&&SKS.s[id]; return (v&&(LANG==="en"?v[3]:v[1]))||""; };
 function spellTip(im,id){ const set=()=>{ const d=spellDesc(id); im.title=spellName(id)+(d?"\n\n"+d:""); }; set(); im.addEventListener("mouseenter",set); if(!SKS) skLoad().then(set); }
-function spellImg(id,cls){ const im=el("img",{class:cls||"kx-sp",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; spellTip(im,id);
+function spellImg(id,cls){ const im=el("img",{class:(cls||"kx-sp")+" kx-spell",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; spellTip(im,id);
   /* primeiro o arquivo local (icons/spells/ID.png, baixado pelo script), depois o render oficial do jogo */
   const fontes=[`icons/spells/${id}.png`,SPELL(id)]; let i=0; im.onerror=()=>{ if(++i<fontes.length) im.src=fontes[i]; else im.remove(); }; im.src=fontes[0]; return im; }
 /* rótulo de texto: corrige sozinho quando o dicionário de skills chega depois da renderização */
 function spellLabel(id){ const sp=el("span",{text:spellName(id)}); const set=()=>{ sp.textContent=spellName(id); }; if(!SKS) skLoad().then(set); return sp; }
-/* comidas, poções e capas: nome em português e o que fazem, do jogo (data/cons.json) */
-let COS=null, COS_P=null; const cosLoad=()=>COS_P||(COS_P=need("cons").then(d=>{ COS=d; cosGeneric(); if(typeof CONS_PT!=="undefined") for(const k in CONS_PT) if(d.c[k]) CONS_PT[k]=d.c[k].n; return d; }).catch(()=>null));
+/* comidas, poções e capas: a habilidade é fixa do item, do jogo (data/cons.json e cons-spells.json).
+   Não há escolha: o efeito acompanha o item e aparece nele, como as skills do set. */
+let COS=null, COS_P=null, CSPELL=null;
+const cosLoad=()=>COS_P||(COS_P=Promise.all([need("cons"),need("cons-spells")]).then(([d,s])=>{
+  COS=d; CSPELL=s; cosGeneric(); if(typeof CONS_PT!=="undefined") for(const k in CONS_PT) if(d.c[k]) CONS_PT[k]=d.c[k].n; return d;
+}).catch(()=>null));
 const cosFxTxt = d => (d||"").replace(/^Condição:\s*/,"Quando: ").replace(/\n+Efeito:\s*/,"\nEfeito: ").replace(/\s+m\s+ao seu/,"m ao seu").trim();
 function cosInfo(id){ if(!COS) return null; const i=idInfo(id); if(!i) return null; const base=`T${i.t}_${i.c}`;
   if(/^CAPEITEM_/.test(i.c)) return {n:COS.kn[base]||null,p:COS.k[i.c]||[]};
-  if(/^(MEAL|POTION)_/.test(i.c)){ const x=COS.c[base+(i.e?`@${i.e}`:"")]||COS.c[base]; return x?{n:x.n,d:x.d}:null; }
+  if(/^(MEAL|POTION|FISH)_/.test(i.c)){ const x=COS.c[base+(i.e?`@${i.e}`:"")]||COS.c[base]; return x?{n:x.n,d:x.d}:null; }
   return null; }
 /* nome genérico por código (sem "Menor" e "Maior"), usado onde só se conhece o código */
 function cosGeneric(){ if(!COS) return; const by={}; for(const k in COS.c){ if(k.includes("@")) continue; const code=k.replace(/^T\d_/,""), t=+k[1], n=COS.c[k].n; if(!n) continue; if(!by[code]||t<by[code].t) by[code]={t,n}; }
   for(const code in by) KB_CONS_PT[code]=by[code].n.replace(/\s+(Menor|Maior)$/,""); }
 const consNome = key => { const x=cosInfo(String(key).replace(/^(T\d_)/,"$1")); return x&&x.n||null; };
-function cosFill(id,nameB,box){ const x=cosInfo(id); if(!x) return; if(x.n&&nameB) nameB.textContent=x.n; box.textContent=""; if(!box._t){ box._t=1; box.tabIndex=0; box.title="Clique para ver o texto inteiro"; box.addEventListener("click",()=>box.classList.toggle("open")); box.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); box.classList.toggle("open"); } }); }
-  if(x.p){ for(const p of x.p){ const d=el("div",{class:"kx-fxi"}); d.append(el("b",{text:p.n||"Passiva da capa"})); if(p.d) d.append(el("span",{text:cosFxTxt(p.d)})); box.append(d); } if(!x.p.length) box.append(el("span",{class:"muted",text:"Capa comum, sem habilidade."})); }
-  else if(x.d) box.append(el("span",{text:cosFxTxt(x.d)})); }
+const CONS_LAB={p:"Poção",f:"Comida",c:"Capa"}, CONS_RE=/^(MEAL|POTION|FISH|CAPEITEM)_/;
+function consInfo(id){ const x=cosInfo(id); if(!x) return null; const ii=idInfo(id)||{};
+  const partes=(x.p&&x.p.length?x.p.map(p=>(p.n?`${p.n}\n\n`:"")+cosFxTxt(p.d||"")):x.d?[cosFxTxt(x.d)]:[]).map(s=>s.trim()).filter(Boolean);
+  return {nome:x.n||itemNome(ii.c||""),partes,txt:partes.join("\n\n").trim()||(CONS_RE.test(ii.c||"")?"Item comum, sem habilidade.":"")}; }
+function consInfoWait(id,fn){ const go=()=>{ const x=consInfo(id); if(x) fn(x); }; if(COS) go(); else cosLoad().then(go); }
+function consName(id,node){ consInfoWait(id,x=>{ if(x.nome&&node) node.textContent=x.nome; }); return node; }
+const consShort=x=>{ const t=(x.partes[0]||x.nome||"").replace(/\s+/g," ").trim(); return t.length>104?t.slice(0,101)+"…":t; };
+/* o jogo tem um spell próprio para cada efeito: @consumespell da poção/comida e craftspell da capa.
+   O nome e o texto vêm do cons.json (português); o ícone vem do render de spell do jogo. */
+function consSpell(id){ const i=idInfo(id); if(!i||!CSPELL) return null;
+  return /^CAPEITEM_/.test(i.c)?(CSPELL.k[i.c]||null):(CSPELL.c[`T${i.t}_${i.c}${i.e?"@"+i.e:""}`]||CSPELL.c[`T${i.t}_${i.c}`]||null); }
+function consSpellImg(sp,cls,id){
+  const im=el("img",{class:(cls||"nico")+" kx-spell",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; im.dataset.spell=sp;
+  const fontes=[`icons/spells/${sp}.png`,SPELL(sp)]; let i=0;
+  im.onerror=()=>{ if(++i<fontes.length) im.src=fontes[i]; else if(id) iconSrc(im,id,()=>im.remove()); else im.remove(); };
+  im.src=fontes[0]; return im;
+}
+function consImg(id,cls){
+  const classes=(cls||"nico")+" kb-cosi", titleIt=node=>{ if(node) consInfoWait(id,x=>{ node.title=x.nome+(x.txt?"\n\n"+x.txt:""); }); };
+  const sp=consSpell(id);
+  if(sp){ const im=consSpellImg(sp,classes,id); titleIt(im); return im; }
+  const im=fullImg(id,classes); titleIt(im);
+  /* primeira renderização pode acontecer antes do catálogo chegar: troca pelo spell assim que ele aparece */
+  cosLoad().then(()=>{ const s2=consSpell(id); if(!s2||!im.parentNode) return; const fresh=consSpellImg(s2,classes,id); im.replaceWith(fresh); titleIt(fresh); });
+  return im;
+}
+function consSkillCell(id,slot){
+  const c=el("div",{class:"kx-sk",role:"listitem"});
+  const im=consImg(id,"kx-sk-i"); if(im) c.append(im);
+  const lab=el("small",{text:CONS_LAB[slot]||"Item"}), tx=el("span",{}); c.append(lab,tx);
+  consInfoWait(id,x=>{ tx.textContent=consShort(x); c.title=x.nome+(x.txt?"\n\n"+x.txt:""); if(im) im.title=c.title; });
+  return c;
+}
 function kxItem(id,skills,b,slot){
   const i=idInfo(id); const row=el("div",{class:"kx-it"}); if(!i) return row;
   const im=b&&slot?qImg(b,slot,id,"nico kx-i"):fullImg(id,"nico kx-i"); if(im) row.append(im);
   const tx=el("div",{class:"kx-tx"}); const nb=el("b",{text:itemNome(i.c),title:`T${i.t}${i.e?"."+i.e:""}`}); tx.append(nb);
   if(skills&&skills.length){ const sp=el("div",{class:"kx-sps"}); skills.forEach(x=>sp.append(spellImg(x))); tx.append(sp); }
-  if(/^(MEAL|POTION|CAPEITEM)_/.test(i.c)){ const fx=el("div",{class:"kx-fx"}); tx.append(fx); if(COS) cosFill(id,nb,fx); else cosLoad().then(()=>cosFill(id,nb,fx)); }
+  if(CONS_RE.test(i.c)) consName(id,nb);
   row.append(tx); return row;
 }
 /* ---- quadro de habilidades no estilo do quadro de equipamento do jogo ----
@@ -162,7 +196,12 @@ const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Pe
 const skLab=(k,i,n)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`; return i===(n||2)-1?"Passiva":({h:"D",a:"R",s:"F"}[k]||"Ativa"); };
 function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return s[k]||[]; const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
 function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),spellLabel(id)); return c; }
-function skillGrid(ids,k){ const g=el("div",{class:"kx-skillgrid",role:"list"}); const n=ids.length; if(!n) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."})); else ids.forEach((x,i)=>{ if(x) g.append(skillCell(x,skLab(k,i,n))); }); return g; }
+function skillGrid(ids,k,sug){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-sug":""),role:"list"}), n=ids.length;
+  if(!n&&!sug) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."}));
+  else (n?ids:Array(k==="w"?4:2).fill(null)).forEach((x,i)=>{ const lab=skLab(k,i,n||(k==="w"?4:2));
+    if(x) g.append(skillCell(x,lab));
+    else if(sug){ const c=el("div",{class:"kx-sk kx-sk-q",role:"listitem",title:"O killboard não informa as habilidades usadas; não há sugestão para esta posição."}); c.append(el("span",{class:"kx-sk-qi",text:"?"}),el("small",{text:lab})); g.append(c); }
+  }); return g; }
 /* carregamento do Albion (Loadouts > Colar texto): JSON no mesmo formato que o jogo gera em "Copiar como texto" */
 /* "Equivalente a TN": todas as peças passam a valer N (tier + encanto = N: T8 = 8.0, 7.1, 6.2, 5.3, 4.4; T5 = 5.0 ou 4.1; T4 = só 4.0).
    Cada peça fica no tier dela quando dá; se o tier dela passa de N, desce para TN.0; se faltam mais de 4 encantos, sobe de tier. */
@@ -335,7 +374,7 @@ function kbPanel(b){
   const box=el("div",{class:"kx"}), set=()=>b._set||0;
   const idsOf=k=>[].concat(k==="w"?[b.w]:k==="gb"?[b.x&&b.x.gb]:(b[k]||[])).filter(Boolean);
   const curId=k=>{ const a=idsOf(k); return a[set()]||a[0]||null; };
-  const sksOf=k=>bSkills(b,k,set());
+  const sksOf=k=>b._pvSug?(pvSugSkills(b,k,curId(k))||[]):bSkills(b,k,set());
   const KEYS=["w","o","h","a","s","c","f","p","gb"];
 
   /* esquerda: quadro de equipamento clicável, como no site de exemplo */
@@ -360,7 +399,10 @@ function kbPanel(b){
           if(out){ const sw=el("span",{class:"kb-swap",title:"Alternativa: "+itemNome((idInfo(out)||{}).c||"")}); const ai=fullImg(out,"nico kb-swapi"); if(ai) sw.append(ai); cell.append(sw); }
         } else if(two){ const sh=qImg(b,"w",b.w,"nico kb-shadow"); if(sh) cell.append(sh); }
         bt.append(cell);
-        const ab=el("span",{class:"kb-abil"}); if(id) sksOf(k).forEach(x=>{ if(x) ab.append(spellImg(x,"kb-spi")); }); bt.append(ab);
+        const ab=el("span",{class:"kb-abil"});
+        if(id&&CONS_RE.test((info||{}).c||"")){ const ci=consImg(id,"kb-spi kb-cosi"); if(ci) ab.append(ci); }
+        else if(id) sksOf(k).forEach(x=>{ if(x) ab.append(spellImg(x,"kb-spi")); });
+        bt.append(ab);
         bt.title=`${SLOT_N[k]||k}: ${info?itemNome(info.c)+(info.t?` · T${info.t}${info.e?"."+info.e:""}`:""):two?"presa pela arma de duas mãos":"vazio"}`;
         if(id) bt.addEventListener("click",()=>{ b._kxSel=k; draw(); }); else bt.disabled=true;
         cg.append(bt);
@@ -372,8 +414,9 @@ function kbPanel(b){
 
     /* painel da peça selecionada */
     const k=b._kxSel, pid=curId(k), pi=pid&&idInfo(pid), pick=el("section",{class:"kb-pick"});
-    const hd=el("div",{class:"kb-phead"}); hd.append(el("span",{class:"kx-slotlab",text:(SLOT_N[k]||k).toUpperCase()+" · "}),el("b",{text:pi?itemNome(pi.c):"—"}));
+    const hb=el("b",{text:pi?itemNome(pi.c):"—"}), hd=el("div",{class:"kb-phead"}); hd.append(el("span",{class:"kx-slotlab",text:(SLOT_N[k]||k).toUpperCase()+" · "}),hb);
     if(pi&&pi.t) hd.append(el("span",{class:"kb-tier",text:`T${pi.t}${pi.e?"."+pi.e:""}`}));
+    if(pid&&CONS_RE.test((pi||{}).c||"")) consName(pid,hb);
     pick.append(hd);
     if(pi){
       const row=kxItem(pid,null,b,k); row.classList.add("kb-selitem"); pick.append(row);
@@ -385,7 +428,11 @@ function kbPanel(b){
       if(out.length){ const al=el("div",{class:"kb-alts"}); al.append(el("span",{class:"kx-slotlab",text:"Trocas: "}));
         out.forEach(x=>{ const ii=idInfo(x), im=fullImg(x,"nico kb-alti"); if(im){ im.title=ii?itemNome(ii.c):x; al.append(im); } }); pick.append(al); }
     }
-    pick.append(skillGrid(sksOf(k),k)); dyn.append(pick);
+    const sg=skillGrid(sksOf(k),k,!!b._pvSug&&!(pid&&CONS_RE.test((pi||{}).c||"")));
+    if(pid&&CONS_RE.test((pi||{}).c||"")){ sg.textContent=""; sg.append(consSkillCell(pid,k)); }
+    pick.append(sg);
+    if(b._pvSug) pick.append(el("p",{class:"kb-aviso muted tiny",text:"Sugestão: o killboard não informa as habilidades usadas em cada luta. Estas são as mais usadas com este item nas builds da comunidade e não refletem a build real."}));
+    dyn.append(pick);
 
     /* "todas as peças": atalhos para inspecionar cada item do set */
     const strip=el("div",{class:"kb-strip",role:"group","aria-label":"Peças da build"}); let n=0;
@@ -406,10 +453,13 @@ function kbPanel(b){
   const ddEq=add("Equipados","—"), ddIp=add("Item power","—"), ddSk=add("Habilidades","—"), ddAlt=add("Alternativas","—"), ddTier=add("Tier","original");
   gl.append(dl); R.append(gl);
   const glance=()=>{ let eq=0,al=0,ns=0;
-    for(const k of KEYS){ if(curId(k)) eq++; al+=Math.max(0,idsOf(k).length-1); ns+=sksOf(k).filter(Boolean).length; }
+    for(const k of KEYS){ const id=curId(k); if(!id) continue; eq++; al+=Math.max(0,idsOf(k).length-1);
+      const ii=idInfo(id); if(ii&&CONS_RE.test(ii.c)){ const x=consInfo(id); if(x&&x.txt&&!/^Item comum/.test(x.txt)) ns++; }
+      else ns+=sksOf(k).filter(Boolean).length; }
     ddEq.textContent=`${eq} de ${KEYS.length}`; ddSk.textContent=String(ns); ddAlt.textContent=String(al);
     const ip=b._badge&&b._badge.querySelector(".ip-n"); ddIp.textContent=ip&&ip.textContent?`${ip.textContent} IP`:"—";
     ddTier.textContent=b._tier?`T${b._tier} equivalente`:"original";
+    if(!COS) cosLoad().then(glance);
   };
   b._glance=glance; glance();
   R.append(el("div",{class:"kx-costhost"}));
@@ -422,7 +472,8 @@ function kbPanel(b){
     etop.append(el("span",{class:"kx-qt",text:"Encantamento (todas)"}),ea,el("small",{class:"muted",text:"Auto = o do tier. Com T8, .2 vira T6.2; sem tier, mantém o original."})); }
   ac.append(qtop,etop);
   const hd=el("div",{class:"kx-cols kx-hd"}); hd.append(el("span",{class:"kx-rec",text:"★ Recomendado"}),el("span",{text:"Alternativa"})); ac.append(hd);
-  const rows=[["w",[b.w,b.w2].filter(Boolean)],["o",b.o],["h",b.h],["a",b.a],["s",b.s],["c",b.c],["p",b.p],["f",b.f]];
+  /* poção e comida não têm qualidade/encantamento: o efeito agora fica no item, não aqui */
+  const rows=[["w",[b.w,b.w2].filter(Boolean)],["o",b.o],["h",b.h],["a",b.a],["s",b.s],["c",b.c]];
   rows.forEach(([k,ids])=>{ if(!ids||!ids.length||!ids[0]) return; const r=el("div",{class:"kx-cols"});
     const first=kxItem(ids[0],null,b,k);
     if("wohasc".includes(k)){ const x=qPick(bQf(b)(k),"Qualidade: "+itemNome((idInfo(ids[0])||{}).c||""),q=>{ bQ(b).p[k]=q; if(b._refresh) b._refresh(); }); qsl.push([k,x]); const ex=ePick(bEnf(b)(k),"Encantamento: "+itemNome((idInfo(ids[0])||{}).c||""),e=>{ bEn(b).p[k]=e; if(b._refresh) b._refresh(); }); esl.push([k,ex]); const tx=first.querySelector(".kx-tx"); const pk=el("div",{class:"kx-pk"}); pk.append(x,ex); (tx||first).append(pk); }

@@ -147,6 +147,58 @@ async function simular(p) {
   });
   conf("Builds: skills no set maiores, detalhe e Set 2 inalterados", ic.sk === 64 && ic.spi === 34 && ic.swap === 44, ic);
 
+  /* 8a. Poção, comida e capa: efeito fixo colado no item, fora dos ajustes de qualidade */
+  const cons = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    for (let i = 0; i < 80 && !GB; i++) await esp(100);
+    const b = GB && GB.find(x => x.id === "astral-staff-solo-fame-farm-abyssal-depths-build");
+    if (!b) return { erro: "sem build com poção, comida e capa" };
+    await cosLoad();
+    const antes = bOpen; bOpen = b.id;
+    const tmp = el("div", { class: "blist" }); document.body.append(tmp); tmp.append(buildCard(b));
+    const card = tmp.querySelector(".bcard");
+    for (let i = 0; i < 60 && !card.querySelector(".kb-adj"); i++) await esp(50);
+    const slotEm = (raiz, lab) => [...raiz.querySelectorAll(".kb-slot")].find(s => s.querySelector(".kb-lab") && s.querySelector(".kb-lab").textContent === lab);
+    const badgeEm = (raiz, lab) => { const im = slotEm(raiz, lab) && slotEm(raiz, lab).querySelector("img.kb-cosi"); return { tem: !!im, spell: im && im.dataset.spell, tit: im && im.title }; };
+    const slot = lab => slotEm(card, lab), badge = lab => badgeEm(card, lab);
+    const pocao = badge("Poção"), comida = badge("Comida"), capa = badge("Capa");
+    const ps = slot("Poção"); if (ps) ps.click();
+    for (let i = 0; i < 40 && !card.querySelector(".kb-pick .kx-sk img.kb-cosi"); i++) await esp(50);
+    const cel = card.querySelector(".kb-pick .kx-sk"), txt = cel && cel.querySelector("span") && cel.querySelector("span").textContent;
+    const adj = card.querySelector(".kb-adj"), linhas = [...adj.querySelectorAll(".kx-it")].map(x => x.textContent);
+
+    /* peixe cru: o spell é diferente da sprite do item (Peixe-gato Bocudo) */
+    const pb = Object.assign({}, b, { id: b.id + "-peixe", f: ["T7_FISH_FRESHWATER_ALL_COMMON"] });
+    for (const x of ["_qi", "_badge", "_refresh", "_skillsRefresh", "_glance", "_costSel", "_kxSel", "_set", "_tier"]) delete pb[x];
+    bOpen = pb.id;
+    const tmp2 = el("div", { class: "blist" }); document.body.append(tmp2); tmp2.append(buildCard(pb));
+    const card2 = tmp2.querySelector(".bcard");
+    for (let i = 0; i < 60 && !card2.querySelector(".kb-adj"); i++) await esp(50);
+    const peixe = badgeEm(card2, "Comida");
+    const fs = slotEm(card2, "Comida"); if (fs) fs.click();
+    for (let i = 0; i < 40 && !card2.querySelector(".kb-pick .kx-sk img.kb-cosi"); i++) await esp(50);
+    const fcel = card2.querySelector(".kb-pick .kx-sk"), ftxt = fcel && fcel.querySelector("span") && fcel.querySelector("span").textContent;
+
+    const skillIcos = [...card.querySelectorAll("img.kb-spi, img.kx-sk-i, img.kx-sps img")];
+    const comClasse = skillIcos.filter(x => x.classList.contains("kx-spell")).length;
+    const estilos = skillIcos.map(x => { const e = getComputedStyle(x); return { bg: e.backgroundColor, filter: e.filter }; });
+    const fundoEscuro = skillIcos.length > 0 && estilos.every(e => e.bg === "rgb(21, 28, 43)" && e.filter === "none");
+    const resultado = { pocao, comida, capa, cel: !!cel, txt, peixe, peixeCel: !!fcel, peixeTxt: ftxt,
+      ajustesLimpos: !adj.querySelector(".kx-fx") && !linhas.some(t => /Poção|Comida|Restaura|Condição/i.test(t)),
+      skillIcos: skillIcos.length, comClasse, fundoEscuro, mostra: estilos[0] || null };
+    tmp.remove(); tmp2.remove(); bOpen = antes; return resultado;
+  });
+  conf("Builds: spell real de poção/comida/capa/peixe no item e fora dos ajustes",
+    cons.pocao && cons.pocao.tem && /^POTION_HEAL_P\d$/.test(cons.pocao.spell || "") && /Restaura/.test(cons.pocao.tit || "") &&
+    cons.comida && cons.comida.tem && /^FOOD_BUFF_LIFESTEAL_P\d$/.test(cons.comida.spell || "") && /rouba/.test(cons.comida.tit || "") &&
+    cons.capa && cons.capa.tem && /^PASSIVE_CAPE_THETFORD$/.test(cons.capa.spell || "") && /Corrente/.test(cons.capa.tit || "") &&
+    cons.peixe && cons.peixe.tem && /^FOOD_FISH_FRESHWATER_7_RAW$/.test(cons.peixe.spell || "") && /Peixe-gato Bocudo/.test(cons.peixe.tit || "") &&
+    cons.peixeCel && /Regeneração de Energia/.test(cons.peixeTxt || "") &&
+    cons.cel && /Restaura/.test(cons.txt || "") && cons.ajustesLimpos, cons);
+  conf("Skills: fundo escuro atrás do ícone, sem escurecer a skill",
+    cons.skillIcos > 0 && cons.comClasse === cons.skillIcos && cons.fundoEscuro, cons);
+
   /* 8a. PvP: card fechado no mesmo padrão da comunidade e tier list na linha toda */
   const pv = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
@@ -161,6 +213,34 @@ async function simular(p) {
   });
   conf("PvP: card fechado enxuto como na comunidade e tier list na largura toda",
     pv.cards > 0 && pv.gear === "none" && pv.cost === "none" && pv.span === "-1" && pv.larga, pv);
+
+  /* 8a. PvP: a skill acompanha o item (estatística da comunidade), nunca a arma; aviso diz que é sugestão */
+  const pvs = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-pvp").click();
+    for (let i = 0; i < 100 && !document.querySelector("#pvList>.bcard"); i++) await esp(100);
+    await Promise.all([pvSkLoad(), skLoad()]);
+    const d = PVP.conteudos["hg2:2"], temporarios = [];
+    const aberto = pvOpen;
+    const abrir = id => {
+      const b = d.builds.find(x => x.id === id); if (!b) return null;
+      pvOpen = id; const card = pvCard(b, d), tmp = el("div", {}); tmp.append(card); document.body.append(tmp); temporarios.push(tmp); return card;
+    };
+    const card = abrir("hg22:MAIN_HOLYSTAFF|OFF_HORN_KEEPER");
+    const peito = card && [...card.querySelectorAll(".kb-slot")].find(s => s.querySelector(".kb-lab") && s.querySelector(".kb-lab").textContent === "Peito");
+    const titulos = peito ? [...peito.querySelectorAll(".kb-spi")].map(i => i.title) : [];
+    const aviso = card && card.querySelector(".kb-aviso") && card.querySelector(".kb-aviso").textContent;
+    const card2 = abrir("hg22:2H_SPEAR|");
+    const duvidas = card2 ? [...card2.querySelectorAll(".kx-sk-q .kx-sk-qi")].map(x => x.textContent) : [];
+    const arma = card2 && [...card2.querySelectorAll(".kb-slot")].find(s => s.querySelector(".kb-lab") && s.querySelector(".kb-lab").textContent === "Arma");
+    const armas = arma ? [...arma.querySelectorAll(".kb-spi")].map(i => i.title) : [];
+    temporarios.forEach(x => x.remove()); pvOpen = aberto;
+    return { titulos, aviso, duvidas, armas };
+  });
+  conf("PvP: skills do item correto, aviso de sugestão e ? quando não há dados",
+    pvs.titulos.some(t => /Escudo Expurgador/.test(t)) && !pvs.titulos.some(t => /Emissão de Energia/.test(t)) &&
+    /Sugestão/.test(pvs.aviso || "") && /não informa/.test(pvs.aviso || "") && /não refletem/.test(pvs.aviso || "") &&
+    pvs.duvidas.length === 4 && pvs.duvidas.every(t => t === "?") && pvs.armas.length === 0, pvs);
 
   /* 8a. Favoritos: estrela e filtro "Só favoritos" nas abas Builds e PvP */
   const fv = await p.evaluate(async () => {
@@ -255,6 +335,44 @@ async function simular(p) {
   conf("composição cabe na tela estreita", ncEstreito.cabe && ncEstreito.botoes, ncEstreito);
   await p.setViewportSize({ width: 1440, height: 1000 });
   await p.evaluate(() => { localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc"); NB_CLOUD = false; NB_REPO = []; nbRefreshAll(); });
+
+  /* 8b. Criar build: a habilidade de poção/capa já vem com o item, sem seletor */
+  const auto = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    document.querySelectorAll("#bSrc button")[1].click();
+    for (let i = 0; i < 60 && !document.querySelector("#nbBox .nb-bar button"); i++) await esp(100);
+    const criar = [...document.querySelectorAll("#nbBox .nb-bar button")].find(b => /Criar build/.test(b.textContent));
+    if (!criar) return { erro: "sem botão criar build" };
+    criar.click();
+    for (let i = 0; i < 80 && !document.querySelector("#nbBox .nb-form .nb-kg"); i++) await esp(100);
+    await cosLoad();
+    const escolher = async (lab, filtro, tier) => {
+      const vaga = () => [...document.querySelectorAll("#nbBox .nb-kg .nb-cell")].find(c => c.title === lab);
+      const cell = vaga(); if (!cell) return { erro: "sem casa " + lab };
+      cell.click();
+      for (let i = 0; i < 60 && !document.querySelector("#nbBox .nb-res .nb-it"); i++) await esp(100);
+      const sel = document.querySelector('#nbBox .nb-ph select[aria-label="Tier"]');
+      if (sel && tier) { sel.value = tier; sel.dispatchEvent(new Event("input")); await esp(100); }
+      const bt = [...document.querySelectorAll("#nbBox .nb-res .nb-it")].find(x => filtro.test(x.textContent));
+      if (!bt) return { erro: "sem item " + lab };
+      bt.click(); await esp(150);
+      const viva = vaga(), bdg = viva && viva.querySelector("img.nb-consi"), card = document.querySelector("#nbBox .nb-autosk .nb-skcard");
+      const nome = card && card.querySelector(".nb-sktx b"), desc = card && card.querySelector(".nb-sktx small");
+      return { badge: !!bdg, spell: bdg && bdg.dataset.spell, cartao: !!card,
+        nome: nome && nome.textContent, desc: desc && desc.textContent,
+        semEscolha: !/Escolha as habilidades/.test(document.querySelector("#nbBox .nb-pick").textContent || "") };
+    };
+    const pocao = await escolher("Poção", /Cura/, "6");
+    const peixe = await escolher("Comida", /Peixe-gato Bocudo/, "7");
+    const capa = await escolher("Capa", /Bridgewatch|Thetford|Martlock|Lymhurst/, "8");
+    return { pocao, peixe, capa };
+  });
+  conf("Criar build: habilidade automática vem com a peça, sem seletor",
+    auto.pocao && auto.pocao.badge && /^POTION_HEAL_P\d$/.test(auto.pocao.spell || "") && auto.pocao.cartao && /Restaura/.test(auto.pocao.desc || "") && auto.pocao.semEscolha &&
+    auto.peixe && auto.peixe.badge && /^FOOD_FISH_FRESHWATER_7_RAW$/.test(auto.peixe.spell || "") && auto.peixe.cartao && /Regeneração de Energia/.test(auto.peixe.desc || "") && auto.peixe.semEscolha &&
+    auto.capa && auto.capa.badge && /^PASSIVE_CAPE_/.test(auto.capa.spell || "") && auto.capa.cartao && /Quando|Condição/.test(auto.capa.desc || "") && auto.capa.semEscolha, auto);
+  await p.evaluate(() => { localStorage.removeItem("nb:view"); nbRefreshAll(); });
 
   /* 8c. Patch notes: ícones de item (traduzido, inglês, grupos) e de skill (hab, nota, correções) */
   const pi = await p.evaluate(async () => {

@@ -304,7 +304,7 @@ img.kx-big{width:100%;height:100%;object-fit:fill}
 .kx-ov.kx-left{left:auto;right:calc(100% - 14px);top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:3px;align-items:flex-end}
 .kx-ov.kx-left img.kx-sm{flex:none;width:52px}
 .kx-ov{position:absolute;left:0;right:0;bottom:-10%;display:flex;justify-content:center;gap:2%}
-img.kx-sm{flex:0 1 52px;width:52px;min-width:0;aspect-ratio:1;height:auto;border-radius:50%;background:#14161c;border:2px solid #2b2e38;box-shadow:0 2px 8px #000c}
+img.kx-sm{flex:0 1 52px;width:52px;min-width:0;aspect-ratio:1;height:auto;border-radius:50%;background:#151c2b;border:2px solid #2b2e38;box-shadow:0 2px 8px #000c}
 @media (max-width:1100px){.kx{grid-template-columns:1fr;gap:28px;font-size:1rem}.kx-r{order:-1}.kx-g{max-width:520px}}
 @media (max-width:640px){.kx-cols{gap:10px}img.kx-i{width:64px;height:64px}.kx-tx b{font-size:1rem}img.kx-sp{width:36px;height:36px}img.kx-sm{flex-basis:38px;width:38px}.kx-g{padding-left:46px}.kx-ov.kx-left img.kx-sm{width:38px}}
 
@@ -970,6 +970,10 @@ button.nb-skcard:hover{border-color:var(--saffron,#e8ab45)}
 button.nb-skcard.on{border-color:var(--gain,#5ec98c);background:rgba(94,201,140,.08)}
 .nb-skic img.kx-sm{display:block;width:52px;flex:none}
 .nb-sktx{display:flex;flex-direction:column;gap:3px;min-width:0}.nb-sktx b{font-size:13.5px}.nb-sktx small{font-size:12px;line-height:1.35;color:var(--parch-2,#cdbf9f);white-space:pre-line}
+/* habilidade fixa no criador: já vem com o item, por isso o cartão não é clicável */
+.nb-autosk{margin:10px 0}.nb-autosk>b{display:block;margin-bottom:6px;color:var(--parch-2,#cdbf9f)}
+.nb-autosk .nb-skcard{cursor:default;border-color:rgba(232,171,69,.5)}
+.nb-consi{border:2px solid var(--saffron,#e8ab45);background:#151c2b}
 .nb-mat{margin:4px 0 8px}
 .nb-x{position:absolute;top:-8px;right:-8px;z-index:3;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#2a1713;border:1.5px solid #e87a6a;color:#e87a6a;font:700 13px/1 var(--f-body);cursor:pointer;box-shadow:0 2px 6px #000a}
 .nb-x:hover,.nb-x:focus-visible{background:#e87a6a;color:#1a0d0a;outline:none}
