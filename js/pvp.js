@@ -53,9 +53,12 @@ function pvStats(b,d){
   box.append(el("p",{class:"tiny muted",text:"O jogo não informa as habilidades usadas em cada morte. As habilidades da build abaixo são as mais indicadas pela comunidade (AlbionOnlineGrind) para essa arma neste conteúdo."}));
   return box;
 }
+/* favoritos do PvP: mesma estrela e o mesmo filtro "Só favoritos" do resto do site */
+function pvFavCtl(){ if(typeof FAV==="undefined") return; const row=document.querySelector("#p-pvp .bsortrow"); if(row) FAV.only("pvp",row); }
+const pvFavOn=()=>typeof FAV!=="undefined"&&FAV.on("pvp");
 function pvCard(b,d){
   pvPrep(b); b._qi=[]; const open=pvOpen===b.id; const card=el("article",{class:"bcard"+(open?" open":"")});
-  const top=el("div",{class:"bc-top"}); const wi=qImg(b,"w",b.w,"nico zbig"); top.append(wi||el("span",{class:"btile"}));
+  const top=el("div",{class:"bc-top"}); top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
   const mid=el("div",{class:"bc-mid"}); const h4=el("h4"); h4.append(el("span",{text:b.t})); mid.append(h4);
   const meta=el("div",{class:"bc-meta"});
   meta.append(el("span",{class:"tag",text:`${b.v}V · ${b.d}D`}),el("span",{class:"tag mute",text:`${b.jog} ${b.jog===1?"jogador":"jogadores"}`}));
@@ -64,7 +67,7 @@ function pvCard(b,d){
   mid.append(meta); top.append(mid);
   const ib=albionBadge(b); const rt=el("div",{class:"bc-r"});
   const wr=el("div",{class:"pv-wc",title:`${b.v} vitórias e ${b.d} derrotas. Winrate = vitórias ÷ lutas.`}); wr.append(el("b",{text:b.wr.toLocaleString("pt-BR")+"%"}),el("small",{text:`winrate em ${b.n} ${b.n===1?"luta":"lutas"}`}));
-  h4.append(wr); rt.append(ib); top.append(rt); card.append(top); card.append(gbStrip(b));
+  h4.append(wr); rt.append(ib); const fav=gbFavStar(b,"pvp"); if(fav) rt.append(fav); top.append(rt); card.append(top); card.append(gbStrip(b));
   const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Abrir ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:b.id; renderPvp(); });
   const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"pv:"+b.id,{costHost:card})); card.append(act);
   if(open){ card.append(kbPanel(b),pvStats(b,d)); qMoveTop(card); }
@@ -77,7 +80,7 @@ function pvComp(x,nv){
   const ic=el("div",{class:"pv-cc-w"}); x.ws.forEach((w,i)=>{ const f=el("figure",{class:"pv-wi"}); const im=itemImg(w,[8,7,6,5,4]); if(im){ im.classList.add("pv-ai"); f.append(im); } f.append(el("figcaption",{text:codeName(w)}),el("small",{class:"muted",text:x.m[i]&&x.m[i].ip?`IP ${x.m[i].ip}`:""})); ic.append(f); }); top.append(ic);
   const mid=el("div",{class:"pv-cc-m"}); const tt=el("div",{class:"pv-cc-tt"});
   if(nv) tt.append(el("span",{class:"pv-tier t"+nv,title:"Nível entre as composições desta lista, pelo limite inferior do winrate (poucas lutas valem menos)",text:nv}));
-  tt.append(el("h4",{text:x.ws.map(codeName).join(" + ")})); mid.append(tt);
+  tt.append(el("h4",{text:x.ws.map(codeName).join(" + ")})); const fav=gbFavStar(x,"pvp"); if(fav) tt.append(fav); mid.append(tt);
   const mt=el("div",{class:"bc-meta"}); mt.append(el("span",{class:"tag",text:`${x.v}V · ${x.d}D`}),el("span",{class:"tag mute",text:`${x.n} ${x.n===1?"luta":"lutas"}`}),el("span",{class:"tag mute",text:`IP médio ${x.ip}`})); if(x.n<PV_MIN) mt.append(el("span",{class:"tag bad",title:"Poucas lutas: o winrate ainda não é confiável",text:"amostra pequena"})); mid.append(mt); top.append(mid);
   const gp=el("div",{class:"pv-cc-g",title:"Peças mais usadas de cada jogador (abra para ver tudo)"}); x.m.forEach(m=>{ const g=el("div",{class:"pv-cc-gi"}); for(const s of ["o","h","a","s","c"]){ const id=Array.isArray(m[s])?m[s][0]:m[s]; const im=id?fullImg(id,"nico bi-s"):null; if(im) g.append(im); } if(g.children.length) gp.append(g); }); if(gp.children.length) top.append(gp);
   const wc=el("div",{class:"pv-cc-r",title:`${x.v} vitórias e ${x.d} derrotas, contando a luta inteira.`}); const big=el("div",{class:"pv-cc-wr"}); big.append(el("b",{text:x.wr.toLocaleString("pt-BR")+"%"}),el("small",{text:"winrate"}));
@@ -105,6 +108,7 @@ function pvJog(p,d){
   r.append(bs); return r;
 }
 function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
+  pvFavCtl();
   const host=$("pvList"); if(!host) return;
   if(!PVP){ if(!renderPvp._l){ renderPvp._l=1; need("pvp").then(d=>{ PVP=d; renderPvp(); }).catch(()=>{ $("pvNote").textContent="Os dados do PVP ainda não foram gerados. Eles aparecem depois da primeira atualização automática."; }); } return; }
   const j=PVP.janela; $("pvNote").textContent=`${fmtTxt(PVP.fonte)}. ${fmt(Object.values(PVP.conteudos).reduce((a,c)=>a+c.builds.length,0))} builds, vindas de ${fmt(j.eventos)} mortes dos últimos ${j.dias} dias${j.por_servidor?` (${[["us","Américas"],["eu","Europa"],["sgp","Ásia"]].filter(([k])=>j.por_servidor[k]).map(([k,n])=>`${n} ${fmt(j.por_servidor[k])}`).join(" · ")})`:""} · atualizado em ${new Date(PVP.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`;
@@ -131,15 +135,16 @@ function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   if(pvV==="comp"){
     pvTierBox(host,d);
     if(!(d.comps&&d.comps.length)){ $("pvCount").textContent="Nenhuma composição com grupo completo ainda"; host.append(el("p",{class:"empty",text:"Ainda não há lutas suficientes com o grupo inteiro identificado (todos os jogadores e armas). Conforme o acervo cresce, as composições aparecem aqui."})); return; }
-    $("pvCount").textContent=`${d.comps.filter(x=>!pvR||x.ws.some(w=>pvRole(w)===pvR)).length} composições${pvR?` com ${pvRoleNome(pvR).toLowerCase()}`:""}, só grupos completos${pvC==="hg5"?" (no 5v5 aparecem também as com 1 ou 2 lutas, marcadas como amostra pequena)":" com 3 lutas ou mais"}`;
-    const L=d.comps.filter(x=>!pvR||x.ws.some(w=>pvRole(w)===pvR)).sort((a,b)=>b.n-a.n||b.wr-a.wr); const trc=pvTiersComp(L); if(!L.length){ $("pvCount").textContent=`Nenhuma composição com ${pvRoleNome(pvR).toLowerCase()}`; return; } const pg=pgSlice("pvC",L,[pvC,pvT,pvV,pvR].join("|"),renderPvp); pg.items.forEach(x=>host.append(pvComp(x,trc.get(x.id)||""))); host.append(pg.bar); return;
+    const fav=pvFavOn();
+    $("pvCount").textContent=`${d.comps.filter(x=>(!pvR||x.ws.some(w=>pvRole(w)===pvR))&&(!fav||FAV.has("pvp",x.id))).length} composições${pvR?` com ${pvRoleNome(pvR).toLowerCase()}`:""}, só grupos completos${pvC==="hg5"?" (no 5v5 aparecem também as com 1 ou 2 lutas, marcadas como amostra pequena)":" com 3 lutas ou mais"}`;
+    const L=d.comps.filter(x=>(!pvR||x.ws.some(w=>pvRole(w)===pvR))&&(!fav||FAV.has("pvp",x.id))).sort((a,b)=>b.n-a.n||b.wr-a.wr); const trc=pvTiersComp(L); if(!L.length){ $("pvCount").textContent=fav?"Nenhuma composição favorita nesta seleção. Desmarque “Só favoritos” para ver todas.":`Nenhuma composição com ${pvRoleNome(pvR).toLowerCase()}`; return; } const pg=pgSlice("pvC",L,[pvC,pvT,pvV,pvR,fav].join("|"),renderPvp); pg.items.forEach(x=>host.append(pvComp(x,trc.get(x.id)||""))); host.append(pg.bar); return;
   }
   pvTierBox(host,d);
-  let l=d.builds.filter(b=>!pvR||pvRole(b.wc)===pvR); pvSort=$("pvSort").value||pvSort;
+  const fav=pvFavOn(); let l=d.builds.filter(b=>(!pvR||pvRole(b.wc)===pvR)&&(!fav||FAV.has("pvp",b.id))); pvSort=$("pvSort").value||pvSort;
   if(pvSort==="wilson") l.sort((a,b)=>pvWilson(b.v,b.n+0)-pvWilson(a.v,a.n)); else if(pvSort==="wr") l.sort((a,b)=>b.wr-a.wr||b.n-a.n); else if(pvSort==="spec"){ l.forEach(pvPrep); l.sort((a,b)=>(gbSoma(b)-gbSoma(a))||(gbSpec(b)-gbSpec(a))||(b.n-a.n)); } else l.sort((a,b)=>b.n-a.n);
   $("pvCount").textContent=`${l.length} builds${pvR?` de ${pvRoleNome(pvR).toLowerCase()}`:""} com 4 lutas ou mais · ${fmt(d.eventos)} mortes${PVP.janela.fama_min?` de jogadores com ${PVP.janela.fama_min} mi de fama de PvP ou mais`:""}`;
-  if(!l.length){ host.append(el("p",{class:"empty",text:"Nenhuma build desta função neste conteúdo e tamanho de grupo."})); return; }
-  const pg=pgSlice("pvB",l,[pvC,pvT,pvV,pvSort,pvR].join("|"),renderPvp); pg.items.forEach(b=>host.append(pvCard(b,d))); host.append(pg.bar);
+  if(!l.length){ host.append(el("p",{class:"empty",text:fav?"Nenhuma build favorita neste conteúdo. Desmarque “Só favoritos” para ver todas.":"Nenhuma build desta função neste conteúdo e tamanho de grupo."})); return; }
+  const pg=pgSlice("pvB",l,[pvC,pvT,pvV,pvSort,pvR,fav].join("|"),renderPvp); pg.items.forEach(b=>host.append(pvCard(b,d))); host.append(pg.bar);
 }
 function pvTierBox(host,d){
   if((d.armas&&d.armas.length)||(d.comps&&d.comps.length)){ const bx=el("details",{class:"pv-arm"}); if(pvArmOpen) bx.open=true; bx.addEventListener("toggle",()=>{ pvArmOpen=bx.open; });

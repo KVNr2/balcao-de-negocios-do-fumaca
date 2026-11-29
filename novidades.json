@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-29T05:11:34Z",
+   "titulo": "Builds: favoritos, icones maiores e voto menor",
+   "itens": [
+    "Agora da para favoritar builds nas abas Builds e PvP: estrela no card e filtro So favoritos, com o mesmo salvar do resto do site.",
+    "Cards fechados de Builds, PvP e Nossas builds seguem o mesmo padrao, com as pecas em miniatura; em Nossas builds o IP fica acima do voto, agora menor.",
+    "Skills em cada peca do set maiores (34px) e Set 2 em 44px; o detalhe da peca continua como estava. ZvZ e Matchups mantem o desenho proprio."
+   ]
+  },
+  {
    "t": "2026-11-29T04:24:22Z",
    "titulo": "PvP: cards iguais aos da comunidade e tier list na largura toda",
    "itens": [

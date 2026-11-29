@@ -9,7 +9,7 @@
 const LS="favs:v2", LSO="favsOnly:v1", PONTE_F="http://127.0.0.1:47832/favoritos";
 const TABLES={ encantar:{id:"enTable",ctl:"#p-encantar .row-ctl"}, cozinha:{id:"ckTable",ctl:"#p-cozinha .row-ctl"}, fazenda:{id:"fzTable",ctl:"#p-fazenda .row-ctl"},
   trab:{id:"wkTable",ctl:"#p-trab .row-ctl"}, mk:{id:"mkTable",ctl:"#p-mk .row-ctl"}, mercado:{id:"bmTable",ctl:"#p-mercado .row-ctl"} };
-const RENDER={ refino:"renderOf", craft:"renderOf", encantar:"renderEN", cozinha:"renderCook", fazenda:"renderFZ", trab:"renderWK", mk:"renderMk", mercado:"renderBM" };
+const RENDER={ refino:"renderOf", craft:"renderOf", encantar:"renderEN", cozinha:"renderCook", fazenda:"renderFZ", trab:"renderWK", mk:"renderMk", mercado:"renderBM", builds:"renderBuilds", pvp:"renderPvp" };
 /* controles de seleção que não valem enquanto só os favoritos aparecem */
 const IGN={ refino:["#ofCat","#ofFind","#ofTier","#ofEnch"], craft:["#ofCat","#ofFind","#ofTier","#ofEnch","#ofQual"], encantar:["#enGroup","#enTier"],
   cozinha:["[data-ck]","#ckBuilds","#ckEnc"], fazenda:["[data-fz]"], mk:["#mkFind","#mkCat","#mkSub","#mkTier","#mkEnch","#mkOnly"],
@@ -25,7 +25,10 @@ function toggle(tab,k,ctx){ const d=DB.d[tab]||(DB.d[tab]={}); if(d[k]) delete d
 window.FAV={
   on:tab=>!!ONLY[tab],
   has,
-  list:tab=>Object.entries(DB.d[tab]||{}).map(([k,v])=>({k,c:v&&typeof v==="object"?v:null}))
+  list:tab=>Object.entries(DB.d[tab]||{}).map(([k,v])=>({k,c:v&&typeof v==="object"?v:null})),
+  /* listas de cards (Builds/PvP) usam os mesmos favoritos; a estrela vai dentro do card */
+  star:(tab,k)=>star(tab,k,null),
+  only:(tab,host)=>{ if(!host) return null; let l=host.querySelector(".favonly"); if(!l){ l=mkOnly(); host.append(l); } syncOnly(l,tab); return l; }
 };
 
 /* ---------- espelho com o programa (overlay) ---------- */
@@ -43,7 +46,7 @@ async function pullBridge(){
 /* ---------- estrela ---------- */
 const STAR_OFF='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.9 1-5.9L3.5 9.8l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const STAR_ON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.9 1-5.9L3.5 9.8l5.9-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-function ctxOf(row){ try{ return row.dataset.fctx?JSON.parse(row.dataset.fctx):null; }catch(e){ return null; } }
+function ctxOf(row){ try{ return row&&row.dataset.fctx?JSON.parse(row.dataset.fctx):null; }catch(e){ return null; } }
 function star(tab,k,row){
   const b=document.createElement("button"); b.type="button"; b.className="favstar"; b.dataset.k=k; b.dataset.tab=tab; paint(b,has(tab,k));
   b.addEventListener("click",ev=>{ ev.stopPropagation(); ev.preventDefault(); toggle(tab,k,ctxOf(row)); paint(b,has(tab,k)); applyAll(); });

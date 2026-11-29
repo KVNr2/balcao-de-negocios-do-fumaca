@@ -125,6 +125,28 @@ async function simular(p) {
   });
   conf("Builds: tag mostra base, item e árvore", tg.txt === `base 100 · item 0 · árvore 161/${tg.max}`, tg);
 
+  /* 8a. Skills no set maiores; detalhe da peça e Set 2 mantidos como estavam */
+  const ic = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    document.querySelectorAll("#bSrc button")[0].click();
+    for (let i = 0; i < 80 && !document.querySelector("#bList>.bcard"); i++) await esp(100);
+    let alvo = null;
+    for (const card of [...document.querySelectorAll("#bList>.bcard")].slice(0, 20)) {
+      const tog = card.querySelector(".bc-tog"); if (!tog) continue; tog.click();
+      for (let i = 0; i < 30 && !document.querySelector("#bList>.bcard.open"); i++) await esp(50);
+      const aberto = document.querySelector("#bList>.bcard.open");
+      if (aberto && aberto.querySelector(".kb-swap")) { alvo = aberto; break; }
+      const volta = aberto && aberto.querySelector(".bc-tog"); if (volta) volta.click(); await esp(60);
+    }
+    if (!alvo) return { erro: "sem card com Set 2" };
+    const slot = [...alvo.querySelectorAll(".kb-slot")].find(s => s.querySelector(".kb-spi"));
+    if (slot) { slot.click(); for (let i = 0; i < 30 && !alvo.querySelector(".kx-sk-i"); i++) await esp(80); }
+    const w = s => { const x = alvo.querySelector(s); return x ? Math.round(x.getBoundingClientRect().width) : 0; };
+    return { sk: w(".kx-sk-i"), spi: w(".kb-spi"), swap: w(".kb-swap") };
+  });
+  conf("Builds: skills no set maiores, detalhe e Set 2 inalterados", ic.sk === 64 && ic.spi === 34 && ic.swap === 44, ic);
+
   /* 8a. PvP: card fechado no mesmo padrão da comunidade e tier list na linha toda */
   const pv = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
@@ -140,6 +162,37 @@ async function simular(p) {
   conf("PvP: card fechado enxuto como na comunidade e tier list na largura toda",
     pv.cards > 0 && pv.gear === "none" && pv.cost === "none" && pv.span === "-1" && pv.larga, pv);
 
+  /* 8a. Favoritos: estrela e filtro "Só favoritos" nas abas Builds e PvP */
+  const fv = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    const testar = async (tab, aba, lista) => {
+      document.getElementById(aba).click();
+      if (tab === "builds") document.querySelectorAll("#bSrc button")[0].click();
+      for (let i = 0; i < 80 && !document.querySelector(`${lista}>.bcard`); i++) await esp(100);
+      const card = document.querySelector(`${lista}>.bcard`);
+      const star = card && card.querySelector(".favstar"), key = star && star.dataset.k;
+      if (!star) return { tab, erro: "sem estrela" };
+      const antes = FAV.has(tab, key);
+      star.click();
+      const ligou = FAV.has(tab, key) !== antes;
+      const ctl = document.querySelector(`#p-${tab} .bsortrow .favonly input`);
+      if (ctl) { ctl.checked = true; ctl.dispatchEvent(new Event("change")); }
+      await esp(250);
+      const cards = [...document.querySelectorAll(`${lista}>.bcard`)];
+      const soFav = !!ctl && cards.length > 0 && cards.every(x => { const s = x.querySelector(".favstar"); return s && FAV.has(tab, s.dataset.k); });
+      if (ctl) { ctl.checked = false; ctl.dispatchEvent(new Event("change")); await esp(200); }
+      const voltarFav = [...document.querySelectorAll(`${lista} .favstar`)].find(x => x.dataset.k === key);
+      if (voltarFav && FAV.has(tab, key) !== antes) voltarFav.click();
+      return { tab, estrela: true, ligou, filtro: !!ctl, soFav, restaurado: FAV.has(tab, key) === antes };
+    };
+    const builds = await testar("builds", "t-builds", "#bList");
+    const pvp = await testar("pvp", "t-pvp", "#pvList");
+    return { builds, pvp };
+  });
+  conf("Favoritos: estrela e “Só favoritos” funcionam em Builds e PvP",
+    fv.builds.estrela && fv.builds.ligou && fv.builds.filtro && fv.builds.soFav && fv.builds.restaurado &&
+    fv.pvp.estrela && fv.pvp.ligou && fv.pvp.filtro && fv.pvp.soFav && fv.pvp.restaurado, fv);
+
   /* 8b. Nossas builds: criar composição, ver build sozinha e voltar à composição */
   const nc = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
@@ -152,7 +205,9 @@ async function simular(p) {
     nbSaveMine([constmk("nc-a", "Build A", "T8_MAIN_SWORD", ""), constmk("nc-b", "Build B", "T8_2H_HAMMER", "")]);
     nbRefreshAll(); nbView = "build"; nbRender();
     const fechado = document.querySelector("#nbBox .bcard:not(.open)");
-    const gearVis = !!fechado && !!fechado.querySelector(".bgear") && getComputedStyle(fechado.querySelector(".bgear")).display !== "none";
+    const padraoFechado = !!fechado && !!fechado.querySelector(".bc-show") && getComputedStyle(fechado.querySelector(".bgear")).display === "none";
+    const voto = fechado && fechado.querySelector(".nb-vote"), ip = fechado && fechado.querySelector(".ip-badge");
+    const votoCompacto = !!voto && !!ip && voto.getBoundingClientRect().width <= 50 && ip.getBoundingClientRect().top < voto.getBoundingClientRect().top;
     const criar = [...document.querySelectorAll("#nbBox .nb-bar button")].find(b => /Criar composição/.test(b.textContent));
     criar.click();
     for (let i = 0; i < 60 && (!document.querySelector(".nb-cp-form") || document.querySelectorAll(".nb-cp-form input[type=number]").length < 2); i++) await esp(100);
@@ -183,12 +238,12 @@ async function simular(p) {
       tipo: salvo.tipo, p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, min: salvo.min, max: salvo.max,
       cartao: !!cartao, aberto, sozinha, volta: !!document.querySelector("#nbBox .bcard.nb-comp.open"),
       texto: cartao ? /Composição de teste/.test(cartao.textContent) : false,
-      gearVis, view: nbView
+      padraoFechado, votoCompacto, view: nbView
     };
     return resultado;
   });
   conf("Nossas builds: composição agrupa builds e alterna entre build sozinha e composição",
-    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto && nc.gearVis && nc.view === "comp", nc);
+    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto && nc.padraoFechado && nc.votoCompacto && nc.view === "comp", nc);
   await p.setViewportSize({ width: 390, height: 844 });
   const ncEstreito = await p.evaluate(() => {
     nbView = "comp"; nbRender();

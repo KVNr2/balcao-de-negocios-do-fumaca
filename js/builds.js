@@ -435,17 +435,27 @@ function kbPanel(b){
     X.append(xg); box.append(X); }
   return box;
 }
-function buildCard(b){
-  const open=bOpen===b.id;
-  b._qi=[]; const card=el("article",{class:"bcard"+(open?" open":"")});
-  /* cartão fechado: arma grande + resto do equipamento em miniatura, como numa prateleira */
-  const top=el("div",{class:"bc-top"});
-  const show=el("div",{class:"bc-show"});
-  const wi=qImg(b,"w",b.w,"nico zbig"); show.append(wi||el("span",{class:"btile"}));
+/* favoritos: mesma estrela e o mesmo "Só favoritos" do resto do site, agora também nos cards de build */
+function gbFavCtl(){ if(typeof FAV==="undefined") return; const row=document.querySelector("#p-builds .bsortrow"); if(row) FAV.only("builds",row); }
+function gbFavStar(b,tab){
+  if(typeof FAV==="undefined"||!b||!b.id) return null;
+  const st=FAV.star(tab,b.id);
+  st.addEventListener("click",()=>{ if(FAV.on(tab)) (tab==="pvp"?renderPvp:renderBuilds)(); });
+  return st;
+}
+/* cartão fechado comum às abas de build: arma grande e peças em miniatura */
+function gbShow(b,wi){
+  const show=el("div",{class:"bc-show"}); show.append(wi||el("span",{class:"btile"}));
   const kit=el("ul",{class:"bc-kit","aria-label":"Resto do equipamento"});
   for(const k of ["h","a","s","c","p","f"]){ const id=((b[k]||[])[0]); if(!id) continue; const li=el("li"); const im=qImg(b,k,id,"nico bki");
     const info=idInfo(id); if(im){ im.title=`${SLOT_N[k]||k}: ${itemNome(info.c)}${info.t?` · T${info.t}${info.e?"."+info.e:""}`:""}`; li.append(im); } kit.append(li); }
-  show.append(kit); top.append(show);
+  show.append(kit); return show;
+}
+function buildCard(b){
+  const open=bOpen===b.id;
+  b._qi=[]; const card=el("article",{class:"bcard"+(open?" open":"")});
+  const top=el("div",{class:"bc-top"});
+  top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
   const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:b.t||b.nome}));
   const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
   const meta=el("div",{class:"bc-meta"});
@@ -454,7 +464,7 @@ function buildCard(b){
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t})));
   const by=el("p",{class:"bc-by"}); by.append(el("span",{text:b.au?`por ${b.au}`:""}),(b.au?" · ":"")+`${b.pop} votos`);
   mid.append(meta,by); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(ib); top.append(rt); card.append(top);
+  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(ib); const fav=gbFavStar(b,"builds"); if(fav) rt.append(fav); top.append(rt); card.append(top);
   card.append(gbStrip(b));
   const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Ver build ▾"});
   btn.addEventListener("click",()=>{ bOpen=open?null:b.id; renderBuilds(); });
@@ -473,6 +483,7 @@ const CONT_EXTRA = {COLETA:"Coleta"};   // tipos de conteúdo que só existem na
 const contName = k => { const c=(GBC||[]).find(x=>x.k===k); return c?c.nome:(CONT_EXTRA[k]||k); };
 let GBC = null;
 function renderBuilds(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
+  gbFavCtl();
   const host=$("bList"); if(!host) return; host.textContent="";
   if(!COMPS&&!renderBuilds._l){ renderBuilds._l=1; need("comps").then(c=>{ COMPS=c; renderBuilds(); }).catch(()=>{}); }
   if(!GB&&!renderBuilds._g){ renderBuilds._g=1; need("builds-grind").then(d=>{ GB=d.builds; GBC=d.conteudos; GB_DATE=d.atualizado; gbPrep(); renderBuilds(); }).catch(()=>{ $("bCount").textContent="As builds ainda não foram carregadas."; }); }
@@ -483,6 +494,7 @@ function renderBuilds(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   // conteúdo: seleção múltipla compacta (eram 29 fichas em 2 a 3 linhas)
   msel(cc,{label:"Conteúdo",all:`Todos (${GB.length} mais votadas)`,opts:GBC.map(c=>({k:c.k,t:c.nome,n:fmt(c.total)})),sel:bCont,onChange:s=>{ bCont=s; bLine=[]; bOpen=null; renderBuilds(); }});
   let list=GB.filter(b=>(!bCont.length||bCont.includes(b.k))&&(!only||gbOk(b)));
+  const favOn=typeof FAV!=="undefined"&&FAV.on("builds"); if(favOn) list=list.filter(b=>FAV.has("builds",b.id));
   const present=new Set(list.map(b=>b.l));
   const grid=$("bWeapons"); grid.textContent="";
   // arma: seleção múltipla com ícone e nome (eram 18 ícones sem nome)
@@ -493,8 +505,8 @@ function renderBuilds(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   else if(bSort==="spec") list=list.slice().sort((a,b)=>(gbSoma(b)-gbSoma(a))||(gbSpec(b)-gbSpec(a))||(b.pop-a.pop));
   else list=list.slice().sort((a,b)=>b.pop-a.pop);
   $("bCount").textContent=list.length?`${list.length} ${list.length===1?"build":"builds"} · dados de ${(GB_DATE||"").split("-").reverse().join("/")}`:"";
-  if(!list.length){ const g=BLD_GERAIS.get("bList"); if(g) g.hidden=true; host.append(el("p",{class:"empty",text:only?`Nenhuma build deste conteúdo usa uma linha de arma em que você tenha média ${SPEC_MED} por arma (por exemplo 600 de 960). Desmarque o filtro para ver todas.`:"Nenhuma build nesta seleção."})); return; }
-  const pg=pgSlice("bList",list,[bCont.join(","),bLine.join(","),only,bSort].join("|"),renderBuilds);
+  if(!list.length){ const g=BLD_GERAIS.get("bList"); if(g) g.hidden=true; host.append(el("p",{class:"empty",text:favOn?"Nenhuma build favorita nesta seleção. Desmarque “Só favoritos” para ver todas.":only?`Nenhuma build deste conteúdo usa uma linha de arma em que você tenha média ${SPEC_MED} por arma (por exemplo 600 de 960). Desmarque o filtro para ver todas.`:"Nenhuma build nesta seleção."})); return; }
+  const pg=pgSlice("bList",list,[bCont.join(","),bLine.join(","),only,bSort,favOn].join("|"),renderBuilds);
   renderConj();
   for(const b of pg.items) host.append(buildCard(b));
   /* a barra geral (tier/cidade para todas) só entra na build que está detalhada */

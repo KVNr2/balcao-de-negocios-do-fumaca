@@ -72,7 +72,7 @@ function nbAcoesLocais(b,act){
 }
 function nbCard(b){
   const open=nbOpen===b.id, card=el("article",{class:"bcard"+(open?" open":"")});
-  const top=el("div",{class:"bc-top"}); const wi=fullImg(b.w,"nico zbig"); top.append(wi||el("span",{class:"btile"}));
+  const top=el("div",{class:"bc-top"}); top.append(gbShow(b,fullImg(b.w,"nico zbig")));
   const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:b.t}));
   const meta=el("div",{class:"bc-meta"}); nbConts(b).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"}))); if(nbConts(b).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(b).length-3)})); meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")}));
   { const t=gbSpecTag(b); if(t) meta.append(t); const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`})); }
