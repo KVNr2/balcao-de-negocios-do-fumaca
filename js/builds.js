@@ -124,7 +124,8 @@ function idInfo(id){ const m=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id||""); return m?{c
 const SPELL = id => `https://render.albiononline.com/v1/spell/${id}.png`;
 /* nome e descrição das habilidades (data/skills.json) no idioma escolhido em "Nomes" */
 let SKS=null, SKS_P=null; const skLoad=()=>SKS_P||(SKS_P=need("skills").then(d=>{ SKS=d; return d; }).catch(()=>null));
-const spellName=id=>{ const v=SKS&&SKS.s[id]; return (v&&(LANG==="en"?v[2]:v[0]))||id.replace(/^PASSIVE_/,"").replace(/_/g," ").toLowerCase(); };
+const spellName=id=>{ const v=SKS&&SKS.s[id]; if(v) return LANG==="en"?v[2]:v[0];
+  return id.replace(/^PASSIVE_/,"").replace(/_/g," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()); };   /* sem tradução: ao menos o ID vira um nome legível */
 const spellDesc=id=>{ const v=SKS&&SKS.s[id]; return (v&&(LANG==="en"?v[3]:v[1]))||""; };
 function spellTip(im,id){ const set=()=>{ const d=spellDesc(id); im.title=spellName(id)+(d?"\n\n"+d:""); }; set(); im.addEventListener("mouseenter",set); if(!SKS) skLoad().then(set); }
 function spellImg(id,cls){ const im=el("img",{class:cls||"kx-sp",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; spellTip(im,id);
@@ -152,6 +153,13 @@ function kxItem(id,skills,b,slot){
   if(/^(MEAL|POTION|CAPEITEM)_/.test(i.c)){ const fx=el("div",{class:"kx-fx"}); tx.append(fx); if(COS) cosFill(id,nb,fx); else cosLoad().then(()=>cosFill(id,nb,fx)); }
   row.append(tx); return row;
 }
+/* ---- quadro de habilidades no estilo do quadro de equipamento do jogo ----
+   A arma tem Q, W, E e passiva; elmo/peito/botas têm a ativa da peça e a passiva. */
+const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Peito",s:"Botas",c:"Capa",p:"Poção",f:"Comida",gb:"Bolsa",m:"Montaria"};
+const skLab=(k,i,n)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`; return i===(n||2)-1?"Passiva":({h:"D",a:"R",s:"F"}[k]||"Ativa"); };
+function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return s[k]||[]; const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
+function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),el("span",{text:spellName(id)})); return c; }
+function skillGrid(ids,k){ const g=el("div",{class:"kx-skillgrid",role:"list"}); const n=ids.length; if(!n) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."})); else ids.forEach((x,i)=>{ if(x) g.append(skillCell(x,skLab(k,i,n))); }); return g; }
 /* carregamento do Albion (Loadouts > Colar texto): JSON no mesmo formato que o jogo gera em "Copiar como texto" */
 /* "Equivalente a TN": todas as peças passam a valer N (tier + encanto = N: T8 = 8.0, 7.1, 6.2, 5.3, 4.4; T5 = 5.0 ou 4.1; T4 = só 4.0).
    Cada peça fica no tier dela quando dá; se o tier dela passa de N, desce para TN.0; se faltam mais de 4 encantos, sobe de tier. */
@@ -306,9 +314,9 @@ function costPanel(b,get,ui){
 }
 function albionBar(b,badge,costValue,opts){
   const bar=el("div",{class:"kx-alb"}); let set=b._set||0, tier=b._tier!=null?b._tier:BLD_TIER, setSel=null; const qf=bQf(b);
-  const refresh=()=>{ b._tier=tier; if(badge) badge._upd(set,tier,qf); bQApply(b); if(b._cost) b._cost._upd(); }; b._refresh=refresh;
+  const refresh=()=>{ b._tier=tier; b._badge=badge; if(badge) badge._upd(set,tier,qf); if(b._glance) b._glance(); bQApply(b); if(b._cost) b._cost._upd(); }; b._refresh=refresh;
   const hasAlt=!!(b.w2||[b.o,b.h,b.a,b.s,b.c,b.p,b.f].some(a=>a&&a[1]));
-  if(hasAlt){ const sel=el("select",{"aria-label":"Set"}); sel.append(el("option",{value:"0",text:"Set 1 (recomendado)"}),el("option",{value:"1",text:"Set 2 (alternativa)"})); sel.addEventListener("change",()=>{ set=+sel.value; b._set=set; refresh(); }); sel.value=String(set); setSel=sel; }
+  if(hasAlt){ const sel=el("select",{"aria-label":"Set"}); sel.append(el("option",{value:"0",text:"Set 1 (recomendado)"}),el("option",{value:"1",text:"Set 2 (alternativa)"})); sel.addEventListener("change",()=>{ set=+sel.value; b._set=set; refresh(); if(b._skillsRefresh) b._skillsRefresh(); }); sel.value=String(set); setSel=sel; }
   const tsel=el("select",{"aria-label":"Tier das peças"});
   tsel.append(el("option",{value:"0",text:"Tier original"})); [4,5,6,7,8].forEach(t=>tsel.append(el("option",{value:String(t),text:`T${t} equivalente`}))); tsel.value=String(tier); tsel.title="O tier vale para o IP, o custo, os ícones e o texto copiado ao Albion. Cada peça usa o equivalente mais barato (T8 = 8.0, 7.1, 6.2, 5.3 ou 4.4).";
   tsel.addEventListener("change",()=>{ tier=+tsel.value; b._tier=tier; refresh(); });
@@ -317,38 +325,107 @@ function albionBar(b,badge,costValue,opts){
   const btn=el("button",{type:"button",class:"bc-more",text:"Copiar para o Albion",title:"Copia o carregamento com o tier escolhido. No jogo: Loadouts > Colar texto (ou Começar da área de transferência)."});
   const msg=el("span",{class:"bld-msg muted small",role:"status"});
   btn.addEventListener("click",async()=>{ if(b._cost){ msg.textContent="Calculando as peças…"; try{ await b._cost._upd(true); }catch(e){} msg.textContent=""; } const t=albionLoadout(b,set,tier,qf); try{ await navigator.clipboard.writeText(t); msg.textContent="Copiado. No jogo, abra Loadouts e use Colar texto."; }catch(e){ const ta=el("textarea",{readonly:"",rows:"4"}); ta.value=t; bar.append(ta); ta.select(); msg.textContent="Copie o texto abaixo e cole em Loadouts no jogo."; } });
-  const cp=costPanel(b,()=>({set,tier,qf,badgeUpd:()=>{ if(badge) badge._upd(set,tier,qf); }}),{tsel,sel:setSel,btn,msg}); b._cost=cp; (opts&&opts.costHost||bar).append(cp);
+  const cp=costPanel(b,()=>({set,tier,qf,badgeUpd:()=>{ if(badge) badge._upd(set,tier,qf); if(b._glance) b._glance(); }}),{tsel,sel:setSel,btn,msg}); b._cost=cp; (opts&&opts.costHost||bar).append(cp);
   refresh(); return bar;
 }
 function kbPanel(b){
-  const sk=b.sk||{}; const box=el("div",{class:"kx"});
-  /* esquerda: habilidades e passivas, recomendado x alternativa */
-  const L=el("section",{class:"kx-l"}); L.append(el("h4",{text:"Peças, habilidades e passivas"}));
-  const qsl=[];   // seletores por peça, para atualizar quando muda o geral
+  const box=el("div",{class:"kx"}), set=()=>b._set||0;
+  const idsOf=k=>[].concat(k==="w"?[b.w]:k==="gb"?[b.x&&b.x.gb]:(b[k]||[])).filter(Boolean);
+  const curId=k=>{ const a=idsOf(k); return a[set()]||a[0]||null; };
+  const sksOf=k=>bSkills(b,k,set());
+  const KEYS=["w","o","h","a","s","c","f","p","gb"];
+
+  /* esquerda: quadro de equipamento clicável, como no site de exemplo */
+  const L=el("section",{class:"kx-inv"}); L.append(el("h4",{text:"Loadout"}));
+  const dyn=el("div",{class:"kx-dyn"}); L.append(dyn);
+  const draw=()=>{
+    const has=k=>!!curId(k);
+    if(!has(b._kxSel)) b._kxSel=has("w")?"w":(KEYS.find(has)||"w");
+    dyn.textContent="";
+    const board=el("div",{class:"kb-board",role:"group","aria-label":"Equipamento da build"});
+    [["gb","w","p"],["h","a","s"],["c","o","f"]].forEach(col=>{
+      const cg=el("div",{class:"kb-col"});
+      col.forEach(k=>{
+        const id=curId(k), two=!id&&k==="o"&&/^T\d_2H_/.test(b.w||"");
+        const info=id&&idInfo(id);
+        const bt=el("button",{type:"button",class:"kb-slot"+(id?" is-equipped":" is-empty")+(two?" is-twohanded":"")+(id&&b._kxSel===k?" is-selected":""),"aria-pressed":String(!!id&&b._kxSel===k)});
+        bt.append(el("span",{class:"kb-lab",text:SLOT_N[k]||k}));
+        const cell=el("span",{class:"kb-cell"});
+        if(id){
+          const im=qImg(b,k,id,"nico kb-i"); if(im) cell.append(im);
+          const out=idsOf(k).filter(x=>x!==id)[0];
+          if(out){ const sw=el("span",{class:"kb-swap",title:"Alternativa: "+itemNome((idInfo(out)||{}).c||"")}); const ai=fullImg(out,"nico kb-swapi"); if(ai) sw.append(ai); cell.append(sw); }
+        } else if(two){ const sh=qImg(b,"w",b.w,"nico kb-shadow"); if(sh) cell.append(sh); }
+        bt.append(cell);
+        const ab=el("span",{class:"kb-abil"}); if(id) sksOf(k).forEach(x=>{ if(x) ab.append(spellImg(x,"kb-spi")); }); bt.append(ab);
+        bt.title=`${SLOT_N[k]||k}: ${info?itemNome(info.c)+(info.t?` · T${info.t}${info.e?"."+info.e:""}`:""):two?"presa pela arma de duas mãos":"vazio"}`;
+        if(id) bt.addEventListener("click",()=>{ b._kxSel=k; draw(); }); else bt.disabled=true;
+        cg.append(bt);
+      });
+      board.append(cg);
+    });
+    dyn.append(board);
+    dyn.append(el("p",{class:"kb-hint muted",text:"Selecione uma peça para ver as habilidades e as trocas."}));
+
+    /* painel da peça selecionada */
+    const k=b._kxSel, pid=curId(k), pi=pid&&idInfo(pid), pick=el("section",{class:"kb-pick"});
+    const hd=el("div",{class:"kb-phead"}); hd.append(el("span",{class:"kx-slotlab",text:(SLOT_N[k]||k).toUpperCase()+" · "}),el("b",{text:pi?itemNome(pi.c):"—"}));
+    if(pi&&pi.t) hd.append(el("span",{class:"kb-tier",text:`T${pi.t}${pi.e?"."+pi.e:""}`}));
+    pick.append(hd);
+    if(pi){
+      const row=kxItem(pid,null,b,k); row.classList.add("kb-selitem"); pick.append(row);
+      const qname=el("small",{class:"muted",text:QNAME[bQf(b)(k)]+" (qualidade planejada)"}); pick.append(qname);
+      const cmp=el("button",{type:"button",class:"kb-price",text:"Comparar preços"});
+      cmp.addEventListener("click",()=>{ const c=box.querySelector(".bld-cost"); if(c) c.scrollIntoView({block:"center",behavior:"smooth"}); });
+      pick.append(cmp);
+      const out=idsOf(k).filter(x=>x!==pid);
+      if(out.length){ const al=el("div",{class:"kb-alts"}); al.append(el("span",{class:"kx-slotlab",text:"Trocas: "}));
+        out.forEach(x=>{ const ii=idInfo(x), im=fullImg(x,"nico kb-alti"); if(im){ im.title=ii?itemNome(ii.c):x; al.append(im); } }); pick.append(al); }
+    }
+    pick.append(skillGrid(sksOf(k),k)); dyn.append(pick);
+
+    /* "todas as peças": atalhos para inspecionar cada item do set */
+    const strip=el("div",{class:"kb-strip",role:"group","aria-label":"Peças da build"}); let n=0;
+    for(const k2 of KEYS){ const id=curId(k2); if(!id) continue;
+      const ii=idInfo(id), bt=el("button",{type:"button","aria-pressed":String(k2===k),title:`${SLOT_N[k2]||k2}: ${ii?itemNome(ii.c):""}`});
+      const im=qImg(b,k2,id,"nico kb-stripi"); if(im) bt.append(im);
+      bt.addEventListener("click",()=>{ b._kxSel=k2; draw(); }); strip.append(bt); n++;
+    }
+    if(n){ const cap=el("span",{class:"kx-slotlab",text:"Todas as peças"}); dyn.append(cap,strip); }
+  };
+  draw(); b._skillsRefresh=()=>draw();
+
+  /* direita: resumo, custo e os ajustes (tier/qualidade/encanto por peça continuam funcionando) */
+  const R=el("aside",{class:"kx-side"});
+  const gl=el("section",{class:"kb-glance"}); gl.append(el("h4",{text:"Em resumo"}));
+  const dl=el("dl",{class:"kb-glist"});
+  const add=(k,v)=>{ const row=el("div",{class:"kb-grow"}); row.append(el("dt",{text:k}),el("dd",{text:v})); dl.append(row); return row.querySelector("dd"); };
+  const ddEq=add("Equipados","—"), ddIp=add("Item power","—"), ddSk=add("Habilidades","—"), ddAlt=add("Alternativas","—"), ddTier=add("Tier","original");
+  gl.append(dl); R.append(gl);
+  const glance=()=>{ let eq=0,al=0,ns=0;
+    for(const k of KEYS){ if(curId(k)) eq++; al+=Math.max(0,idsOf(k).length-1); ns+=sksOf(k).filter(Boolean).length; }
+    ddEq.textContent=`${eq} de ${KEYS.length}`; ddSk.textContent=String(ns); ddAlt.textContent=String(al);
+    const ip=b._badge&&b._badge.querySelector(".ip-n"); ddIp.textContent=ip&&ip.textContent?`${ip.textContent} IP`:"—";
+    ddTier.textContent=b._tier?`T${b._tier} equivalente`:"original";
+  };
+  b._glance=glance; glance();
+  R.append(el("div",{class:"kx-costhost"}));
+
+  const adj=el("details",{class:"kb-adj"}), ac=el("div",{class:"kb-adjc"}); adj.append(el("summary",{text:"Ajustes de qualidade e encantamento"}));
+  const qsl=[], esl=[];
   const qtop=el("div",{class:"kx-qtop"}); { const qa=qPick(bQ(b).a,"Qualidade de todas as peças",q=>{ bQ(b).a=q; bQ(b).p={}; qsl.forEach(([k,x])=>{ x.value=String(q); }); if(b._refresh) b._refresh(); });
-    qtop.append(el("span",{class:"kx-qt",text:"Qualidade (todas)"}),qa,el("small",{class:"muted",text:"Aplica a todas as peças. Para mudar só uma, use as bolinhas dela na lista."})); }
-  L.append(qtop);
-  const esl=[]; const etop=el("div",{class:"kx-qtop"}); { const ea=ePick(bEn(b).a,"Encantamento de todas as peças",e=>{ bEn(b).a=e; bEn(b).p={}; esl.forEach(([k,x])=>{ x.value=String(e); }); if(b._refresh) b._refresh(); });
-    etop.append(el("span",{class:"kx-qt",text:"Encantamento (todas)"}),ea,el("small",{class:"muted",text:"Auto = o do tier escolhido. Com Tier T8, .2 vira T6.2; sem tier, a peça fica no tier original com esse encanto."})); }
-  L.append(etop);
-  const hd=el("div",{class:"kx-cols kx-hd"}); hd.append(el("span",{class:"kx-rec",text:"★ Recomendado"}),el("span",{text:"Alternativa"})); L.append(hd);
-  const rows=[["w",[b.w,b.w2].filter(Boolean),sk.w?[sk.w,sk.w2||[]]:[]],["o",b.o,[]],["h",b.h,sk.h||[]],["a",b.a,sk.a||[]],["s",b.s,sk.s||[]],["c",b.c,[]],["p",b.p,[]],["f",b.f,[]]];
-  rows.forEach(([k,ids,skl])=>{ if(!ids||!ids.length||!ids[0]) return; const r=el("div",{class:"kx-cols"});
-    const first=kxItem(ids[0],skl[0],b,k);
+    qtop.append(el("span",{class:"kx-qt",text:"Qualidade (todas)"}),qa,el("small",{class:"muted",text:"Aplica a todas. Para mudar só uma, use as bolinhas dela abaixo."})); }
+  const etop=el("div",{class:"kx-qtop"}); { const ea=ePick(bEn(b).a,"Encantamento de todas as peças",e=>{ bEn(b).a=e; bEn(b).p={}; esl.forEach(([k,x])=>{ x.value=String(e); }); if(b._refresh) b._refresh(); });
+    etop.append(el("span",{class:"kx-qt",text:"Encantamento (todas)"}),ea,el("small",{class:"muted",text:"Auto = o do tier. Com T8, .2 vira T6.2; sem tier, mantém o original."})); }
+  ac.append(qtop,etop);
+  const hd=el("div",{class:"kx-cols kx-hd"}); hd.append(el("span",{class:"kx-rec",text:"★ Recomendado"}),el("span",{text:"Alternativa"})); ac.append(hd);
+  const rows=[["w",[b.w,b.w2].filter(Boolean)],["o",b.o],["h",b.h],["a",b.a],["s",b.s],["c",b.c],["p",b.p],["f",b.f]];
+  rows.forEach(([k,ids])=>{ if(!ids||!ids.length||!ids[0]) return; const r=el("div",{class:"kx-cols"});
+    const first=kxItem(ids[0],null,b,k);
     if("wohasc".includes(k)){ const x=qPick(bQf(b)(k),"Qualidade: "+itemNome((idInfo(ids[0])||{}).c||""),q=>{ bQ(b).p[k]=q; if(b._refresh) b._refresh(); }); qsl.push([k,x]); const ex=ePick(bEnf(b)(k),"Encantamento: "+itemNome((idInfo(ids[0])||{}).c||""),e=>{ bEn(b).p[k]=e; if(b._refresh) b._refresh(); }); esl.push([k,ex]); const tx=first.querySelector(".kx-tx"); const pk=el("div",{class:"kx-pk"}); pk.append(x,ex); (tx||first).append(pk); }
-    r.append(first); r.append(ids[1]?kxItem(ids[1],skl[1],b,k):el("div")); L.append(r); });
-  box.append(L);
-  /* direita: visão geral no formato do killboard (3 colunas) */
-  const R=el("section",{class:"kx-r"}); R.append(el("h4",{text:"Visão geral"}));
-  const g=el("div",{class:"kx-g"});
-  [null,["h",b.h,sk.h&&sk.h[0]],["c",b.c],["w",[b.w],sk.w],["a",b.a,sk.a&&sk.a[0]],["o",b.o],["p",b.p],["s",b.s,sk.s&&sk.s[0]],["f",b.f]].forEach(c=>{
-    const cell=el("div",{class:"kx-c"+(c?"":" vazio")}); const ids=c&&c[1];
-    if(ids&&ids[0]){ const im=qImg(b,c[0],ids[0],"nico kx-big"); if(im) cell.append(im);
-      const sl=c[2]; if(sl&&sl.length){
-        /* 4 habilidades (arma): coluna à esquerda do ícone; com 2 ou 3, embaixo */
-        const lado=sl.length>=4; const sp=el("div",{class:"kx-ov"+(lado?" kx-left":"")}); sl.forEach(x=>sp.append(spellImg(x,"kx-sm"))); cell.append(sp); } }
-    g.append(cell); });
-  R.append(g); box.append(R);
+    r.append(first); r.append(ids[1]?kxItem(ids[1],null,b,k):el("div")); ac.append(r); });
+  adj.append(ac); R.append(adj); box.append(L,R);
+
   if(b.x&&Object.keys(b.x).length){ const X=el("section",{class:"kx-x"}); X.append(el("h4",{text:"Extras"})); const xg=el("div",{class:"kx-xg"});
     [["t","Ferramenta"],["gh","Chapéu de coleta"],["ga","Traje de coleta"],["gs","Botas de coleta"],["gk","Mochila de coleta"],["gb","Bolsa"],["m","Montaria"]].forEach(([k,lab])=>{ const id=b.x[k]; if(!id) return; const i=idInfo(id); if(!i) return; const it=el("div",{class:"kx-xi"}); const im=fullImg(id,"nico kx-i"); if(im) it.append(im); const tx=el("div",{class:"kx-tx"}); const nb=el("b",{text:itemNome(i.c),title:`T${i.t}${i.e?"."+i.e:""}`}); tx.append(el("small",{class:"muted",text:lab}),nb); it.append(tx); xg.append(it);
       need("catalog").then(c=>{ const bare=id.replace(/@\d$/,""); const r=c.i.find(z=>z[0]===bare)||c.i.find(z=>z[0].endsWith("_"+i.c)); if(r){ const n=(LANG==="en"?r[6]:r[5])||r[6]; if(n) nb.textContent=n; } }).catch(()=>{}); });
@@ -356,23 +433,37 @@ function kbPanel(b){
   return box;
 }
 function buildCard(b){
-  const open=bOpen===b.id; const wc=b.wc;
+  const open=bOpen===b.id;
   b._qi=[]; const card=el("article",{class:"bcard"+(open?" open":"")});
+  /* cartão fechado: arma grande + resto do equipamento em miniatura, como numa prateleira */
   const top=el("div",{class:"bc-top"});
-  const wi=qImg(b,"w",b.w,"nico zbig"); top.append(wi||el("span",{class:"btile"}));
-  const mid=el("div",{class:"bc-mid"}); const h=el("h4"); h.append(b.t||b.nome); mid.append(h);
-  const meta=el("div",{class:"bc-meta"}); meta.append(el("span",{class:"tag",text:contName(b.k)}));
+  const show=el("div",{class:"bc-show"});
+  const wi=qImg(b,"w",b.w,"nico zbig"); show.append(wi||el("span",{class:"btile"}));
+  const kit=el("ul",{class:"bc-kit","aria-label":"Resto do equipamento"});
+  for(const k of ["h","a","s","c","p","f"]){ const id=((b[k]||[])[0]); if(!id) continue; const li=el("li"); const im=qImg(b,k,id,"nico bki");
+    const info=idInfo(id); if(im){ im.title=`${SLOT_N[k]||k}: ${itemNome(info.c)}${info.t?` · T${info.t}${info.e?"."+info.e:""}`:""}`; li.append(im); } kit.append(li); }
+  show.append(kit); top.append(show);
+  const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:b.t||b.nome}));
+  const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
+  const meta=el("div",{class:"bc-meta"});
   { const t=gbSpecTag(b); if(t) meta.append(t); }
   const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t})));
-  mid.append(meta); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(ib,el("span",{class:"pop",text:`${b.pop} votos`})); top.append(rt); card.append(top);
+  const by=el("p",{class:"bc-by"}); by.append(el("span",{text:b.au?`por ${b.au}`:""}),(b.au?" · ":"")+`${b.pop} votos`);
+  mid.append(meta,by); top.append(mid);
+  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(ib); top.append(rt); card.append(top);
   card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Abrir ▾"});
+  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Fechar ▴":"Ver build ▾"});
   btn.addEventListener("click",()=>{ bOpen=open?null:b.id; renderBuilds(); });
   const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"g:"+b.id,{costHost:card})); card.append(act);
   if(cjAtual()) act.prepend(cjBotao(b));
-  if(open){ card.append(kbPanel(b)); qMoveTop(card); }
+  if(!open){ b._skillsRefresh=null; b._glance=null; card.tabIndex=0; card.addEventListener("click",e=>{ if(e.target.closest("button,a,select,input,label")) return; bOpen=b.id; renderBuilds(); });
+    card.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); bOpen=b.id; renderBuilds(); } }); }
+  if(open){ const kx=kbPanel(b); card.append(kx);
+    /* o custo, que antes ficava solto no card, agora entra no painel lateral */
+    const cp=card.querySelector(".bld-cost"), host=kx.querySelector(".kx-costhost");
+    if(cp&&host) host.append(cp);
+  }
   return card;
 }
 const CONT_EXTRA = {COLETA:"Coleta"};   // tipos de conteúdo que só existem nas Nossas builds
@@ -382,7 +473,7 @@ function renderBuilds(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   const host=$("bList"); if(!host) return; host.textContent="";
   if(!COMPS&&!renderBuilds._l){ renderBuilds._l=1; need("comps").then(c=>{ COMPS=c; renderBuilds(); }).catch(()=>{}); }
   if(!GB&&!renderBuilds._g){ renderBuilds._g=1; need("builds-grind").then(d=>{ GB=d.builds; GBC=d.conteudos; GB_DATE=d.atualizado; gbPrep(); renderBuilds(); }).catch(()=>{ $("bCount").textContent="As builds ainda não foram carregadas."; }); }
-  if(!GB) { host.append(el("p",{class:"empty",text:"Carregando as builds…"})); return; }
+  if(!GB) { const g=BLD_GERAIS.get("bList"); if(g) g.hidden=true; host.append(el("p",{class:"empty",text:"Carregando as builds…"})); return; }
   gbPrep();
   const only=$("bOnlyMine").checked;
   const cc=$("bCont"); cc.textContent="";
@@ -399,10 +490,17 @@ function renderBuilds(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   else if(bSort==="spec") list=list.slice().sort((a,b)=>(gbSoma(b)-gbSoma(a))||(gbSpec(b)-gbSpec(a))||(b.pop-a.pop));
   else list=list.slice().sort((a,b)=>b.pop-a.pop);
   $("bCount").textContent=list.length?`${list.length} ${list.length===1?"build":"builds"} · dados de ${(GB_DATE||"").split("-").reverse().join("/")}`:"";
-  if(!list.length){ host.append(el("p",{class:"empty",text:only?`Nenhuma build deste conteúdo usa uma linha de arma em que você tenha média ${SPEC_MED} por arma (por exemplo 600 de 960). Desmarque o filtro para ver todas.`:"Nenhuma build nesta seleção."})); return; }
+  if(!list.length){ const g=BLD_GERAIS.get("bList"); if(g) g.hidden=true; host.append(el("p",{class:"empty",text:only?`Nenhuma build deste conteúdo usa uma linha de arma em que você tenha média ${SPEC_MED} por arma (por exemplo 600 de 960). Desmarque o filtro para ver todas.`:"Nenhuma build nesta seleção."})); return; }
   const pg=pgSlice("bList",list,[bCont.join(","),bLine.join(","),only,bSort].join("|"),renderBuilds);
   renderConj();
   for(const b of pg.items) host.append(buildCard(b));
+  /* a barra geral (tier/cidade para todas) só entra na build que está detalhada */
+  const gb=BLD_GERAIS.get("bList");
+  if(gb){
+    const aberto=host.querySelector(".bcard.open");
+    if(aberto){ gb.hidden=false; const ref=Array.from(aberto.children).find(c=>c.classList.contains("kx")); aberto.insertBefore(gb,ref||null); }
+    else gb.hidden=true;
+  }
   host.append(pg.bar);
 }
 let GB_DATE = "";
@@ -494,8 +592,11 @@ function renderConj(){
 
 /* ================= barra geral de custo (Builds e PVP): tier e cidade valem para todos os cartões.
    Antes cada cartão repetia a sua barra (20 a 30 cópias por página); agora ela só aparece dentro do cartão aberto, para mudar só aquela build. ================= */
+const BLD_GERAIS=new Map();
 function bldBarraGeral(){
-  for(const id of ["bList","pvList"]){ const host=$(id); if(!host||host.previousElementSibling&&host.previousElementSibling.classList.contains("bld-geral")) continue;
+  for(const id of ["bList","pvList"]){ const host=$(id); if(!host) continue;
+    /* a barra pode estar temporariamente dentro do cartão aberto: traga de volta antes de a lista ser limpa */
+    const ant=BLD_GERAIS.get(id); if(ant&&ant.isConnected){ if(ant.nextElementSibling!==host) host.before(ant); continue; }
     const box=el("div",{class:"bld-geral",role:"group","aria-label":"Custo das builds"});
     box.append(el("span",{class:"bld-gt",text:"Custo das builds em"}));
     const ts=el("div",{class:"seg",role:"group","aria-label":"Tier das peças"});
@@ -506,5 +607,5 @@ function bldBarraGeral(){
     const cs=el("select",{"aria-label":"Cidade de compra"}); cs.append(el("option",{value:"best",text:"Mais barata (base Lymhurst)"})); SHOP_LOCS.forEach(c=>cs.append(el("option",{value:c,text:c})));
     cs.addEventListener("change",()=>{ BLD_CITY=cs.value; try{ localStorage.setItem("bldCity2",BLD_CITY); }catch(e){} BLD_PANELS.forEach(p=>p._sync()); document.querySelectorAll(".bld-geral").forEach(g=>g._sync()); });
     const lc=el("label",{class:"bld-gc"}); lc.append("Cidade",cs);
-    box.append(ts,lc,el("span",{class:"muted small",text:"Para mudar só uma build, abra o cartão dela."})); box._sync=sync; sync(); host.before(box); }
+    box.append(ts,lc,el("span",{class:"muted small",text:"Para mudar só uma build, abra o cartão dela."})); box._sync=sync; sync(); BLD_GERAIS.set(id,box); host.before(box); }
 }

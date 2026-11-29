@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-29T03:20:05Z",
+   "titulo": "Builds: detalhe da build no estilo do Albion Outpost",
+   "itens": [
+    "O detalhe da build agora tem um quadro de loadout clicável, com 9 slots e habilidades em cada peça.",
+    "Clicar numa peça mostra nome, tier, qualidade e as habilidades nomeadas (Q, W, E, passiva).",
+    "O custo, o resumo e os ajustes ficam no painel lateral; Set, tier, IP, filtros e Copiar para o Albion continuam funcionando."
+   ]
+  },
+  {
    "t": "2026-11-28T17:45:43Z",
    "titulo": "Correção das novidades do overlay",
    "itens": [
