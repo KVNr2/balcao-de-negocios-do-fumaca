@@ -136,6 +136,8 @@ async function simular(p) {
     const constmk = (id, t, w, k) => ({ id, t, au: "Teste", k, ks: [k], data: "2026-11-28", votos: 0, w, wc: w.replace(/^T\d_/, "").replace(/@\d$/, "") });
     nbSaveMine([constmk("nc-a", "Build A", "T8_MAIN_SWORD", ""), constmk("nc-b", "Build B", "T8_2H_HAMMER", "")]);
     nbRefreshAll(); nbView = "build"; nbRender();
+    const fechado = document.querySelector("#nbBox .bcard:not(.open)");
+    const gearVis = !!fechado && !!fechado.querySelector(".bgear") && getComputedStyle(fechado.querySelector(".bgear")).display !== "none";
     const criar = [...document.querySelectorAll("#nbBox .nb-bar button")].find(b => /Criar composição/.test(b.textContent));
     criar.click();
     for (let i = 0; i < 60 && (!document.querySelector(".nb-cp-form") || document.querySelectorAll(".nb-cp-form input[type=number]").length < 2); i++) await esp(100);
@@ -166,12 +168,12 @@ async function simular(p) {
       tipo: salvo.tipo, p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, min: salvo.min, max: salvo.max,
       cartao: !!cartao, aberto, sozinha, volta: !!document.querySelector("#nbBox .bcard.nb-comp.open"),
       texto: cartao ? /Composição de teste/.test(cartao.textContent) : false,
-      view: nbView
+      gearVis, view: nbView
     };
     return resultado;
   });
   conf("Nossas builds: composição agrupa builds e alterna entre build sozinha e composição",
-    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto && nc.view === "comp", nc);
+    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto && nc.gearVis && nc.view === "comp", nc);
   await p.setViewportSize({ width: 390, height: 844 });
   const ncEstreito = await p.evaluate(() => {
     nbView = "comp"; nbRender();

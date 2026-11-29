@@ -688,7 +688,8 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>.bcard .bc-r .pop{font:600 12px var(--f-body);color:var(--smoke)}
 /* cartão fechado: só o essencial. Tier, qualidade, encanto, custo e cópia ficam no detalhe. */
 .blist>.bcard:not(.open){cursor:pointer}
-.blist>.bcard:not(.open) .bgear,.blist>.bcard:not(.open) .kx-alb,.blist>.bcard:not(.open)>.bld-cost,.blist>.bcard:not(.open)>.bld-geral{display:none!important}
+/* só os cards da comunidade ficam enxutos; em Nossas builds a faixa de peças continua visível */
+#bList>.bcard:not(.open) .bgear,#bList>.bcard:not(.open) .kx-alb,#bList>.bcard:not(.open)>.bld-cost,#bList>.bcard:not(.open)>.bld-geral{display:none!important}
 .blist>.bcard .bc-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0}
 /* rodapé dos cards fechados grudado embaixo: a prateleira fica alinhada sem altura fixa nem texto cortado */
 .blist>.bcard:not(.open) .bc-act{margin-top:auto}
@@ -724,10 +725,10 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>.bcard .kb-cell{position:relative;display:grid;place-items:center;width:100%;height:76px}
 .blist>.bcard img.kb-i{max-width:70px;max-height:70px;object-fit:contain}
 .blist>.bcard img.kb-shadow{max-width:70px;max-height:70px;object-fit:contain;filter:grayscale(1);opacity:.28}
-.blist>.bcard .kb-swap{position:absolute;right:0;bottom:0;width:26px;height:26px;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--night-2)}
+.blist>.bcard .kb-swap{position:absolute;right:0;bottom:0;width:34px;height:34px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--night-2)}
 .blist>.bcard .kb-swap img{width:100%;height:100%;object-fit:contain}
-.blist>.bcard .kb-abil{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;min-height:18px}
-.blist>.bcard img.kb-spi{width:18px;height:18px;border-radius:4px;background:#151c2b;border:1px solid var(--line-soft);object-fit:contain}
+.blist>.bcard .kb-abil{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:22px}
+.blist>.bcard img.kb-spi{width:22px;height:22px;border-radius:5px;background:#151c2b;border:1px solid var(--line-soft);object-fit:contain}
 .blist>.bcard .kb-hint{margin:10px 0 0;font-size:11.5px}
 .blist>.bcard .kb-pick{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .blist>.bcard .kb-phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-bottom:8px}
@@ -738,7 +739,7 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>.bcard .kb-price:hover{border-color:var(--saffron);color:var(--saffron)}
 .blist>.bcard .kb-alts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
 .blist>.bcard img.kb-alti{width:32px;height:32px;border-radius:6px;border:1px solid var(--line-soft);background:var(--night-2);object-fit:contain}
-.blist>.bcard .kb-pick .kx-skillgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.blist>.bcard .kb-pick .kx-skillgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .blist>.bcard .kb-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line)}
 .blist>.bcard .kb-strip .kx-slotlab{flex-basis:100%;margin-bottom:2px}
 .blist>.bcard .kb-strip button{display:grid;place-items:center;width:38px;height:38px;padding:2px;border:1px solid var(--line-soft);border-radius:8px;background:var(--cloth);cursor:pointer}
@@ -758,8 +759,8 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 .blist>.bcard .kx-side .kx-hd{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:4px}
 /* habilidades nomeadas (Q/W/E/Passiva) */
 .blist>.bcard .kx-skillgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line-soft);border-radius:8px;overflow:hidden;background:var(--night-2)}
-.blist>.bcard .kx-sk{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-content:center;padding:10px;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
-.blist>.bcard .kx-sk img.kx-sk-i{grid-column:1;grid-row:1/3;width:40px;height:40px;border-radius:8px;background:var(--cloth);border:1px solid var(--line-soft)}
+.blist>.bcard .kx-sk{display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-content:center;padding:10px;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+.blist>.bcard .kx-sk img.kx-sk-i{grid-column:1;grid-row:1/3;width:54px;height:54px;border-radius:9px;background:var(--cloth);border:1px solid var(--line-soft)}
 .blist>.bcard .kx-sk small{grid-column:2;grid-row:1;font:600 11px var(--f-body);color:var(--brass)}
 .blist>.bcard .kx-sk span{grid-column:2;grid-row:2;font:500 13.5px/1.25 var(--f-body);color:var(--parch)}
 @media (max-width:760px){
@@ -778,4 +779,7 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
   .blist>.bcard .bc-top{grid-template-columns:minmax(0,1fr)}
   .blist>.bcard .bc-kit{grid-template-columns:repeat(6,32px)}
   .blist>.bcard .bc-r{grid-column:1;grid-row:3;justify-self:start;text-align:left}
+  .blist>.bcard .kx-sk{grid-template-columns:50px minmax(0,1fr)}
+  .blist>.bcard .kx-sk img.kx-sk-i{width:46px;height:46px}
+  .blist>.bcard .kb-swap{width:30px;height:30px}
   }

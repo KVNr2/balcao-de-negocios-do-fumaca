@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-11-29T04:11:53Z",
+   "titulo": "Builds: ícones maiores e faixa de peças em Nossas builds",
+   "itens": [
+    "Ícones das habilidades e da peça alternativa (Set 2) maiores no detalhe da build.",
+    "Nossas builds voltou a mostrar a faixa de ícones das peças nos cards fechados."
+   ]
+  },
+  {
    "t": "2026-11-29T03:56:26Z",
    "titulo": "Builds: base, item e árvore na tag; habilidades em português",
    "itens": [
