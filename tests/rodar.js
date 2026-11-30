@@ -49,6 +49,24 @@ async function simular(p) {
     await p.evaluate(t => { const x = document.getElementById(t); if (x) x.click(); }, t); await p.waitForTimeout(2500); }
   conf("páginas abrem sem erro de script", erros.length === 0, erros.slice(0, 5));
 
+  /* 1b. Abrir o site já em Nossas: nossas.js renderiza e precisa de pgSlice (ui.js) e zimg (zvz.js), que vêm depois dele. */
+  const p2 = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+  const erros2 = []; p2.on("pageerror", e => erros2.push(e.message));
+  await simular(p2);
+  await p2.addInitScript(() => {
+    const mk = (id, w, t) => ({ id, t, au: "Teste", k: "", ks: [""], data: "2026-11-28", votos: 0, w,
+      wc: w.replace(/^T\d_/, "").replace(/@\d$/, ""), o: [], h: [], a: [], s: [], c: [], p: [], f: [] });
+    localStorage.setItem("bSrc", "nos"); localStorage.setItem("nb:view", "build");
+    localStorage.setItem("nb:mine", JSON.stringify([mk("inicio-a", "T8_2H_HAMMER", "Martelo"), mk("inicio-b", "T8_2H_BOW", "Arco")]));
+  });
+  await p2.goto(BASE); await p2.waitForTimeout(4000);
+  const inicioNos = await p2.evaluate(() => ({ pagina: typeof pgSlice === "function", imagens: typeof zimg === "function",
+    escondido: document.getElementById("nbBox")?.hidden, cards: document.querySelectorAll("#nbBox .bcard:not(.open)").length }));
+  conf("site abre em Nossas sem erro e com a paginação carregada",
+    erros2.length === 0 && inicioNos.pagina && inicioNos.imagens && inicioNos.escondido === false && inicioNos.cards === 2,
+    { erros2, inicioNos });
+  await p2.close();
+
   /* 2. retorno de recursos (cidade com bônus de craft 15%, com e sem foco; refino 40%) */
   const rr = await p.evaluate(() => [rrr(0.15, true, 0), rrr(0.15, false, 0), rrr(0.40, true, 0), rrr(0, false, 0)]);
   conf("retorno de recursos", Math.abs(rr[0] - 0.4792) < 0.001 && Math.abs(rr[1] - 0.2481) < 0.001 && Math.abs(rr[2] - 0.5392) < 0.001 && Math.abs(rr[3] - 0.1525) < 0.001, rr);
