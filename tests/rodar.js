@@ -781,7 +781,7 @@ async function simular(p) {
 
   /* 17. Salas de voz: aviso sonoro de quem entra e de quem sai, com tons diferentes */
   const avisos = await p.evaluate(() => {
-    const entrou = window.vzMudancaPresenca(["a", "b", "eu"], ["a", "eu", "c"], "eu");
+    const entrou = window.vzMudancaPresenca(["a", "eu"], ["a", "eu", "c"], "eu");
     const saiu = window.vzMudancaPresenca(["a", "b", "eu"], ["a", "eu"], "eu");
     const soEu = window.vzMudancaPresenca([], ["eu"], "eu");
     const ambos = window.vzMudancaPresenca(["a"], ["b"], "eu");
