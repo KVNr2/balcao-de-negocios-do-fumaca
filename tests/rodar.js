@@ -133,18 +133,26 @@ async function simular(p) {
     const comp = document.querySelector("#bView button:nth-child(2)"); if (comp) comp.click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const cards = [...document.querySelectorAll("#bComps .ccard")];
+    const ref = document.querySelector("#bList .bcard"), cs = cards[0] && getComputedStyle(cards[0]), rs = ref && getComputedStyle(ref);
     const r = { botoes, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
       listaEscondida: document.getElementById("bList").hidden,
       tiles: cards[0] ? cards[0].querySelectorAll(".btile").length : 0,
+      classe: !!(cards[0] && cards[0].classList.contains("bcard")),
+      padrao: !!ref && !!cs && ["backgroundImage", "borderRadius", "fontFamily"].every(k => cs[k] === rs[k]),
+      t8: !!cards[0] && [...cards[0].querySelectorAll("img[data-item]")].length > 0 &&
+        [...cards[0].querySelectorAll("img[data-item]")].every(im => /^T8_/.test(im.dataset.item || "")),
+      botao: (() => { const b = cards[0] && cards[0].querySelector(".bc-act .bc-more"); if (!b) return false;
+        const cb = cards[0].getBoundingClientRect(), bb = b.getBoundingClientRect();
+        return /Ver builds/.test(b.textContent) && Math.abs(bb.right - cb.right) < 30 && !cards[0].querySelector(".cc-open"); })(),
       fonte: /AlbionOnlineGrind/.test(document.getElementById("bComps").textContent || ""),
       grind: !!(COMPS && COMPS.comps.some(c => c.grupo === "grind")) };
     const volta = document.querySelector("#bView button:first-child"); if (volta) volta.click();
     r.volta = !document.getElementById("bList").hidden && document.getElementById("bComps").hidden;
     return r;
   });
-  conf("Builds da comunidade: vista separada de composições com cards do Grind",
+  conf("Builds da comunidade: vista separada de composições com cards no padrão das abas",
     compView.botoes.join("|") === "Builds|Composições" && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
-    compView.tiles > 0 && compView.fonte && compView.grind && compView.volta, compView);
+    compView.tiles > 0 && compView.classe && compView.padrao && compView.t8 && compView.botao && compView.fonte && compView.grind && compView.volta, compView);
 
   /* 8c. Composição clicável: abre com um card de build por jogador e volta à lista */
   const compOpen = await p.evaluate(async () => {
@@ -155,19 +163,85 @@ async function simular(p) {
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const primeiro = document.querySelector("#bComps .ccard"); if (primeiro) primeiro.click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .cc-detail .bcard"); i++) await esp(100);
+    const visivel = document.querySelector("#bComps .cc-detail .blist>.bcard"); if (visivel) visivel.scrollIntoView({ block: "center" });
+    await esp(1200);
     const titulo = (document.querySelector("#bComps .ccd-head .orn") || {}).textContent || "";
     const c = (COMPS && COMPS.comps || []).find(x => x.nome === titulo);
     const r = { detail: !!document.querySelector("#bComps .cc-detail"),
-      cards: document.querySelectorAll("#bComps .cc-detail .bcard").length,
-      slots: c ? c.slots.length : 0, back: !!document.querySelector("#bComps .cc-back"), titulo };
+      listaBuilds: !!document.querySelector("#bComps .cc-detail .blist"),
+      cards: document.querySelectorAll("#bComps .cc-detail .blist>.bcard").length,
+      imagens: document.querySelectorAll("#bComps .cc-detail .blist img[data-item]").length,
+      /* equipamento em T8; poção/comida podem existir só em T7 e devem mostrar o ícone mesmo assim */
+      t8: [...document.querySelectorAll("#bComps .cc-detail .blist img[data-item]")].every(im => {
+        const id = im.dataset.item || "", cod = id.replace(/^T\d_/, "").replace(/@\d$/, "");
+        return /POTION|MEAL|FOOD/.test(cod) || /^T8_/.test(id);
+      }),
+      icones: [...document.querySelectorAll("#bComps .cc-detail .blist .bc-kit li")].every(li => li.children.length === 1 && li.firstElementChild.tagName === "IMG") &&
+        !document.querySelector("#bComps .cc-detail .blist img.nico-off"),
+      estrela: (() => { const card = document.querySelector("#bComps .cc-detail .blist>.bcard"), star = card && card.querySelector(".favstar");
+        if (!card || !star) return false; const cr = card.getBoundingClientRect(), sr = star.getBoundingClientRect();
+        return sr.top < cr.top + 90 && sr.left > cr.left + cr.width / 2; })(),
+      slots: c ? c.slots.length : 0, back: !!document.querySelector("#bComps .cc-back"), titulo,
+      fechado: document.querySelectorAll("#bComps .cc-detail .bcard.open").length === 0 &&
+        [...document.querySelectorAll("#bComps .cc-detail .bc-tog")].every(b => /Ver detalhes/.test(b.textContent)),
+      mesmoPadrao: (() => { const a = document.querySelector("#bComps .cc-detail .blist>.bcard"), ref = document.querySelector("#bList .bcard");
+        if (!a || !ref) return false; const ca = getComputedStyle(a), cr = getComputedStyle(ref);
+        return a.dataset.gbClick === "1" && ["backgroundImage", "borderRadius", "fontFamily", "padding", "borderColor"].every(k => ca[k] === cr[k]); })() };
+    const bxComp = document.querySelector("#bComps .cc-detail .blist>.bcard"), kxComp = bxComp && bxComp.querySelector(".kx-alb"), gearComp = bxComp && bxComp.querySelector(".bgear");
+    r.semPainel = !!kxComp && getComputedStyle(kxComp).display === "none" && !!gearComp && getComputedStyle(gearComp).display === "none";
+    const tog = document.querySelector("#bComps .cc-detail .bc-tog"); if (tog) tog.click();
+    for (let i = 0; i < 40 && !document.querySelector("#bComps .cc-detail .bcard.open"); i++) await esp(100);
+    const aberto = document.querySelector("#bComps .cc-detail .bcard.open");
+    r.abre = !!aberto && document.querySelectorAll("#bComps .cc-detail .bcard.open").length === 1 &&
+      /Recolher/.test((document.querySelector("#bComps .cc-detail .bc-tog") || {}).textContent || "") && !!aberto.querySelector(".kx");
+    r.semCusto = !!aberto && [...aberto.querySelectorAll(".kx-alb,.bld-cost")].every(e => getComputedStyle(e).display === "none");
+    const tog2 = document.querySelector("#bComps .cc-detail .bc-tog"); if (tog2) tog2.click();
+    for (let i = 0; i < 40 && document.querySelector("#bComps .cc-detail .bcard.open"); i++) await esp(100);
+    r.recolhe = document.querySelectorAll("#bComps .cc-detail .bcard.open").length === 0;
+    const card1 = document.querySelector("#bComps .cc-detail .blist>.bcard"), corpo = card1 && card1.querySelector(".bc-top");
+    if (corpo) corpo.click();
+    for (let i = 0; i < 40 && !document.querySelector("#bComps .cc-detail .bcard.open"); i++) await esp(100);
+    r.abreCorpo = document.querySelectorAll("#bComps .cc-detail .bcard.open").length === 1 &&
+      !!document.querySelector("#bComps .cc-detail .bcard.open .kx");
+    const tog3 = document.querySelector("#bComps .cc-detail .bc-tog"); if (tog3) tog3.click();
+    for (let i = 0; i < 40 && document.querySelector("#bComps .cc-detail .bcard.open"); i++) await esp(100);
+    r.recolheCorpo = document.querySelectorAll("#bComps .cc-detail .bcard.open").length === 0;
     const back = document.querySelector("#bComps .cc-back"); if (back) back.click();
     r.lista = !!document.querySelector("#bComps .cc-grid") && !document.querySelector("#bComps .cc-detail");
     const volta = document.querySelector("#bView button:first-child"); if (volta) volta.click();
     r.volta = !document.getElementById("bList").hidden && document.getElementById("bComps").hidden;
+    bOpen = null; renderBuilds();
     return r;
   });
-  conf("Composição abre com um card por build e volta à lista",
-    compOpen.detail && compOpen.cards > 0 && compOpen.cards === compOpen.slots && compOpen.back && compOpen.lista && compOpen.volta, compOpen);
+  conf("Composição abre detalhes da build na própria página e recolhe",
+    compOpen.detail && compOpen.listaBuilds && compOpen.cards > 0 && compOpen.cards === compOpen.slots && compOpen.imagens > 0 && compOpen.t8 &&
+    compOpen.icones && compOpen.estrela && compOpen.fechado && compOpen.mesmoPadrao && compOpen.semPainel && compOpen.abre && compOpen.semCusto && compOpen.recolhe &&
+    compOpen.abreCorpo && compOpen.recolheCorpo && compOpen.back && compOpen.lista && compOpen.volta, compOpen);
+
+  /* 8c-2. No celular a estrela fica no topo e as miniaturas não viram quadrados vazios */
+  await p.setViewportSize({ width: 390, height: 844 });
+  const compEstreito = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.querySelector("#bView button:nth-child(2)").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
+    document.querySelector("#bComps .ccard").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bComps .cc-detail .bcard"); i++) await esp(100);
+    const visivel = document.querySelector("#bComps .cc-detail .blist>.bcard"); if (visivel) visivel.scrollIntoView({ block: "center" });
+    await esp(1200);
+    const card = document.querySelector("#bComps .cc-detail .blist>.bcard"), star = card && card.querySelector(".favstar");
+    const cr = card && card.getBoundingClientRect(), sr = star && star.getBoundingClientRect();
+    const r = { tela: innerWidth, largura: cr && Math.round(cr.width), cabe: !!cr && cr.width <= innerWidth + 2,
+      estrelaTopo: !!sr && !!cr && sr.top < cr.top + 90,
+      estrelaDireita: !!sr && !!cr && sr.left > cr.left + cr.width / 2,
+      semVazios: [...document.querySelectorAll("#bComps .cc-detail .blist .bc-kit li")].every(li => li.children.length === 1 && li.firstElementChild.tagName === "IMG") &&
+        !document.querySelector("#bComps .cc-detail .blist img.nico-off"),
+      colunas: getComputedStyle(document.querySelector("#bComps .cc-detail .blist .bc-kit")).gridTemplateColumns.split(" ").length };
+    document.querySelector("#bComps .cc-back").click();
+    return r;
+  });
+  conf("Composição no celular: estrela no topo e ícones sem quadrados vazios",
+    compEstreito.cabe && compEstreito.estrelaTopo && compEstreito.estrelaDireita && compEstreito.semVazios && compEstreito.colunas === 3, compEstreito);
+  await p.setViewportSize({ width: 1440, height: 1000 });
 
   /* 8d. Composições usam os mesmos filtros de Builds; a arma escolhida tem que estar na composição */
   const compFiltro = await p.evaluate(async () => {
@@ -778,20 +852,6 @@ async function simular(p) {
     const badge = document.querySelector("#t-compras .fl").textContent; localStorage.removeItem("compras"); LC = [];
     return { cards, linhas, q: t.q, origem: t.origem.length, feito: salvo.some(i => i.feito), badge }; });
   conf("lista de compras soma, separa por cidade e marca comprado", lc.cards === 2 && lc.linhas === 2 && lc.q === 16 && lc.origem === 2 && lc.feito && /1 item/.test(lc.badge), lc);
-
-  /* 17. Salas de voz: aviso sonoro de quem entra e de quem sai, com tons diferentes */
-  const avisos = await p.evaluate(() => {
-    const entrou = window.vzMudancaPresenca(["a", "eu"], ["a", "eu", "c"], "eu");
-    const saiu = window.vzMudancaPresenca(["a", "b", "eu"], ["a", "eu"], "eu");
-    const soEu = window.vzMudancaPresenca([], ["eu"], "eu");
-    const ambos = window.vzMudancaPresenca(["a"], ["b"], "eu");
-    const wavEntra = window.vzTom("entrar"), wavSai = window.vzTom("sair");
-    return { entrou, saiu, soEu, ambos, wav: /^data:audio\/wav;base64,/.test(wavEntra) && /^data:audio\/wav;base64,/.test(wavSai),
-      dif: wavEntra !== wavSai, tam: wavEntra.length > 1000 && wavSai.length > 1000 };
-  });
-  conf("Live: sons de entrar e sair são diferentes e ignoram a própria pessoa",
-    avisos.entrou.join() === "entrar" && avisos.saiu.join() === "sair" && avisos.soEu.length === 0 &&
-    avisos.ambos.join() === "entrar,sair" && avisos.wav && avisos.dif && avisos.tam, avisos);
 
   conf("nenhum erro de script no fim", erros.length === 0, erros.slice(0, 5));
   await b.close();

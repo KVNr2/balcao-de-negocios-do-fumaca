@@ -804,14 +804,27 @@ img.kx-spell{background:#151c2b}
   .blist{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
   :is(.blist>.bcard,#nbBox .bcard).open .kx{grid-template-columns:1fr}
 }
+/* celular: a estrela continua no topo do card, o kit vira 3x2 e o rodapé se ajeita sozinho */
 @media (max-width:640px){
   .blist{grid-template-columns:1fr}
-  :is(.blist>.bcard,#nbBox .bcard) .bc-top{grid-template-columns:minmax(0,1fr)}
-  :is(.blist>.bcard,#nbBox .bcard) .bc-kit{grid-template-columns:repeat(6,32px)}
-  :is(.blist>.bcard,#nbBox .bcard) .bc-r{grid-column:1;grid-row:3;justify-self:start;text-align:left}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-top{grid-template-columns:minmax(0,1fr) auto}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-kit{grid-template-columns:repeat(3,32px)}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-r{grid-column:2;grid-row:1;justify-self:end;text-align:right}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-mid{grid-column:1/-1;grid-row:2}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-act{flex-wrap:wrap;justify-content:flex-start}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-act .ip-badge{margin-left:auto}
   :is(.blist>.bcard,#nbBox .bcard) .kx-sk{grid-template-columns:62px minmax(0,1fr)}
   :is(.blist>.bcard,#nbBox .bcard) .kx-sk img.kx-sk-i{width:56px;height:56px}
   :is(.blist>.bcard,#nbBox .bcard) img.kb-spi{width:30px;height:30px}
   :is(.blist>.bcard,#nbBox .bcard) .kb-abil{min-height:30px}
   :is(.blist>.bcard,#nbBox .bcard) .kb-swap{width:38px;height:38px}
+  }
+/* telas bem estreitas: ícones e textos menores, sem estourar o card */
+@media (max-width:420px){
+  :is(.blist>.bcard,#nbBox .bcard) .bc-top{gap:8px}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-show{gap:8px}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-show>img.zbig,:is(.blist>.bcard,#nbBox .bcard) .bc-show>.btile{width:60px;height:60px;flex-basis:60px}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-kit{grid-template-columns:repeat(3,28px);gap:4px}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-kit img.bki{width:28px;height:28px}
+  :is(.blist>.bcard,#nbBox .bcard) .bc-meta .tag{font-size:10.5px;padding:1px 6px}
   }

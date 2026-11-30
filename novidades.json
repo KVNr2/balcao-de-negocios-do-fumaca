@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-30T01:49:51Z",
+   "titulo": "Composições responsivas e ícones completos nos cards",
+   "itens": [
+    "Cards das composições responsivos em qualquer tela",
+    "Estrela de favorito no topo dos cards, também no celular",
+    "Poção e comida voltam a aparecer nos cards das composições"
+   ]
+  },
+  {
    "t": "2026-11-30T00:53:12Z",
    "titulo": "Live: avisos sonoros de entrada e saída",
    "itens": [

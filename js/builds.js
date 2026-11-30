@@ -10,7 +10,7 @@ function buildIdx(){
 }
 const codeName = c => nmKey(c,(CODE2EN&&CODE2EN[c])||c.replace(/^(2H_|MAIN_|OFF_|HEAD_|ARMOR_|SHOES_)/,"").replace(/_/g," ").toLowerCase());
 const weaponOf = b => b.wc;
-function tile(code,label,sub,big){ const t=el("div",{class:"btile"+(big?" big":"")}); const im=itemImg(code,[4,5,6,7,8,3]); t.append(im); if(label) t.append(el("span",{class:"bt-n",text:label})); if(sub) t.append(el("span",{class:"bt-s",text:sub})); return t; }
+function tile(code,label,sub,big,tiers){ const t=el("div",{class:"btile"+(big?" big":"")}); const im=itemImg(code,tiers||[4,5,6,7,8,3]); t.append(im); if(label) t.append(el("span",{class:"bt-n",text:label})); if(sub) t.append(el("span",{class:"bt-s",text:sub})); return t; }
 const MODOS = [["","Todas as Comps"],["Mists 2v2","Mists 2v2"],["Hellgate 2v2","Hellgate 2v2"],["Hellgate 5v5","Hellgate 5v5"],["Depths 3v3","Depths 3v3"],["Bomb (Group)","Bomb (Grupo)"],["Gank (Group)","Gank (Grupo)"],["Roaming Avalon","Roaming Avalon"],["Small Fight (ZvZ)","Pequeno Combate (ZvZ)"],["Ancient Lands 3v3","Ancient Lands 3v3"],["Ancient Lands 5v5","Ancient Lands 5v5"],["Ancient Lands 7v7","Ancient Lands 7v7"],["Ancient Lands 20v20","Ancient Lands 20v20"]];
 const MODO_PT = Object.fromEntries(MODOS.filter(m=>m[0]));
 let bMode = "";
@@ -62,18 +62,25 @@ function openComp(c){
   const box=$("bComps"); if(box) box.scrollIntoView({block:"start",behavior:"smooth"});
 }
 function compCard(r,opts={}){
-  const {c,hit}=r; const card=el("div",{class:"ccard"+(opts.noOpen?"":" link")});
+  const {c,hit}=r; const card=el("div",{class:"bcard ccard"+(opts.noOpen?"":" link")});
   if(!opts.noOpen){ card.tabIndex=0; card.title="Ver as builds desta composição";
     const open=()=>openComp(c);
     card.addEventListener("click",open);
     card.addEventListener("keydown",e=>{ if(e.target!==card) return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(); } }); }
-  const hd=compTags(c); if(!opts.noOpen) hd.append(el("span",{class:"cc-open",text:"Ver builds →"})); card.append(hd);
+  const hd=compTags(c); card.append(hd);
   const row=el("div",{class:"cc-row"}); const groups=[]; const idx=new Map();
   c.slots.forEach((s,i)=>{ if(idx.has(s.arma)){ groups[idx.get(s.arma)].n++; } else { idx.set(s.arma,groups.length); groups.push({s,n:1,me:false}); } if(i===hit) groups[idx.get(s.arma)].me=true; });
   groups.sort((x,y)=>(y.me-x.me)); const show=groups.slice(0,8);
-  show.forEach(g=>{ const s=g.s; const sub=(s.papel&&!/^\d/.test(s.papel)?s.papel.slice(0,22):(s.tipo==="P"?"placa":s.tipo==="L"?"couro":s.tipo==="C"?"pano":"")); const t=tile(s.arma,codeName(s.arma),g.n>1?`×${g.n}`:sub); if(g.me) t.classList.add("me"); row.append(t); });
+  show.forEach(g=>{ const s=g.s; const sub=(s.papel&&!/^\d/.test(s.papel)?s.papel.slice(0,22):(s.tipo==="P"?"placa":s.tipo==="L"?"couro":s.tipo==="C"?"pano":"")); const t=tile(s.arma,codeName(s.arma),g.n>1?`×${g.n}`:sub,false,[8]); if(g.me) t.classList.add("me"); row.append(t); });
   if(groups.length>show.length) row.append(el("span",{class:"cc-more",text:`+${groups.length-show.length}`}));
-  card.append(row); return card;
+  card.append(row);
+  if(!opts.noOpen){
+    const act=el("div",{class:"bc-act cc-act"});
+    const bt=el("button",{type:"button",class:"bc-more",text:"Ver builds →"});
+    bt.addEventListener("click",e=>{ e.stopPropagation(); open(); });
+    act.append(bt); card.append(act);
+  }
+  return card;
 }
 function goBuild(code){ const other=(GB||[]).find(x=>x.wc===code); if(!other) return false; bCont=[]; bLine=[]; bOpen=other.id; renderBuilds(); const t2=document.querySelector(".bcard.open"); if(t2) t2.scrollIntoView({block:"center",behavior:"smooth"}); return true; }
 /* uma build por jogador da composição: usa o código da arma e, quando há várias builds da mesma arma,
@@ -102,17 +109,18 @@ function renderCompDetail(c){
   if(c.autor) head.append(el("p",{class:"small muted",text:`Por ${c.autor}.`}));
   wrap.append(head);
   const found=buildsForComp(c), ok=found.filter(x=>x.b).length;
-  wrap.append(el("p",{class:"small muted",text:`${ok} de ${c.slots.length} builds encontradas no catálogo da comunidade. Clique em “Ver detalhes” em qualquer card para ver a build completa.`}));
-  const grid=el("div",{class:"ccb-grid"});
+  wrap.append(el("p",{class:"small muted",text:`${ok} de ${c.slots.length} builds encontradas no catálogo da comunidade. Clique num card para ver os detalhes da build, como na aba Builds.`}));
+  /* a lista de dentro da composição é a mesma lista da aba Builds: mesmos cards, largura, fonte e hover */
+  const lista=el("div",{class:"blist ccd-list"});
   found.forEach((x,i)=>{
-    const box=el("div",{class:"ccb"}), lab=el("div",{class:"ccb-h"});
-    lab.append(el("span",{class:"tag",text:`${i+1}. ${x.s.papel||codeName(x.s.arma)}`}));
-    lab.append(el("small",{class:"muted",text:x.b?(x.exact?"build da vaga":"build parecida"):"sem build cadastrada"})); box.append(lab);
-    if(x.b){ box.append(buildCard(x.b)); }
-    else { const miss=el("div",{class:"bcard ccb-miss"}); miss.append(tile(x.s.arma,codeName(x.s.arma),"Sem build cadastrada")); box.append(miss); }
-    grid.append(box);
+    const tags=[`${i+1}. ${x.s.papel||codeName(x.s.arma)}`,x.b?(x.exact?"build da vaga":"build parecida"):"sem build cadastrada"];
+    if(x.b){ lista.append(buildCard(x.b,{tags,tier:8})); return; }
+    const miss=el("article",{class:"bcard"}), top=el("div",{class:"bc-top"}), mid=el("div",{class:"bc-mid"}), meta=el("div",{class:"bc-meta"});
+    top.append(tile(x.s.arma,codeName(x.s.arma),null,false,[8]));
+    mid.append(el("h4",{text:codeName(x.s.arma)}),meta); tags.forEach(t=>meta.append(el("span",{class:"tag",text:t})));
+    top.append(mid); miss.append(top); lista.append(miss);
   });
-  wrap.append(grid,el("p",{class:"tiny muted",text:compData()})); return wrap;
+  wrap.append(lista,el("p",{class:"tiny muted",text:compData()})); return wrap;
 }
 /* vista separada "Composições" dentro de Builds da comunidade: Top Comps + Group Builds do AlbionOnlineGrind */
 function ensureCompBuilds(){
@@ -186,7 +194,14 @@ function synergyPanel(b){
   return box;
 }
 const GEAR_SLOTS = [["h","Elmo"],["a","Peito"],["s","Botas"],["c","Capa"],["o","Secundária"]];
-function fullImg(id,cls,q=1){ const m=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id||""); if(!m) return null; const im=zimg(m[2],+m[1],+(m[3]||0),cls||"nico",q); const n=codeName(m[2]); im.title=n+(m[3]?" ."+m[3]:""); im.alt=n; return im; }
+let IMG_TIER=0;   // quando a build vem de uma composição, todos os itens aparecem como T8
+function fullImg(id,cls,q=1){
+  const m=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id||""); if(!m) return null;
+  const cod=m[2];
+  /* as composições forçam T8 nos equipamentos, mas poção/comida e alguns artefatos só existem em tiers menores */
+  const tier=IMG_TIER&&typeof ICONS_LOCAL!=="undefined"&&ICONS_LOCAL.has(`T${IMG_TIER}_${cod}`)?IMG_TIER:+m[1];
+  const im=zimg(cod,tier,+(m[3]||0),cls||"nico",q); const n=codeName(cod); im.title=n+(m[3]?" ."+m[3]:""); im.alt=n; return im;
+}
 function gbPrep(){
   buildIdx(); if(!GB||!W2LINE) return;
   for(const b of GB){ if(b.wc) continue; b.wc=b.w.replace(/^T\d_/,"").replace(/@\d$/,""); b.l=W2LINE[b.wc]||""; b.nome=codeName(b.wc); }
@@ -608,18 +623,19 @@ function gbCardClick(card,open){
 function gbShow(b,wi){
   const show=el("div",{class:"bc-show"}); show.append(wi||el("span",{class:"btile"}));
   const kit=el("ul",{class:"bc-kit","aria-label":"Resto do equipamento"});
-  for(const k of ["h","a","s","c","p","f"]){ const id=((b[k]||[])[0]); if(!id) continue; const li=el("li"); const im=qImg(b,k,id,"nico bki");
-    const info=idInfo(id); if(im){ im.title=`${SLOT_N[k]||k}: ${itemNome(info.c)}${info.t?` · T${info.t}${info.e?"."+info.e:""}`:""}`; li.append(im); } kit.append(li); }
+  for(const k of ["h","a","s","c","p","f"]){ const id=((b[k]||[])[0]); if(!id) continue; const im=qImg(b,k,id,"nico bki");
+    const info=idInfo(id); if(im){ im.title=`${SLOT_N[k]||k}: ${itemNome(info.c)}${info.t?` · T${info.t}${info.e?"."+info.e:""}`:""}`; const li=el("li"); li.append(im); kit.append(li); } }
   show.append(kit); return show;
 }
-function buildCard(b){
-  const open=bOpen===b.id;
+function buildCard(b,opts={}){
+  const open=bOpen===b.id, oldTier=IMG_TIER; IMG_TIER=opts.tier||0;
   b._qi=[]; const card=el("article",{class:"bcard"+(open?" open":"")});
   const top=el("div",{class:"bc-top"});
   top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
   const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:b.t||b.nome}));
   const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
   const meta=el("div",{class:"bc-meta"});
+  (opts.tags||[]).forEach(t=>meta.append(el("span",{class:"tag",text:t})));
   { const t=gbSpecTag(b); if(t) meta.append(t); }
   const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t})));
@@ -636,7 +652,7 @@ function buildCard(b){
     const cp=card.querySelector(".bld-cost"), host=kx.querySelector(".kx-costhost");
     if(cp&&host) host.append(cp);
   }
-  return card;
+  IMG_TIER=oldTier; return card;
 }
 const CONT_EXTRA = {COLETA:"Coleta"};   // tipos de conteúdo que só existem nas Nossas builds
 const contName = k => { const c=(GBC||[]).find(x=>x.k===k); return c?c.nome:(CONT_EXTRA[k]||k); };
@@ -648,7 +664,8 @@ function renderBuilds(){
     bt.addEventListener("click",()=>{ if(k!==bView){ cOpen=null; bOpen=null; } bView=k; renderBuilds(); }); vw.append(bt); }); }
   const cb=$("bComps"); if(cb) cb.hidden=bView!=="comp";
   /* os filtros de conteúdo/arma continuam visíveis nas duas vistas; só a lista de builds sai */
-  for(const q of [".blist",".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=bView==="comp"; }
+  const bl=$("bList"); if(bl) bl.hidden=bView==="comp";
+  for(const q of [".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=bView==="comp"; }
   const barraGeral=BLD_GERAIS.get("bList"); if(barraGeral&&bView==="comp") barraGeral.hidden=true;
   const rf=$("bRefresh"); if(rf) rf.hidden=bView==="comp";
   if(!COMPS&&!renderBuilds._l){ renderBuilds._l=1;

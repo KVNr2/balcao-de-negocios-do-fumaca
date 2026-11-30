@@ -246,25 +246,28 @@ details.spunlock>summary{cursor:pointer;padding:10px 0;font-weight:600;color:var
 .cc-top h3{margin:0}
 .cc-top .seg.sm{justify-self:start}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:10px}
-.ccard{background:#0b1019;border:1px solid var(--line);border-radius:14px;padding:12px}
-.cc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.ccard{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
+.cc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cc-row{display:flex;gap:10px;flex-wrap:wrap}
 .cc-row .btile{padding:6px;border-radius:12px;border:1px solid transparent}
 .cc-row .btile.me{border-color:var(--saffron);background:#0f1a30}
 .cc-row .btile.link{cursor:pointer}
 .cc-row .btile.link:hover{border-color:#3a4a6a}
-@media (max-width:640px){ .bc-top{grid-template-columns:auto 1fr} .bc-r{grid-column:1/-1;justify-items:start;text-align:left;grid-auto-flow:column;gap:10px} .bgear img{width:40px;height:40px} }
+@media (max-width:640px){ .cc-grid{grid-template-columns:1fr} .ccard{padding:12px} .bgear img{width:40px;height:40px} }
+@media (max-width:420px){ .cc-h,.cc-row{gap:6px} .ccd-head .orn{font-size:1.15rem} }
 .cc-more{align-self:center;font:700 .9rem var(--f-mono);color:var(--smoke);padding:0 6px}
 /* composição aberta: um card de build por jogador da vaga */
-.ccard.link{cursor:pointer}.ccard.link:hover,.ccard.link:focus-visible{border-color:var(--saffron);outline:none;box-shadow:0 0 0 1px var(--saffron) inset}
-.cc-open{margin-left:auto;font:700 .78rem var(--f-body);color:var(--saffron);white-space:nowrap}
+.ccard.link{cursor:pointer;transition:transform .15s,border-color .15s,background-color .15s}
+.ccard.link:hover,.ccard.link:focus-visible{transform:translateY(-2px);border-color:var(--saffron);background-image:linear-gradient(rgba(232,171,69,.18),rgba(232,171,69,.18));box-shadow:inset 0 0 0 1px rgba(232,171,69,.3);outline:0}
+.ccard .bc-act{justify-content:flex-end;margin-top:auto}
+.ccard .bc-act .bc-more{height:34px;padding:0 12px;font:600 13px var(--f-body)}
+/* dentro da composição o card de build é o card fechado da aba Builds: sem painel de custo/cópia */
+.ccd-list>.bcard:not(.open) .bgear{display:none}
+/* detalhe como na aba Builds, sem a parte de custo/cópia: ela não faz sentido dentro da composição */
+.ccd-list>.bcard .kx-alb,.ccd-list>.bcard .kx-costhost .bld-cost,.ccd-list>.bcard>.bld-cost,.ccd-list>.bcard>.bld-geral{display:none}
 .cc-detail{display:grid;gap:12px}.ccd-head{display:grid;gap:8px}.ccd-head .orn{margin:0}
 .cc-back{justify-self:start;background:none;border:1px solid var(--line);border-radius:10px;color:var(--saffron);padding:7px 12px;font:600 .85rem var(--f-body);cursor:pointer}
 .cc-back:hover{border-color:var(--saffron)}
-.ccb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px;align-items:start}
-.ccb{display:grid;gap:8px;align-content:start;background:#080c13;border:1px solid var(--line-soft);border-radius:16px;padding:10px}
-.ccb-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ccb .bcard{padding:12px}
-.ccb-miss{place-items:center;min-height:120px;text-align:center}
 .bsyn .seg.sm{justify-self:start}
 /* aba Build ZvZ */
 .zlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:12px 0}
