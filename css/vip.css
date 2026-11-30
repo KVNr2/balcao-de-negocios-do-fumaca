@@ -241,6 +241,11 @@ details.spunlock>summary{cursor:pointer;padding:10px 0;font-weight:600;color:var
 .bsyn{border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:12px}
 .bsyn h4{margin:0;font:700 1rem var(--f-display)}
 .cc-list{display:grid;gap:10px}
+.bcomps{margin:10px 0 16px;display:grid;gap:10px}
+.cc-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.cc-top h3{margin:0}
+.cc-top .seg.sm{justify-self:start}
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:10px}
 .ccard{background:#0b1019;border:1px solid var(--line);border-radius:14px;padding:12px}
 .cc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .cc-row{display:flex;gap:10px;flex-wrap:wrap}

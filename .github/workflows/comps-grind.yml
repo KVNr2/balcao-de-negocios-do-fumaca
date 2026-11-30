@@ -1,0 +1,39 @@
+name: Atualizar composições do Grind (a cada 6 horas)
+on:
+  schedule:
+    - cron: "43 3,9,15,21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas (repositório privado)
+        uses: actions/checkout@v4
+        with:
+          repository: PedroAugusto92/albion-overlay
+          token: ${{ secrets.PRIVADO_TOKEN }}
+          path: .privado
+          sparse-checkout: site/tools
+      - run: rm -rf tools && cp -r .privado/site/tools tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/atualizar_comps_grind.py
+      - name: Atualizar a versão dos arquivos e publicar se mudou
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            git config user.name "comps-grind-bot"
+            git config user.email "comps-grind-bot@users.noreply.github.com"
+            git add -A data
+            git commit -m "Composições do Grind atualizadas automaticamente"
+            for i in 1 2 3; do
+              git pull --rebase -X theirs -q || git rebase --abort
+              ./carimbo.sh
+              git add -A index.html versao.txt versao.json
+              git commit --amend --no-edit -q || true
+              git push && break || sleep 5
+            done
+          fi

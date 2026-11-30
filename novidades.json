@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-30T00:19:00Z",
+   "titulo": "Composições em vista própria nas Builds da Comunidade",
+   "itens": [
+    "Builds da Comunidade agora tem o seletor Builds | Composições.",
+    "Lista de composições do Top Comps e do AlbionOnlineGrind, com filtro por modo.",
+    "Job separado para atualizar as composições do AlbionOnlineGrind."
+   ]
+  },
+  {
    "t": "2026-11-29T18:18:09Z",
    "titulo": "Matchups traduzidos, composições do Grind e PvP padronizado",
    "itens": [

@@ -124,6 +124,28 @@ async function simular(p) {
   });
   conf("Composições do AlbionOnlineGrind alimentam a sinergia", cg.n > 100 && cg.fonte && cg.slots > 0 && cg.total > 193 && cg.usa, cg);
 
+  /* 8b. Builds da comunidade: vista separada "Composições", com cards e voltando para "Builds" */
+  const compView = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bView button"); i++) await esp(100);
+    const botoes = [...document.querySelectorAll("#bView button")].map(x => x.textContent.trim());
+    const comp = document.querySelector("#bView button:nth-child(2)"); if (comp) comp.click();
+    for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
+    const cards = [...document.querySelectorAll("#bComps .ccard")];
+    const r = { botoes, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
+      listaEscondida: document.getElementById("bList").hidden,
+      tiles: cards[0] ? cards[0].querySelectorAll(".btile").length : 0,
+      fonte: /AlbionOnlineGrind/.test(document.getElementById("bComps").textContent || ""),
+      grind: !!(COMPS && COMPS.comps.some(c => c.grupo === "grind")) };
+    const volta = document.querySelector("#bView button:first-child"); if (volta) volta.click();
+    r.volta = !document.getElementById("bList").hidden && document.getElementById("bComps").hidden;
+    return r;
+  });
+  conf("Builds da comunidade: vista separada de composições com cards do Grind",
+    compView.botoes.join("|") === "Builds|Composições" && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
+    compView.tiles > 0 && compView.fonte && compView.grind && compView.volta, compView);
+
   /* 8a. Tag: base vem da maestria da linha, item da spec da arma e árvore da soma das specs */
   const tg = await p.evaluate(() => {
     const b = GB.find(x => x.l === "metamorfo"); if (!b) return { erro: "sem build de metamorfo" };

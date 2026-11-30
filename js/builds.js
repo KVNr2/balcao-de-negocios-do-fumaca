@@ -1,5 +1,5 @@
 /* ================= aba Builds: cartões com ícones + combinações do Top Comps ================= */
-let COMPS = null, bLine = [], bSort = "pop", bOpen = null, W2LINE = null, CODE2EN = null;
+let COMPS = null, bLine = [], bSort = "pop", bOpen = null, W2LINE = null, CODE2EN = null, bCompMode = "", bView = "build";
 const ROLE_PT = {rdps:"Dano à distância", mdps:"Dano corpo a corpo", front:"Frente", frontdps:"Frente e dano", healer:"Curandeiro"};
 const LINE_ICON = {espada:"MAIN_SWORD",machado:"MAIN_AXE",maca:"MAIN_MACE",martelo:"MAIN_HAMMER",lanca:"MAIN_SPEAR",bordao:"2H_QUARTERSTAFF",adaga:"MAIN_DAGGER",luvas:"2H_KNUCKLES_SET1",arco:"2H_BOW",besta:"2H_CROSSBOW",metamorfo:"2H_SHAPESHIFTER_SET1",fogo:"MAIN_FIRESTAFF",gelo:"MAIN_FROSTSTAFF",arcano:"MAIN_ARCANESTAFF",sagrado:"MAIN_HOLYSTAFF",natureza:"MAIN_NATURESTAFF",maldito:"MAIN_CURSEDSTAFF"};
 let GB = null, bCont = [];
@@ -43,6 +43,7 @@ const fmtN = n => Number.isInteger(n)?String(n):n.toFixed(1).replace(".",",");
 function compCard(r){
   const {c,hit}=r; const card=el("div",{class:"ccard"});
   const hd=el("div",{class:"cc-h"}); hd.append(el("b",{text:c.nome}));
+  if(c.votos) hd.append(el("span",{class:"tag",text:`${c.votos} votos`}));
   if(c.tier) hd.append(el("span",{class:"tag tier-"+c.tier,text:"tier "+c.tier}));
   (c.modos||[]).slice(0,2).forEach(m=>{ if(m) hd.append(el("span",{class:"tag",text:MODO_PT[m]||m})); });
   hd.append(el("small",{class:"muted",text:`${c.slots.length} jogadores${c.atualizado?", atualizada em "+c.atualizado.split("-").reverse().join("/"):""}`}));
@@ -55,6 +56,26 @@ function compCard(r){
   card.append(row); return card;
 }
 function goBuild(code){ const other=(GB||[]).find(x=>x.wc===code); if(!other) return false; bCont=[]; bLine=[]; bOpen=other.id; renderBuilds(); const t2=document.querySelector(".bcard.open"); if(t2) t2.scrollIntoView({block:"center",behavior:"smooth"}); return true; }
+/* vista separada "Composições" dentro de Builds da comunidade: Top Comps + Group Builds do AlbionOnlineGrind */
+function renderCompsList(){
+  const box=$("bComps"); if(!box) return; box.textContent="";
+  const top=el("div",{class:"cc-top"}); top.append(el("h3",{class:"orn",text:"Composições"}));
+  if(!COMPS){ top.append(el("span",{class:"muted small",text:"Abrindo as composições…"})); box.append(top); return; }
+  const modos=[...new Set(COMPS.comps.flatMap(c=>c.modos||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"pt"));
+  const seg=el("div",{class:"seg sm wrap",role:"group","aria-label":"Modo da composição"});
+  [["","Todas"]].concat(modos.map(m=>[m,MODO_PT[m]||m])).forEach(([k,t])=>{
+    const bt=el("button",{type:"button",text:t,"aria-pressed":String(bCompMode===k)});
+    bt.addEventListener("click",()=>{ bCompMode=k; renderBuilds(); }); seg.append(bt);
+  });
+  const lista=COMPS.comps.filter(c=>!bCompMode||(c.modos||[]).includes(bCompMode))
+    .slice().sort((a,b)=>((+b.votos)||0)-((+a.votos)||0)||String(a.nome).localeCompare(String(b.nome),"pt"));
+  top.append(seg,el("span",{class:"muted small",text:`${lista.length} ${lista.length===1?"composição":"composições"}`}));
+  box.append(top);
+  if(!lista.length){ box.append(el("p",{class:"empty",text:"Nenhuma composição neste modo."})); return; }
+  const pg=pgSlice("bComps",lista,[bCompMode].join("|"),renderBuilds), grid=el("div",{class:"cc-grid"});
+  pg.items.forEach(c=>grid.append(compCard({c,hit:-1})));
+  box.append(grid,pg.bar,el("p",{class:"tiny muted",text:`Fonte: Albion Online Builds (Top Comps) e AlbionOnlineGrind (Group Builds). Atualizado em ${(COMPS.atualizado||"").split("-").reverse().join("/")||" breve"}.`}));
+}
 function synergyPanel(b){
   const box=el("div",{class:"bsyn"});
   if(!COMPS){ box.textContent="Abrindo as composições…"; return box; }
@@ -539,13 +560,22 @@ function buildCard(b){
 const CONT_EXTRA = {COLETA:"Coleta"};   // tipos de conteúdo que só existem nas Nossas builds
 const contName = k => { const c=(GBC||[]).find(x=>x.k===k); return c?c.nome:(CONT_EXTRA[k]||k); };
 let GBC = null;
-function renderBuilds(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
-  gbFavCtl();
-  const host=$("bList"); if(!host) return; host.textContent="";
+function renderBuilds(){
+  const sec=$("p-builds"), vw=$("bView");
+  if(vw){ vw.textContent=""; [["build","Builds"],["comp","Composições"]].forEach(([k,t])=>{
+    const bt=el("button",{type:"button",text:t,"aria-pressed":String(bView===k)});
+    bt.addEventListener("click",()=>{ bView=k; renderBuilds(); }); vw.append(bt); }); }
+  const cb=$("bComps"); if(cb) cb.hidden=bView!=="comp";
+  for(const q of [".row-ctl",".bfilters",".blist",".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=bView==="comp"; }
+  const barraGeral=BLD_GERAIS.get("bList"); if(barraGeral&&bView==="comp") barraGeral.hidden=true;
   if(!COMPS&&!renderBuilds._l){ renderBuilds._l=1;
     Promise.all([need("comps").catch(()=>null),need("comps-grind").catch(()=>null)]).then(([a,b])=>{
       const antigo=(a&&Array.isArray(a.comps))?a.comps:[], novo=(b&&Array.isArray(b.comps))?b.comps:[];
       COMPS={comps:[...antigo,...novo],atualizado:(b&&b.atualizado)||(a&&a.atualizado)||""}; renderBuilds(); }); }
+  if(bView==="comp"){ renderCompsList(); return; }
+  if(typeof bldBarraGeral==="function") bldBarraGeral();
+  gbFavCtl();
+  const host=$("bList"); if(!host) return; host.textContent="";
   if(!GB&&!renderBuilds._g){ renderBuilds._g=1; need("builds-grind").then(d=>{ GB=d.builds; GBC=d.conteudos; GB_DATE=d.atualizado; gbPrep(); renderBuilds(); }).catch(()=>{ $("bCount").textContent="As builds ainda não foram carregadas."; }); }
   if(!GB) { const g=BLD_GERAIS.get("bList"); if(g) g.hidden=true; host.append(el("p",{class:"empty",text:"Carregando as builds…"})); return; }
   gbPrep();
