@@ -178,7 +178,7 @@ function iniciarLimpar(){
   limparFiltros({scope:"p-matchup",into:document.querySelector("#p-matchup .row-ctl"),focus:"muFind",defs:[["muFind",""],["muMine",false]]});
   limparFiltros({scope:"ofRoot",after:"ofFind",focus:"ofFind",
     defs:[["ofFind",""],["ofCat",()=>{ const s=document.getElementById("ofCat"); return s&&s.options[0]?s.options[0].value:""; }],["ofTier",""],["ofEnch",""],["ofQual","0"]]});
-  limparFiltros({scope:"p-builds",into:document.querySelector("#p-builds .row-ctl"),defs:[["bOnlyMine",false]],
+  limparFiltros({scope:"p-builds",into:document.querySelector("#p-builds .filter-c"),defs:[["bOnlyMine",false]],
     count:()=>(typeof bCont!=="undefined"&&bCont.length?1:0)+(typeof bLine!=="undefined"&&bLine.length?1:0)+(typeof bCompMode!=="undefined"&&bCompMode.length?1:0),
     reset:()=>{ bCont=[]; bLine=[]; bCompMode=[]; bOpen=null; cOpen=null; renderBuilds(); }});
   limparFiltros({scope:"p-avalon",btn:document.getElementById("avClear"),

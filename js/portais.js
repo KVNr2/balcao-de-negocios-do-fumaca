@@ -54,7 +54,7 @@ function escolhe(m){ PT.sel=m; $("ptQ").value=m.n; $("ptRes").hidden=true; $("pt
   const s=$("ptSel"); s.textContent=""; s.append(selo(m.c,m.t),el("span",{text:m.n})); s.hidden=false; $("ptMsg").textContent=""; }
 
 /* ---------- formulário ---------- */
-function seg(id,fn){ $(id).querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ $(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); fn(b.dataset.v); })); }
+function seg(id,fn){ segBind($(id),v=>fn(v)); }
 function adiciona(){
   const msg=$("ptMsg");
   if(!PT.sel){ msg.textContent="Escolha o mapa na lista da pesquisa."; $("ptQ").focus(); return; }

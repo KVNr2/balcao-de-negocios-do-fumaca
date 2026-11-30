@@ -153,7 +153,8 @@ function ptRender(){
     todos.forEach((it,i)=>{ if(it.tipo!==tp) return; const a=el("button",{type:"button",class:"pt-mini",title:ptNome(it)}); const ic=ptIcone(it); if(ic) a.append(ic); a.append(el("span",{text:ptNome(it)})); a.addEventListener("click",()=>{ PT_FILTRO="todos"; ptRender(); const e=$(`pt-${i}`); if(e){ e.scrollIntoView({behavior:"smooth",block:"center"}); e.classList.add("pt-flash"); } }); w.append(a); }); g.append(w); gl.append(g); }); box.append(gl); }
   /* equilíbrio de combate */
   const bal=el("section",{class:"block",id:"pt-bal"}); if(todos.length){ bal.append(el("h3",{class:"orn",text:`Equilíbrio de combate (${todos.length})`}));
-  const seg=el("div",{class:"seg sm",role:"group","aria-label":"Filtro"}); [["todos",`Todos ${todos.length}`],["buff",`Buffs ${nb}`],["nerf",`Nerfs ${nn}`]].forEach(([k,t])=>{ const b=el("button",{type:"button","aria-pressed":String(PT_FILTRO===k),text:t}); b.addEventListener("click",()=>{ PT_FILTRO=k; ptRender(); const e=$("pt-bal"); if(e) e.scrollIntoView({block:"start"}); }); seg.append(b); }); bal.append(seg);
+  const seg=el("div",{class:"seg sm",role:"group","aria-label":"Filtro"});
+  segButtons(seg,[["todos",`Todos ${todos.length}`],["buff",`Buffs ${nb}`],["nerf",`Nerfs ${nn}`]],PT_FILTRO,k=>{ PT_FILTRO=k; ptRender(); const e=$("pt-bal"); if(e) e.scrollIntoView({block:"start"}); }); bal.append(seg);
   const gd=el("div",{class:"pt-grid"}); let i=0;
   bal0.forEach(g=>{ const itens=g.itens.map(it=>[it,i++]).filter(([it])=>PT_FILTRO==="todos"||it.tipo===PT_FILTRO); if(!itens.length) return; itens.forEach(([it,ix])=>gd.append(ptCard(it,ix,g.cat))); });
   bal.append(gd); box.append(bal); }

@@ -131,11 +131,21 @@ async function simular(p) {
     for (let i = 0; i < 100 && !document.querySelector("#bView button"); i++) await esp(100);
     const botoes = [...document.querySelectorAll("#bView button")].map(x => x.textContent.trim());
     const origem = [...document.querySelectorAll("#bSrc button")].map(x => x.textContent.trim());
+    const estiloAtivo = sel => { const b = document.querySelector(sel + '[aria-pressed="true"]'); if (!b) return null;
+      const s = getComputedStyle(b); return [s.backgroundColor, s.boxShadow, s.borderColor].join("|"); };
+    const switchPadrao = estiloAtivo("#bSrc button") === estiloAtivo("#bView button");
+    /* o switch de baixo usa o mesmo componente do de cima, não uma variante em pílulas */
+    const componente = sel => { const e = document.querySelector(sel); if (!e) return null; const s = getComputedStyle(e);
+      return [s.border, s.borderRadius, s.backgroundColor, s.overflow, s.gap, s.height].join("|"); };
+    const mesmoComponente = componente("#bSrc") === componente("#bView") &&
+      [document.querySelector("#bSrc"), document.querySelector("#bView")].every(e => e && e.classList.contains("nb-src"));
+    /* o ativo é escuro, com filete dourado embaixo — nunca fundo dourado */
+    const dourado = /232, 171, 69/.test(estiloAtivo("#bSrc button") || "");
     const comp = document.querySelector("#bView button:nth-child(2)"); if (comp) comp.click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const cards = [...document.querySelectorAll("#bComps .ccard")];
     const ref = document.querySelector("#bList .bcard"), cs = cards[0] && getComputedStyle(cards[0]), rs = ref && getComputedStyle(ref);
-    const r = { botoes, origem, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
+    const r = { botoes, origem, switchPadrao, mesmoComponente, dourado, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
       listaEscondida: document.getElementById("bList").hidden,
       estrela: (() => { const card = cards[0], star = card && card.querySelector(".favstar");
         if (!card || !star) return false; const cr = card.getBoundingClientRect(), sr = star.getBoundingClientRect();
@@ -155,8 +165,8 @@ async function simular(p) {
     return r;
   });
   conf("Builds da comunidade: vista separada de composições com cards no padrão das abas",
-    compView.botoes.join("|") === "Individuais|Composições" && compView.origem.join("|") === "Pela comunidade|Nossos" &&
-    compView.visivel && compView.listaEscondida && compView.cards > 0 &&
+    compView.botoes.join("|") === "Individuais|Composições" && compView.origem.join("|") === "Pela comunidade|Nossas" &&
+    compView.switchPadrao && compView.mesmoComponente && compView.dourado && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
     compView.tiles > 0 && compView.classe && compView.padrao && compView.t8 && compView.botao && compView.fonte && compView.grind &&
     compView.estrela && compView.volta, compView);
 
@@ -260,7 +270,7 @@ async function simular(p) {
     document.querySelector("#bView button:nth-child(2)").click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const controles = !!document.querySelector("#bCont .msel-b") && !!document.querySelector("#bWeapons .msel-b") &&
-      !document.querySelector(".bfilters").hidden && !document.querySelector(".row-ctl").hidden;
+      !document.querySelector(".b-filters").hidden && !document.querySelector("#bFilters .filter-body").hidden;
     const alvo = "arco"; bLine = [alvo]; bCompMode = []; renderBuilds();
     const cards = [...document.querySelectorAll("#bComps .ccard")];
     const nomes = cards.map(c => (c.querySelector(".cc-h b") || {}).textContent || "");
@@ -468,16 +478,109 @@ async function simular(p) {
   conf("Favoritos: estrela e “Só favoritos” filtram Builds, Composições e PvP",
     fvOk(fv.builds) && fvOk(fv.comps) && fvOk(fv.pvp), fv);
 
-  /* 8a. O card fechado inteiro aparenta ser clicável: hover muda fundo e borda */
+  /* 8a. O card fechado inteiro aparenta ser clicável: hover muda fundo e borda, sem degradê */
   const estiloCard = () => p.evaluate(() => { const c = document.querySelector("#pvList>.bcard"), s = getComputedStyle(c);
-    return { borda: s.borderTopColor, fundo: s.backgroundImage, sombra: s.boxShadow }; });
+    return { borda: s.borderTopColor, fundo: s.backgroundColor, imagem: s.backgroundImage }; });
   const antesHover = await estiloCard();
   await p.locator("#pvList>.bcard").first().hover();
   await p.waitForTimeout(150);
   const noHover = await estiloCard();
   conf("Cards: hover destaca o card inteiro, não só o botão",
-    antesHover.fundo === "none" && /linear-gradient/.test(noHover.fundo) && noHover.borda !== antesHover.borda && /inset/.test(noHover.sombra),
+    antesHover.imagem === "none" && noHover.imagem === "none" && noHover.fundo !== antesHover.fundo && noHover.borda !== antesHover.borda,
     { antesHover, noHover });
+
+  /* 8a. Builds e PvP: um bloco de filtros só, sem fundo próprio */
+  const bFiltros = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bList>.bcard"); i++) await esp(100);
+    const bloco = document.querySelector("#p-builds > .filter-block.b-filters");
+    const titulo = bloco && bloco.querySelector(".filter-block-h strong");
+    const est = getComputedStyle(bloco), body = bloco.querySelector(".filter-body");
+    const linhas = [...body.querySelectorAll(".filter-row")].filter(x => !x.hidden);
+    const rotulos = linhas.map(x => x.querySelector(".filter-l").getBoundingClientRect().right);
+    const controles = linhas.map(x => x.lastElementChild.getBoundingClientRect().left);
+    const alinhado = xs => Math.max(...xs) - Math.min(...xs) <= 1;
+    const sumario = bloco.querySelector(":scope > summary.filter-block-h");
+    const eraAccordion = bloco.tagName === "DETAILS" && bloco.open && !!sumario;
+    sumario.click(); const fechou = !bloco.open; sumario.click(); const reabriu = bloco.open;
+    return { titulo: titulo && titulo.textContent.trim(), dentro: !!bloco && !!bloco.querySelector("#bCont") && !!bloco.querySelector("#bWeapons"),
+      semFundo: est.backgroundColor === "rgba(0, 0, 0, 0)" && est.borderTopWidth === "0px" &&
+        getComputedStyle(body).backgroundColor === "rgba(0, 0, 0, 0)",
+      colunas: getComputedStyle(body).gridTemplateColumns.split(" ").length,
+      rotulosAlinhados: alinhado(rotulos), controlesAlinhados: alinhado(controles), eraAccordion, fechou, reabriu };
+  });
+  conf("Builds: filtros em accordion, agrupados e alinhados, sem fundo mais claro",
+    bFiltros.titulo === "Filtros" && bFiltros.dentro && bFiltros.semFundo && bFiltros.colunas === 2 &&
+    bFiltros.rotulosAlinhados && bFiltros.controlesAlinhados &&
+    bFiltros.eraAccordion && bFiltros.fechou && bFiltros.reabriu, bFiltros);
+
+  /* 8a. PvP: um painel de filtros e funções em dropbox com várias checkboxes */
+  const pvFiltros = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-pvp").click();
+    for (let i = 0; i < 100 && !document.querySelector("#pvList>.bcard"); i++) await esp(100);
+    const painel = document.querySelector("#p-pvp > details.pv-filters");
+    const titulo = painel && painel.querySelector(".filter-block-h strong");
+    const faixasAntigas = document.querySelectorAll("#p-pvp > .row-ctl").length;
+    const body = painel.querySelector(".filter-body");
+    const linhas = [...body.querySelectorAll(".filter-row")].filter(g => !g.hidden);
+    const grupos = linhas.map(g => g.querySelector(".filter-l").textContent.trim());
+    const rotulos = linhas.map(x => x.querySelector(".filter-l").getBoundingClientRect().right);
+    const controles = linhas.map(x => x.lastElementChild.getBoundingClientRect().left);
+    const alinhado = xs => Math.max(...xs) - Math.min(...xs) <= 1;
+    const switchJusto = id => {
+      const x = document.getElementById(id);
+      const soma = [...x.querySelectorAll(":scope > button")].reduce((a, b) => a + b.getBoundingClientRect().width, 0);
+      return x.getBoundingClientRect().width <= soma + 6;
+    };
+    const switchesJustos = switchJusto("pvTam") && switchJusto("pvView");
+    const fundosIguais = getComputedStyle(painel).backgroundColor ===
+      getComputedStyle(document.querySelector("#p-builds .filter-block")).backgroundColor;
+    const cont = document.getElementById("pvCont");
+    const conteudoDropbox = !!cont && cont.classList.contains("msel") && !cont.classList.contains("seg");
+    const caixasConteudo = cont ? cont.querySelectorAll(".msel-o input[type=checkbox]").length : 0;
+    const role = document.getElementById("pvRole");
+    const eraDropbox = !!role && role.classList.contains("msel") && !role.classList.contains("seg");
+    const botoesRole = role ? role.querySelectorAll(":scope > button").length : -1;
+    const cbs = role ? [...role.querySelectorAll(".msel-o input[type=checkbox]")] : [];
+    const caixas = cbs.length, nomes = cbs.map(x => x.closest("label").textContent.trim());
+    role.querySelector(".msel-b").click();
+    const abriu = !role.querySelector(".msel-p").hidden;
+    const marcar = nome => {
+      const cb = [...role.querySelectorAll(".msel-o input")].find(x => x.closest("label").textContent.includes(nome));
+      if (cb) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+      return !!cb;
+    };
+    const marcou = marcar("Tanks") && marcar("Melee");
+    const pronto = role.querySelector(".msel-f .btn"); if (pronto) pronto.click();
+    await esp(250);
+    const sumario = painel.querySelector(":scope > summary.filter-block-h");
+    const eraAccordion = painel.tagName === "DETAILS" && painel.open && !!sumario;
+    sumario.click(); const fechou = !painel.open; sumario.click(); const reabriu = painel.open;
+    const res = { painel: !!painel && titulo && titulo.textContent.trim() === "Filtros", faixasAntigas, grupos,
+      eraAccordion, fechou, reabriu,
+      semFundo: getComputedStyle(painel).backgroundColor === "rgba(0, 0, 0, 0)" && getComputedStyle(body).backgroundColor === "rgba(0, 0, 0, 0)",
+      colunas: getComputedStyle(body).gridTemplateColumns.split(" ").length,
+      rotulosAlinhados: alinhado(rotulos), controlesAlinhados: alinhado(controles), switchesJustos,
+      fundosIguais, conteudoDropbox, caixasConteudo, eraDropbox, botoesRole,
+      caixas, nomes, abriu, marcou, selecionadas: pvR.size,
+      resumo: role.querySelector(".msel-v").textContent.trim(), contagem: document.getElementById("pvCount").textContent,
+      orfa: [...document.querySelectorAll("#p-pvp .filter-row .seg.wrap")].some(seg => seg.children.length === 1) };
+    pvR.clear(); renderPvp(); await esp(150);
+    return res;
+  });
+  conf("PvP: filtros em accordion, alinhados e switches ajustados, funções em dropbox",
+    pvFiltros.painel && pvFiltros.faixasAntigas === 0 && pvFiltros.semFundo && pvFiltros.fundosIguais &&
+    pvFiltros.eraAccordion && pvFiltros.fechou && pvFiltros.reabriu &&
+    pvFiltros.colunas === 2 && pvFiltros.rotulosAlinhados && pvFiltros.controlesAlinhados && pvFiltros.switchesJustos &&
+    pvFiltros.grupos.join("|") === "Conteúdo|Grupo|Lista|Função|Ordem|Ações|Situação" &&
+    pvFiltros.eraDropbox && pvFiltros.botoesRole === 1 && pvFiltros.caixas === 5 &&
+    pvFiltros.conteudoDropbox && pvFiltros.caixasConteudo === 5 &&
+    pvFiltros.abriu && pvFiltros.marcou && pvFiltros.selecionadas === 2 &&
+    /Tanks/.test(pvFiltros.resumo) && /Melee/.test(pvFiltros.resumo) &&
+    /Tanks/i.test(pvFiltros.contagem) && /Melee/i.test(pvFiltros.contagem) &&
+    !pvFiltros.orfa, pvFiltros);
 
   /* 8a. Matchups: os nomes de skills e itens nos textos saem dos dicionários, com ícone e seletor PT/EN */
   const mu = await p.evaluate(async () => {
@@ -514,6 +617,20 @@ async function simular(p) {
     nbSaveMine([constmk("nc-a", "Build A", "T8_MAIN_SWORD", ""), constmk("nc-b", "Build B", "T8_2H_HAMMER", "")]);
     nbRefreshAll(); nbView = "build"; nbRender();
     const viewBotoes = [...document.querySelectorAll("#nbBox .nb-view button")].map(b => b.textContent.trim());
+    /* Nossas não pode repetir os switches da comunidade nem mostrar as builds dela, mesmo após renderBuilds() */
+    const origemNossas = [...document.querySelectorAll("#bSrc button")].map(b => b.textContent.trim()).join("|") === "Pela comunidade|Nossas";
+    const vistasVisiveis = [...document.querySelectorAll("#p-builds .seg")].filter(s => !s.hidden && s.offsetParent !== null &&
+      [...s.querySelectorAll("button")].some(b => b.textContent.trim() === "Individuais")).length;
+    const estilo = sel => { const b = document.querySelector(sel + '[aria-pressed="true"]'); if (!b) return null;
+      const s = getComputedStyle(b); return [s.backgroundColor, s.boxShadow, s.borderColor].join("|"); };
+    const switchPadrao = estilo("#bSrc button") === estilo("#nbBox .nb-view button");
+    if (typeof renderBuilds === "function") renderBuilds();
+    /* a lista da comunidade pode ficar no DOM (escondida), mas nenhum card dela pode estar visível */
+    const cardsComunidadeVisiveis = [...document.querySelectorAll("#bList .bcard")].filter(c => c.offsetParent !== null).length;
+    const compsEscondido = document.getElementById("bComps").hidden;
+    const cardsCompComunidadeVisiveis = [...document.querySelectorAll("#bComps .ccard")].filter(c => c.offsetParent !== null).length;
+    const semComunidade = document.getElementById("bView").hidden && document.getElementById("bList").hidden &&
+      compsEscondido && !cardsCompComunidadeVisiveis && !cardsComunidadeVisiveis && vistasVisiveis === 1;
     const fechado = document.querySelector("#nbBox .bcard:not(.open)");
     const padraoFechado = !!fechado && !!fechado.querySelector(".bc-show") && getComputedStyle(fechado.querySelector(".bgear")).display === "none";
     const voto = fechado && fechado.querySelector(".nb-vote"), ip = fechado && fechado.querySelector(".ip-badge");
@@ -549,13 +666,15 @@ async function simular(p) {
       tipo: salvo.tipo, p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, min: salvo.min, max: salvo.max,
       cartao: !!cartao, aberto, sozinha, volta: !!document.querySelector("#nbBox .bcard.nb-comp.open"),
       texto: cartao ? /Composição de teste/.test(cartao.textContent) : false,
-      padraoFechado, votoCompacto, view: nbView, viewBotoes
+      padraoFechado, votoCompacto, view: nbView, viewBotoes, origemNossas, semComunidade, cardsComunidadeVisiveis,
+      compsEscondido, cardsCompComunidadeVisiveis, switchPadrao
     };
     return resultado;
   });
   conf("Nossas builds: composição agrupa builds e alterna entre build sozinha e composição",
     nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto &&
-    nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Individuais|Composições", nc);
+    nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Individuais|Composições" &&
+    nc.origemNossas && nc.semComunidade && nc.compsEscondido && !nc.cardsCompComunidadeVisiveis && nc.switchPadrao, nc);
   await p.setViewportSize({ width: 390, height: 844 });
   const ncEstreito = await p.evaluate(() => {
     nbView = "comp"; nbRender();

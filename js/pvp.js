@@ -1,5 +1,5 @@
 /* ================= aba PVP: o que os jogadores que mais lutam usam em cada conteúdo (Américas, Europa e Ásia) ================= */
-let PVP = null, pvC = "hg2", pvV = "build", pvT = 0, pvSort = "wilson", pvOpen = null, pvR = "";
+let PVP = null, pvC = "hg2", pvV = "build", pvT = 0, pvSort = "wilson", pvOpen = null, pvR = new Set();
 /* o killboard traz os itens, mas não as habilidades usadas: cada skill do PvP é apenas uma sugestão
    calculada por ITEM (a mais usada nas builds da comunidade), nunca um dado da luta. */
 let PVSK = null, PVSK_P = null;
@@ -16,8 +16,17 @@ function pvSugSkills(b, k, id){
 const PV_ROLES = [["tank","Tanks"],["healer","Curandeiros"],["support","Suportes"],["range","Ranged"],["melee","Melee"]];
 const pvRole = w => (PVP&&PVP.roles&&PVP.roles[w])||"";
 const pvRoleNome = r => (PV_ROLES.find(x=>x[0]===r)||[0,r])[1];
+/* funções agora são multisseleção: pvR é um Set e todas as contagens/ índices usam a mesma leitura */
+const pvRolesTxt = () => [...pvR].map(pvRoleNome).join(", ");
+const pvRkey = () => [...pvR].sort().join(",");
+const pvTemFuncao = w => !pvR.size || pvR.has(pvRole(w));
+const pvTemFuncoes = ws => !pvR.size || ws.some(w => pvR.has(pvRole(w)));
 const PV_CONT = [["hg","Hellgate"],["corrompida","Corrompidas"],["solo","Solo (mundo aberto e Brumas)"],["depths","Profundezas"],["al","Terras Antigas"]];
 const pvGr = k => (k==="hg2"||k==="hg5")?"hg":k==="slayer"?"corrompida":k, pvChs = k => k==="hg"?["hg2","hg5"]:k==="corrompida"?["corrompida","slayer"]:[k];
+/* conteúdo usa o mesmo dropbox das Builds; o PvP mostra um conteúdo por vez, então a escolha é única */
+const pvCsel = new Set(["hg2"]); let pvCtrava = false;
+const pvContSync = () => { const cs=$("pvCont"); if(!cs||!cs._msel||pvCtrava) return;
+  pvCtrava=true; if(pvCsel.size!==1||[...pvCsel][0]!==pvGr(pvC)){ pvCsel.clear(); pvCsel.add(pvGr(pvC)); cs._msel.paint(); } pvCtrava=false; };
 const PV_TAM = t => t===1?"Solo":`Grupo de ${t}`;
 const pvWilson = (v,n) => { if(!n) return 0; const z=1.64, p=v/n, d=1+z*z/n; return (p+z*z/(2*n)-z*Math.sqrt((p*(1-p)+z*z/(4*n))/n))/d; };
 const pvKey = k => { const [w,o]=k.split("|"); return {w,o}; };
@@ -68,19 +77,18 @@ function pvStats(b,d){
 function pvFavCtl(){ if(typeof FAV==="undefined") return; const row=document.querySelector("#p-pvp .bsortrow"); if(row) FAV.only("pvp",row); }
 const pvFavOn=()=>typeof FAV!=="undefined"&&FAV.on("pvp");
 function pvCard(b,d){
-  pvPrep(b); b._qi=[]; b._pvSug=true; const open=pvOpen===b.id; const card=el("article",{class:"bcard"+(open?" open":"")});
-  const top=el("div",{class:"bc-top"}); top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
-  const mid=el("div",{class:"bc-mid"}); const h4=el("h4"); h4.append(el("span",{text:b.t})); mid.append(h4);
-  const meta=el("div",{class:"bc-meta"});
+  pvPrep(b); b._qi=[]; b._pvSug=true; const open=pvOpen===b.id;
+  const {card,top,mid,meta,right:rt,act}=cardShell("",open,()=>{ pvOpen=open?null:b.id; renderPvp(); });
+  top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
+  const h4=el("h4"); h4.append(el("span",{text:b.t})); mid.append(h4);
   meta.append(el("span",{class:"tag",text:`${b.v}V · ${b.d}D`}),el("span",{class:"tag mute",text:`${b.jog} ${b.jog===1?"jogador":"jogadores"}`}));
   { const t=gbSpecTag(b); if(t) meta.append(t); }
   const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`}));
   mid.append(meta); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"});
+  const ib=albionBadge(b);
   const wr=el("div",{class:"pv-wc",title:`${b.v} vitórias e ${b.d} derrotas. Winrate = vitórias ÷ lutas.`}); wr.append(el("b",{text:b.wr.toLocaleString("pt-BR")+"%"}),el("small",{text:`winrate em ${b.n} ${b.n===1?"luta":"lutas"}`}));
   h4.append(wr); const fav=gbFavStar(b,"pvp"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top); card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"}); btn.addEventListener("click",()=>{ pvOpen=open?null:b.id; renderPvp(); });
-  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"pv:"+b.id,{costHost:card}),ib); card.append(act);
+  act.append(albionBar(b,ib,"pv:"+b.id,{costHost:card}),ib); card.append(act);
   if(!open) gbCardClick(card,()=>{ pvOpen=b.id; renderPvp(); });
   if(open){ const kx=kbPanel(b); card.append(kx,pvStats(b,d));
     /* igual à aba Builds: tier, set e cidade ficam no painel lateral, ao lado de "Em resumo" */
@@ -124,23 +132,43 @@ function pvJog(p,d){
     if(src){ try{ ln.append(gbStrip(bb)); }catch(e){} } bs.append(ln); }
   r.append(bs); return r;
 }
+const pvGrupo = (id,show) => { const x=$(id), g=x&&x.closest(".filter-row"); if(g) g.hidden=!show; };
 function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   if(!PVSK&&!PVSK_P){ pvSkLoad().then(()=>renderPvp()); return; }   /* as sugestões por item vêm antes de desenhar os cards */
   pvFavCtl();
   const host=$("pvList"); if(!host) return;
   if(!PVP){ if(!renderPvp._l){ renderPvp._l=1; need("pvp").then(d=>{ PVP=d; renderPvp(); }).catch(()=>{ $("pvNote").textContent="Os dados do PVP ainda não foram gerados. Eles aparecem depois da primeira atualização automática."; }); } return; }
   const j=PVP.janela; $("pvNote").textContent=`${fmtTxt(PVP.fonte)}. ${fmt(Object.values(PVP.conteudos).reduce((a,c)=>a+c.builds.length,0))} builds, vindas de ${fmt(j.eventos)} mortes dos últimos ${j.dias} dias${j.por_servidor?` (${[["us","Américas"],["eu","Europa"],["sgp","Ásia"]].filter(([k])=>j.por_servidor[k]).map(([k,n])=>`${n} ${fmt(j.por_servidor[k])}`).join(" · ")})`:""} · atualizado em ${new Date(PVP.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`;
-  const cs=$("pvCont"); cs.textContent=""; for(const [k,n] of PV_CONT){ const tot=Object.keys(PVP.conteudos).filter(x=>pvChs(k).includes(x.split(":")[0])).reduce((a,x)=>a+(PVP.conteudos[x].nb??PVP.conteudos[x].builds.length),0); const b=el("button",{type:"button","aria-pressed":String(pvGr(pvC)===k),text:k==="al"?`${n} (em construção)`:`${n} (${tot} ${tot===1?"build":"builds"})`}); b.addEventListener("click",()=>{ if(pvGr(pvC)!==k){ pvC=pvChs(k)[0]; pvT=0; } pvOpen=null; renderPvp(); }); cs.append(b); }
+  const cs=$("pvCont");
+  const contOpts=PV_CONT.map(([k,n])=>{ const tot=Object.keys(PVP.conteudos).filter(x=>pvChs(k).includes(x.split(":")[0])).reduce((a,x)=>a+(PVP.conteudos[x].nb??PVP.conteudos[x].builds.length),0);
+    return {k,t:k==="al"?`${n} (em construção)`:`${n} (${tot} ${tot===1?"build":"builds"})`,n:tot}; });
+  if(!cs._msel) mselCore(cs,{label:"",all:"Escolha o conteúdo",unit:"conteúdos",opts:contOpts,shared:pvCsel,immediate:true,onChange:()=>{
+    if(pvCtrava) return;
+    if(pvCsel.size!==1){ const k=pvCsel.size?[...pvCsel].pop():"hg2"; pvCtrava=true; cs._msel.muda([k]); pvCtrava=false; }
+    pvC=pvChs([...pvCsel][0])[0]; pvT=0; pvOpen=null; renderPvp(); }});
+  else cs._msel.setOpts(contOpts);
+  pvContSync();
   const tams=Object.keys(PVP.conteudos).filter(x=>pvChs(pvGr(pvC)).includes(x.split(":")[0])).map(x=>({c:x.split(":")[0],t:+x.split(":")[1]})).sort((a,b)=>a.t-b.t);
   if(!tams.some(x=>x.c===pvC&&x.t===pvT)){ const u=tams.filter(x=>x.c===pvC).pop()||tams[tams.length-1]; if(u){ pvC=u.c; pvT=u.t; } else pvT=0; }
-  if(pvGr(pvC)==="al"){ for(const i of ["pvTam","pvView","pvRole"]){ const x=$(i); if(x){ x.textContent=""; x.hidden=true; } } for(const i of ["pvSortW","pvJSortW","pvRefresh"]){ const x=$(i); if(x) x.hidden=true; } $("pvCount").textContent=""; host.textContent=""; host.append(el("p",{class:"empty",text:"Terras Antigas ainda está em construção. Nenhuma fonte separa essas mortes das de outros conteúdos, então preferimos não mostrar builds sem classificação confiável. Quando houver um jeito seguro de identificar, a aba volta."})); return; }
+  if(pvGr(pvC)==="al"){
+    ["pvTam","pvView","pvRole","pvSortW","pvJSortW","pvRefresh","pvCount"].forEach(id=>pvGrupo(id,false));
+    for(const i of ["pvTam","pvView","pvRole","pvSortW","pvJSortW","pvRefresh"]){ const x=$(i); if(x) x.hidden=true; }
+    $("pvCount").textContent=""; host.textContent=""; host.append(el("p",{class:"empty",text:"Terras Antigas ainda está em construção. Nenhuma fonte separa essas mortes das de outros conteúdos, então preferimos não mostrar builds sem classificação confiável. Quando houver um jeito seguro de identificar, a aba volta."})); return;
+  }
+  ["pvTam","pvView","pvSortW","pvRefresh","pvCount"].forEach(id=>pvGrupo(id,true));
   $("pvTam").hidden=false; $("pvView").hidden=false;
-  const ts=$("pvTam"); ts.textContent=""; for(const x of tams){ const b=el("button",{type:"button","aria-pressed":String(pvC===x.c&&pvT===x.t),text:x.c==="corrompida"?"Stalker":x.c==="slayer"?"Slayer (experimental)":PV_TAM(x.t)}); b.addEventListener("click",()=>{ pvC=x.c; pvT=x.t; pvOpen=null; renderPvp(); }); ts.append(b); }
-  const vs=$("pvView"); vs.textContent=""; const dc0=PVP.conteudos[`${pvC}:${pvT}`], temComp=["hg2","hg5","depths"].includes(pvC)&&!!dc0&&pvT>1; if(pvV==="comp"&&!temComp) pvV="build";
-  for(const [k,n] of (temComp?[["build","Por build"],["comp","Por composição"],["jog","Por jogador"]]:[["build","Por build"],["jog","Por jogador"]])){ const b=el("button",{type:"button","aria-pressed":String(pvV===k),text:n}); b.addEventListener("click",()=>{ pvV=k; pvOpen=null; renderPvp(); }); vs.append(b); }
-  const rs=$("pvRole"); if(rs){ rs.textContent=""; rs.hidden=pvV==="jog"||!PVP.roles; const dR=PVP.conteudos[`${pvC}:${pvT}`];
-    const cntR=r=>dR?(pvV==="comp"?(dR.comps||[]).filter(x=>!r||x.ws.some(w=>pvRole(w)===r)).length:dR.builds.filter(b=>!r||pvRole(b.wc)===r).length):0;
-    for(const [k,n] of [["","Todas as funções"],...PV_ROLES]){ const t=cntR(k); if(k&&!t&&pvR!==k) continue; const b=el("button",{type:"button","aria-pressed":String(pvR===k),text:k?`${n} (${t})`:n}); b.addEventListener("click",()=>{ pvR=k; pvOpen=null; renderPvp(); }); rs.append(b); } }
+  const ts=$("pvTam"); segButtons(ts,tams.map(x=>[`${x.c}:${x.t}`,x.c==="corrompida"?"Stalker":x.c==="slayer"?"Slayer (experimental)":PV_TAM(x.t)]),`${pvC}:${pvT}`,v=>{ const [c,t]=v.split(":"); pvC=c; pvT=+t; pvOpen=null; renderPvp(); });
+  const vs=$("pvView"); const dc0=PVP.conteudos[`${pvC}:${pvT}`], temComp=["hg2","hg5","depths"].includes(pvC)&&!!dc0&&pvT>1; if(pvV==="comp"&&!temComp) pvV="build";
+  segButtons(vs,temComp?[["build","Por build"],["comp","Por composição"],["jog","Por jogador"]]:[["build","Por build"],["jog","Por jogador"]],pvV,k=>{ pvV=k; pvOpen=null; renderPvp(); });
+  const rs=$("pvRole"), mostrarFuncoes=pvV!=="jog"&&!!PVP.roles;
+  pvGrupo("pvRole",mostrarFuncoes); if(rs) rs.hidden=!mostrarFuncoes;
+  if(rs&&mostrarFuncoes){
+    const dR=PVP.conteudos[`${pvC}:${pvT}`];
+    const cntR=r=>dR?(pvV==="comp"?(dR.comps||[]).filter(x=>x.ws.some(w=>pvRole(w)===r)).length:dR.builds.filter(b=>pvRole(b.wc)===r).length):0;
+    const funcoes=PV_ROLES.map(([r,n])=>({k:r,t:n,n:cntR(r)})).filter(x=>x.n||pvR.has(x.k));
+    if(!rs._msel) mselCore(rs,{all:"Todas as funções",unit:"funções",opts:funcoes,shared:pvR,immediate:true,onChange:()=>{ pvOpen=null; renderPvp(); }});
+    else rs._msel.setOpts(funcoes);
+  }
   $("pvSortW").hidden=pvV!=="build"; $("pvJSortW").hidden=pvV!=="jog"; $("pvRefresh").hidden=pvV!=="build";
   host.textContent=""; const d=PVP.conteudos[`${pvC}:${pvT}`];
   if(!d){ host.append(el("p",{class:"empty",text:"Sem amostra suficiente neste conteúdo e tamanho de grupo."})); return; }
@@ -154,15 +182,15 @@ function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
     pvTierBox(host,d);
     if(!(d.comps&&d.comps.length)){ $("pvCount").textContent="Nenhuma composição com grupo completo ainda"; host.append(el("p",{class:"empty",text:"Ainda não há lutas suficientes com o grupo inteiro identificado (todos os jogadores e armas). Conforme o acervo cresce, as composições aparecem aqui."})); return; }
     const fav=pvFavOn();
-    $("pvCount").textContent=`${d.comps.filter(x=>(!pvR||x.ws.some(w=>pvRole(w)===pvR))&&(!fav||FAV.has("pvp",x.id))).length} composições${pvR?` com ${pvRoleNome(pvR).toLowerCase()}`:""}, só grupos completos${pvC==="hg5"?" (no 5v5 aparecem também as com 1 ou 2 lutas, marcadas como amostra pequena)":" com 3 lutas ou mais"}`;
-    const L=d.comps.filter(x=>(!pvR||x.ws.some(w=>pvRole(w)===pvR))&&(!fav||FAV.has("pvp",x.id))).sort((a,b)=>b.n-a.n||b.wr-a.wr); const trc=pvTiersComp(L); if(!L.length){ $("pvCount").textContent=fav?"Nenhuma composição favorita nesta seleção. Desmarque “Só favoritos” para ver todas.":`Nenhuma composição com ${pvRoleNome(pvR).toLowerCase()}`; return; } const pg=pgSlice("pvC",L,[pvC,pvT,pvV,pvR,fav].join("|"),renderPvp); pg.items.forEach(x=>host.append(pvComp(x,trc.get(x.id)||""))); host.append(pg.bar); return;
+    $("pvCount").textContent=`${d.comps.filter(x=>pvTemFuncoes(x.ws)&&(!fav||FAV.has("pvp",x.id))).length} composições${pvR.size?` com ${pvRolesTxt().toLowerCase()}`:""}, só grupos completos${pvC==="hg5"?" (no 5v5 aparecem também as com 1 ou 2 lutas, marcadas como amostra pequena)":" com 3 lutas ou mais"}`;
+    const L=d.comps.filter(x=>pvTemFuncoes(x.ws)&&(!fav||FAV.has("pvp",x.id))).sort((a,b)=>b.n-a.n||b.wr-a.wr); const trc=pvTiersComp(L); if(!L.length){ $("pvCount").textContent=fav?"Nenhuma composição favorita nesta seleção. Desmarque “Só favoritos” para ver todas.":`Nenhuma composição${pvR.size?` com ${pvRolesTxt().toLowerCase()}`:""}`; return; } const pg=pgSlice("pvC",L,[pvC,pvT,pvV,pvRkey(),fav].join("|"),renderPvp); pg.items.forEach(x=>host.append(pvComp(x,trc.get(x.id)||""))); host.append(pg.bar); return;
   }
   pvTierBox(host,d);
-  const fav=pvFavOn(); let l=d.builds.filter(b=>(!pvR||pvRole(b.wc)===pvR)&&(!fav||FAV.has("pvp",b.id))); pvSort=$("pvSort").value||pvSort;
+  const fav=pvFavOn(); let l=d.builds.filter(b=>pvTemFuncao(b.wc)&&(!fav||FAV.has("pvp",b.id))); pvSort=$("pvSort").value||pvSort;
   if(pvSort==="wilson") l.sort((a,b)=>pvWilson(b.v,b.n+0)-pvWilson(a.v,a.n)); else if(pvSort==="wr") l.sort((a,b)=>b.wr-a.wr||b.n-a.n); else if(pvSort==="spec"){ l.forEach(pvPrep); l.sort((a,b)=>(gbSoma(b)-gbSoma(a))||(gbSpec(b)-gbSpec(a))||(b.n-a.n)); } else l.sort((a,b)=>b.n-a.n);
-  $("pvCount").textContent=`${l.length} builds${pvR?` de ${pvRoleNome(pvR).toLowerCase()}`:""} com 4 lutas ou mais · ${fmt(d.eventos)} mortes${PVP.janela.fama_min?` de jogadores com ${PVP.janela.fama_min} mi de fama de PvP ou mais`:""}`;
-  if(!l.length){ host.append(el("p",{class:"empty",text:fav?"Nenhuma build favorita neste conteúdo. Desmarque “Só favoritos” para ver todas.":"Nenhuma build desta função neste conteúdo e tamanho de grupo."})); return; }
-  const pg=pgSlice("pvB",l,[pvC,pvT,pvV,pvSort,pvR,fav].join("|"),renderPvp); pg.items.forEach(b=>host.append(pvCard(b,d))); host.append(pg.bar);
+  $("pvCount").textContent=`${l.length} builds${pvR.size?` de ${pvRolesTxt().toLowerCase()}`:""} com 4 lutas ou mais · ${fmt(d.eventos)} mortes${PVP.janela.fama_min?` de jogadores com ${PVP.janela.fama_min} mi de fama de PvP ou mais`:""}`;
+  if(!l.length){ host.append(el("p",{class:"empty",text:fav?"Nenhuma build favorita neste conteúdo. Desmarque “Só favoritos” para ver todas.":pvR.size?`Nenhuma build destas funções (${pvRolesTxt().toLowerCase()}) neste conteúdo e tamanho de grupo.`:"Nenhuma build neste conteúdo e tamanho de grupo."})); return; }
+  const pg=pgSlice("pvB",l,[pvC,pvT,pvV,pvSort,pvRkey(),fav].join("|"),renderPvp); pg.items.forEach(b=>host.append(pvCard(b,d))); host.append(pg.bar);
 }
 function pvTierBox(host,d){
   if((d.armas&&d.armas.length)||(d.comps&&d.comps.length)){ const bx=el("details",{class:"pv-arm"}); if(pvArmOpen) bx.open=true; bx.addEventListener("toggle",()=>{ pvArmOpen=bx.open; });
@@ -171,15 +199,15 @@ function pvTierBox(host,d){
     const hd=el("div",{class:"pv-arm-h"});
     const mini=PV_MIN;
     let L=(pvArmM==="comp"?d.comps.map(x=>({id:x.id,ws:x.ws,n:x.n,v:x.v,wr:x.wr})):d.armas.map(a=>({id:a[0],ws:[a[0]],n:a[1],v:a[2],wr:a[5]==null?a[4]:a[5],cru:a[4],campo:a[5]==null?null:a[5]})));
-    if(pvR) L=L.filter(it=>it.ws.some(w=>pvRole(w)===pvR));   // com uma função escolhida, os níveis comparam só os itens dela
-    if(!L.length){ bx.append(hd,el("p",{class:"empty",text:"Nenhum item desta função na tier list."})); host.append(bx); return; }
+    if(pvR.size) L=L.filter(it=>pvTemFuncoes(it.ws));   // com funções escolhidas, os níveis comparam só os itens delas
+    if(!L.length){ bx.append(hd,el("p",{class:"empty",text:pvR.size?"Nenhum item destas funções na tier list.":"Nenhum item na tier list."})); host.append(bx); return; }
     const tr=pvTiers(L,mini), semNivel=!tr.size;
     if(temC&&d.armas&&d.armas.length){ const sg0=el("div",{class:"pv-arm-s",role:"group","aria-label":"Tipo de tier list"}); [["arma","Por arma"],["comp","Por composição"]].forEach(([k,n])=>{ const bt=el("button",{type:"button",class:"pv-chip"+(pvArmM===k?" on":""),text:n}); bt.onclick=()=>{ pvArmM=k; pvArmAll=false; pvArmOpen=true; renderPvp(); }; sg0.append(bt); }); hd.append(sg0); }
     const sgv=el("div",{class:"pv-arm-s",role:"group","aria-label":"Forma de exibir"}); [["quadro","Quadro de tiers"],["tabela","Tabela"]].forEach(([k,n])=>{ const bt=el("button",{type:"button",class:"pv-chip"+(pvArmV===k?" on":""),text:n}); bt.onclick=()=>{ pvArmV=k; pvArmOpen=true; renderPvp(); }; sgv.append(bt); }); hd.append(sgv);
     const sg=el("div",{class:"pv-arm-s",role:"group","aria-label":"Ordenar"}); const ord={usos:pvArmM==="comp"?"Mais lutas":"Mais usadas",wr:"Maior winrate",nivel:"Melhor nível"};
     Object.keys(ord).forEach(k=>{ const bt=el("button",{type:"button",class:"pv-chip"+(pvArmO===k?" on":""),text:ord[k]}); bt.onclick=()=>{ pvArmO=k; pvArmOpen=true; renderPvp(); }; sg.append(bt); }); hd.append(sg);
     const mt=pvArmM==="comp"?"Cada linha é um grupo com as mesmas armas (só vale com o grupo completo). Vitória é da luta inteira.":"Conta quem matou, quem ajudou (dano ou cura) e os colegas de grupo que estavam na luta, mesmo sem dano. Variações de tier e encantamento contam como a mesma arma.";
-    bx.append(hd,el("small",{class:"muted",text:`${mt} ${pvR?`Só ${pvRoleNome(pvR).toLowerCase()}: os níveis comparam os itens dessa função entre si. `:""}Nível compara os itens desta lista pelo limite inferior do winrate (a conta cautelosa: poucas lutas valem menos, muitas lutas quase não mudam o resultado)${pvArmM==="comp"?"":""}. O winrate das armas é o medido contra as outras armas da lista (cada confronto pesa pelo uso do oponente), o que corrige o inflado de lutas em grupo; com poucos dados vale o winrate simples. S = 20% melhores, A = próximos 30%, B = 30% seguintes, C = restante. Com menos de ${mini} ${pvArmM==="comp"?"lutas":"usos"} o item fica sem nível${semNivel?"; nesta lista ainda há poucos itens com dados para dar nível a algum":""}.`}));
+    bx.append(hd,el("small",{class:"muted",text:`${mt} ${pvR.size?`Só ${pvRolesTxt().toLowerCase()}: os níveis comparam os itens ${pvR.size===1?"dessa função":"dessas funções"} entre si. `:""}Nível compara os itens desta lista pelo limite inferior do winrate (a conta cautelosa: poucas lutas valem menos, muitas lutas quase não mudam o resultado)${pvArmM==="comp"?"":""}. O winrate das armas é o medido contra as outras armas da lista (cada confronto pesa pelo uso do oponente), o que corrige o inflado de lutas em grupo; com poucos dados vale o winrate simples. S = 20% melhores, A = próximos 30%, B = 30% seguintes, C = restante. Com menos de ${mini} ${pvArmM==="comp"?"lutas":"usos"} o item fica sem nível${semNivel?"; nesta lista ainda há poucos itens com dados para dar nível a algum":""}.`}));
     const ro={S:0,A:1,B:2,C:3}; if(pvArmO==="wr") L.sort((a,b)=>b.wr-a.wr||b.n-a.n); else if(pvArmO==="nivel") L.sort((a,b)=>(ro[tr.get(a.id)]??9)-(ro[tr.get(b.id)]??9)||pvScore(b)-pvScore(a)); else L.sort((a,b)=>b.n-a.n);
     if(pvArmV==="quadro"){
       const board=el("div",{class:"pv-board"});

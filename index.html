@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-v="a4b81d8f">
+<html lang="pt-BR" data-v="d70db908">
 <head>
 <script>/* se o navegador guardou um index.html velho, compara com versao.txt (sem cache) e recarrega uma vez */(function(){try{var v=document.documentElement.dataset.v;fetch("versao.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(t&&v&&t!==v&&sessionStorage.getItem("rl")!==t){sessionStorage.setItem("rl",t);fetch(location.pathname,{cache:"reload"}).catch(function(){}).then(function(){location.reload()})}}).catch(function(){})}catch(e){}})()</script>
 <meta charset="utf-8">
@@ -26,10 +26,10 @@ html.em-atual .av-card{margin:0}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="css/balcao.css?v=a4b81d8f">
-<link rel="stylesheet" href="css/vip.css?v=a4b81d8f">
-<link rel="stylesheet" href="css/avicons.css?v=a4b81d8f">
-<link rel="stylesheet" href="css/souk.css?v=a4b81d8f">
+<link rel="stylesheet" href="css/balcao.css?v=d70db908">
+<link rel="stylesheet" href="css/vip.css?v=d70db908">
+<link rel="stylesheet" href="css/avicons.css?v=d70db908">
+<link rel="stylesheet" href="css/souk.css?v=d70db908">
 </head>
 <body>
 <div class="wrap app">
@@ -522,13 +522,17 @@ html.em-atual .av-card{margin:0}
   <!-- BUILDS -->
   <section class="panel" id="p-builds" role="tabpanel" aria-labelledby="t-builds" hidden>
     <p class="aside">As builds são as mais votadas de cada tipo de conteúdo do AlbionOnlineGrind, com os mesmos nomes de conteúdo do site. O número é quantos jogadores votaram. Tudo é atualizado sozinho todo dia, e as linhas com spec na sua ficha podem ficar primeiro.</p>
-    <div class="seg wrap" id="bView" role="group" aria-label="O que ver em Pela comunidade"></div>
-    <div class="row-ctl">
-      <div class="seg wrap" id="bCont" role="group" aria-label="Conteúdo"></div>
-      <label class="chk"><input type="checkbox" id="bOnlyMine"> Só linhas de arma em que tenho spec (média 75 por arma, ex.: 600 de 960)</label>
-    </div>
-    <div class="bfilters"><div class="bweapons" id="bWeapons" role="group" aria-label="Filtrar por arma"></div>
-      <div class="bsortrow"><label class="f">Ordem<select id="bSort"><option value="pop">Popularidade</option><option value="spec">Sua spec</option><option value="nome">Nome</option></select></label><button type="button" class="bc-more" id="bRefresh" title="Busca de novo os pedidos de venda e atualiza o custo de todas as builds da lista, sem precisar abrir cada uma">Atualizar preços</button><span class="muted small" id="bCount"></span></div></div>
+    <div class="seg nb-src" id="bView" role="group" aria-label="O que ver em Pela comunidade"></div>
+    <details class="filter-block b-filters" id="bFilters" open>
+      <summary class="filter-block-h"><strong>Filtros</strong><small class="muted">Escolha o conteúdo, a arma e a ordem da lista</small></summary>
+      <div class="filter-body">
+        <div class="filter-row"><span class="filter-l">Conteúdo</span><div class="seg wrap" id="bCont" role="group" aria-label="Conteúdo"></div></div>
+        <div class="filter-row"><span class="filter-l">Spec</span><label class="chk"><input type="checkbox" id="bOnlyMine"> Só linhas de arma em que tenho spec (média 75 por arma, ex.: 600 de 960)</label></div>
+        <div class="filter-row"><span class="filter-l">Arma</span><div class="bweapons" id="bWeapons" role="group" aria-label="Filtrar por arma"></div></div>
+        <div class="filter-row"><span class="filter-l">Ordem</span><div class="filter-c bsortrow"><label class="f"><select id="bSort" aria-label="Ordem das builds"><option value="pop">Popularidade</option><option value="spec">Sua spec</option><option value="nome">Nome</option></select></label><button type="button" class="bc-more" id="bRefresh" title="Busca de novo os pedidos de venda e atualiza o custo de todas as builds da lista, sem precisar abrir cada uma">Atualizar preços</button></div></div>
+        <div class="filter-row"><span class="filter-l">Situação</span><div class="filter-c"><span class="muted small" id="bCount"></span></div></div>
+      </div>
+    </details>
     <section class="bcomps" id="bComps" aria-label="Composições da comunidade" hidden></section>
     <div class="blist" id="bList"></div>
     <div class="cols">
@@ -560,11 +564,18 @@ html.em-atual .av-card{margin:0}
   <section class="panel" id="p-pvp" role="tabpanel" aria-labelledby="t-pvp" hidden>
     <p class="aside">As builds que ganham mais lutas em cada conteúdo, somando os três servidores do jogo: Américas, Europa e Ásia. A Europa e a Ásia começaram a ser coletadas em 24/10, então o peso delas cresce a cada dia. A linha de cima da lista mostra quantas mortes vieram de cada servidor. Vem das mortes dos jogadores que mais lutam em Hellgate, Corrompidas, Brumas e Depths, lidas da API oficial dos últimos 30 dias. O tipo de luta é deduzido do equipamento e do grupo (acerta cerca de 94% nos testes), então o número é uma boa leitura do meta, não uma contagem exata. Em Hellgate 2v2 e 5v5 e nas Depths, a vitória é da luta inteira: as mortes seguidas entre os mesmos jogadores viram uma luta só, e todo o grupo que ficou de pé (ou perdeu menos gente) ganha, mesmo quem morreu. Atualiza sozinho a cada 6 horas.</p>
     <p class="muted small" id="pvNote">Carregando…</p>
-    <div class="row-ctl"><div class="seg wrap" id="pvCont" role="group" aria-label="Conteúdo"></div>
-      <div class="seg" id="pvTam" role="group" aria-label="Tamanho do grupo"></div>
-      <div class="seg" id="pvView" role="group" aria-label="Lista"></div></div>
-    <div class="row-ctl"><div class="seg wrap" id="pvRole" role="group" aria-label="Função" hidden></div></div>
-    <div class="bfilters"><div class="bsortrow"><label class="f" id="pvJSortW" hidden>Ordem dos jogadores<select id="pvJSort"><option value="kills">Mais kills</option><option value="wilson">Winrate confiável</option><option value="n">Mais lutas</option></select></label><label class="f" id="pvSortW">Ordem<select id="pvSort"><option value="wilson">Winrate confiável</option><option value="wr">Winrate bruto</option><option value="n">Mais usadas</option><option value="spec">Sua spec</option></select></label><button type="button" class="bc-more" id="pvRefresh" title="Busca de novo os pedidos de venda e atualiza o custo das builds da lista">Atualizar preços</button><span class="muted small" id="pvCount"></span></div></div>
+    <details class="filter-block pv-filters" id="pvFilters" open>
+      <summary class="filter-block-h"><strong>Filtros</strong><small class="muted">Escolha o conteúdo, o grupo, a lista e a função</small></summary>
+      <div class="filter-body">
+        <div class="filter-row"><span class="filter-l">Conteúdo</span><div class="seg wrap" id="pvCont" role="group" aria-label="Conteúdo"></div></div>
+        <div class="filter-row" id="pvTamG"><span class="filter-l">Grupo</span><div class="seg" id="pvTam" role="group" aria-label="Tamanho do grupo"></div></div>
+        <div class="filter-row" id="pvViewG"><span class="filter-l">Lista</span><div class="seg" id="pvView" role="group" aria-label="Lista"></div></div>
+        <div class="filter-row" id="pvRoleG"><span class="filter-l">Função</span><div id="pvRole" role="group" aria-label="Função" hidden></div></div>
+        <div class="filter-row"><span class="filter-l">Ordem</span><div class="filter-c"><label class="f" id="pvJSortW" hidden><select id="pvJSort" aria-label="Ordem dos jogadores"><option value="kills">Mais kills</option><option value="wilson">Winrate confiável</option><option value="n">Mais lutas</option></select></label><label class="f" id="pvSortW"><select id="pvSort" aria-label="Ordem das builds"><option value="wilson">Winrate confiável</option><option value="wr">Winrate bruto</option><option value="n">Mais usadas</option><option value="spec">Sua spec</option></select></label></div></div>
+        <div class="filter-row"><span class="filter-l">Ações</span><div class="filter-c bsortrow"><button type="button" class="bc-more" id="pvRefresh" title="Busca de novo os pedidos de venda e atualiza o custo das builds da lista">Atualizar preços</button></div></div>
+        <div class="filter-row"><span class="filter-l">Situação</span><div class="filter-c"><span class="muted small" id="pvCount"></span></div></div>
+      </div>
+    </details>
     <div class="blist" id="pvList"></div>
   </section>
 
@@ -1025,36 +1036,36 @@ html.em-atual .av-card{margin:0}
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
-<script src="js/icons.js?v=a4b81d8f"></script>
-<script src="js/base.js?v=a4b81d8f"></script>
-<script src="js/precos.js?v=a4b81d8f"></script>
-<script src="js/fx.js?v=a4b81d8f"></script>
-<script src="js/biz.js?v=a4b81d8f"></script>
-<script src="js/builds.js?v=a4b81d8f"></script>
-<script src="js/nossas.js?v=a4b81d8f"></script>
-<script src="js/ip.js?v=a4b81d8f"></script>
-<script src="js/zvz.js?v=a4b81d8f"></script>
-<script src="js/pvp.js?v=a4b81d8f"></script>
-<script src="js/novos.js?v=a4b81d8f"></script>
-<script src="js/guia.js?v=a4b81d8f"></script>
-<script src="js/ui.js?v=a4b81d8f"></script>
-<script src="js/avalon.js?v=a4b81d8f"></script>
-<script src="js/portais.js?v=a4b81d8f"></script>
-<script src="js/oficina.js?v=a4b81d8f"></script>
-<script src="js/patch.js?v=a4b81d8f"></script>
-<script src="js/versao.js?v=a4b81d8f"></script>
-<script src="js/bag.js?v=a4b81d8f"></script>
-<script src="js/plano.js?v=a4b81d8f"></script>
-<script src="js/pesca.js?v=a4b81d8f"></script>
-<script src="js/listfil.js?v=a4b81d8f"></script>
-<script src="js/fav.js?v=a4b81d8f"></script>
-<script src="js/festas.js?v=a4b81d8f"></script>
-<script src="js/transporte.js?v=a4b81d8f"></script>
-<script src="js/rotacao.js?v=a4b81d8f"></script>
-<script src="js/menucraft.js?v=a4b81d8f"></script>
-<script src="js/compras.js?v=a4b81d8f"></script>
-<script src="js/live.js?v=a4b81d8f"></script>
-<script src="js/voz.js?v=a4b81d8f"></script>
-<script src="js/main.js?v=a4b81d8f"></script>
+<script src="js/icons.js?v=d70db908"></script>
+<script src="js/base.js?v=d70db908"></script>
+<script src="js/precos.js?v=d70db908"></script>
+<script src="js/fx.js?v=d70db908"></script>
+<script src="js/biz.js?v=d70db908"></script>
+<script src="js/builds.js?v=d70db908"></script>
+<script src="js/nossas.js?v=d70db908"></script>
+<script src="js/ip.js?v=d70db908"></script>
+<script src="js/zvz.js?v=d70db908"></script>
+<script src="js/pvp.js?v=d70db908"></script>
+<script src="js/novos.js?v=d70db908"></script>
+<script src="js/guia.js?v=d70db908"></script>
+<script src="js/ui.js?v=d70db908"></script>
+<script src="js/avalon.js?v=d70db908"></script>
+<script src="js/portais.js?v=d70db908"></script>
+<script src="js/oficina.js?v=d70db908"></script>
+<script src="js/patch.js?v=d70db908"></script>
+<script src="js/versao.js?v=d70db908"></script>
+<script src="js/bag.js?v=d70db908"></script>
+<script src="js/plano.js?v=d70db908"></script>
+<script src="js/pesca.js?v=d70db908"></script>
+<script src="js/listfil.js?v=d70db908"></script>
+<script src="js/fav.js?v=d70db908"></script>
+<script src="js/festas.js?v=d70db908"></script>
+<script src="js/transporte.js?v=d70db908"></script>
+<script src="js/rotacao.js?v=d70db908"></script>
+<script src="js/menucraft.js?v=d70db908"></script>
+<script src="js/compras.js?v=d70db908"></script>
+<script src="js/live.js?v=d70db908"></script>
+<script src="js/voz.js?v=d70db908"></script>
+<script src="js/main.js?v=d70db908"></script>
 </body>
 </html>

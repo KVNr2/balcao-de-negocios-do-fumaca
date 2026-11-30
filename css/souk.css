@@ -82,7 +82,6 @@ nav.tabs button{font:500 15.5px var(--f-display);letter-spacing:0;color:var(--pa
 nav.tabs button .ic{stroke:currentColor;opacity:.8}
 nav.tabs button:hover{background:rgba(239,226,196,.06);color:var(--parch)}
 /* página aberta: folha de pergaminho com fita vermelha */
-nav.tabs button[aria-selected="true"]{position:relative;background:linear-gradient(180deg,#f1e5c9,#e2d1aa);border-color:#c9b48a;color:#2a1d12;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 nav.tabs button[aria-selected="true"] .ic{stroke:var(--madder);opacity:1}
 nav.tabs button[aria-selected="true"]::before{content:"";position:absolute;left:-12px;top:-3px;width:6px;height:calc(100% + 10px);background:var(--madder);clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%)}
 .rail nav.tabs .grp{background:var(--line-soft)}
@@ -102,8 +101,8 @@ h3{font:600 18px/1.2 var(--f-display);letter-spacing:0;text-transform:none;color
 h2::before,h3.orn::before{width:.62em;height:.62em;margin:0 .45em 0 0;border-radius:0;background:var(--saffron);box-shadow:none;
   clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
 h2.sub{font-size:19px}
-.sheet{background:linear-gradient(180deg,var(--cloth-2),var(--cloth));border:1px solid var(--line);border-radius:10px;padding:20px 22px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-.deal.sheet{background:radial-gradient(80% 150% at 0% 0%,rgba(232,171,69,.12),transparent 60%),linear-gradient(180deg,var(--cloth-2),var(--cloth));border-color:#5a4030}
+.sheet{background:var(--cloth);border:1px solid var(--line);border-radius:10px;padding:20px 22px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.deal.sheet{background:var(--cloth);border-color:var(--line)}
 .deal .tag{font:600 15px var(--f-display);letter-spacing:0;text-transform:none;color:var(--brass)}
 .answer{font:500 clamp(22px,2.1vw,30px)/1.28 var(--f-display);letter-spacing:0}
 .answer b,.answer strong{color:var(--saffron)}
@@ -111,7 +110,7 @@ h2.sub{font-size:19px}
 .tbl th{font:500 14px var(--f-body);letter-spacing:0;text-transform:none;color:var(--brass);background:rgba(0,0,0,.22)}
 .banner{background:rgba(232,171,69,.09);border:1px solid rgba(232,171,69,.32);border-radius:10px}
 .banner.big b{color:var(--saffron)}
-details.guide{background:linear-gradient(90deg,rgba(239,226,196,.06),rgba(239,226,196,.015));border:1px solid var(--line);border-left:3px solid var(--saffron);border-radius:10px}
+details.guide{background:var(--cloth);border:1px solid var(--line);border-left:3px solid var(--saffron);border-radius:10px}
 details.guide summary{font:600 16px var(--f-display);letter-spacing:0;text-transform:none;color:var(--saffron)}
 details.guide summary::before{background:var(--saffron);color:var(--saffron-ink)}
 details.guide summary::after{font:400 13px var(--f-body);letter-spacing:0;text-transform:none;color:var(--smoke)}
@@ -120,7 +119,6 @@ details.guide dd{font-size:15px;color:var(--parch)}
 details.more>summary{color:var(--smoke)}
 .seg{background:var(--well);border-color:var(--well-line)}
 .seg button{color:var(--parch-2);border-right-color:var(--well-line)}
-.seg button[aria-pressed="true"]{background:var(--saffron);color:var(--saffron-ink)}
 .btn{background:var(--saffron);color:var(--saffron-ink);border-color:var(--saffron);border-radius:8px}
 .btn:hover{background:#f2bb5c}
 .btn.ghost{background:transparent;color:var(--parch-2);border-color:var(--line)}
@@ -152,7 +150,7 @@ details.spg summary::before{border-color:var(--brass)}
 .semsync p{color:var(--parch-2)}
 
 /* ---------- janela do item, avisos ---------- */
-dialog.dlg{background:linear-gradient(180deg,var(--cloth-2),var(--cloth));border:1px solid #5a4030;border-radius:12px;color:var(--parch);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+dialog.dlg{background:var(--cloth);border:1px solid var(--line);border-radius:14px;color:var(--parch);box-shadow:0 14px 40px rgba(0,0,0,.5)}
 dialog.dlg::backdrop{background:rgba(10,7,6,.72);backdrop-filter:blur(2px)}
 .dlg-h h2{font:600 24px/1.15 var(--f-display);letter-spacing:0;text-transform:none}
 .dlg-h h2::before{display:none}
@@ -222,7 +220,7 @@ details.spg summary>.sps{grid-area:s;justify-self:start;align-self:start;text-al
    - item ativo do menu igual ao do overlay (barra de açafrão à esquerda).
    Para desfazer: apagar este bloco até o fim do arquivo.
    ===================================================================== */
-:root{--ctl-h:40px;--chip-h:32px;--r-ctl:8px;--r-panel:12px}
+:root{--ctl-h:40px;--chip-h:32px;--r-ctl:8px;--r-panel:12px;--chip-on:rgba(185,140,70,.16)}
 
 /* rótulos: sem caixa alta espaçada */
 .lb-k,
@@ -297,14 +295,43 @@ details.spsubn>summary,
 /* fichas (.seg.wrap): latão aceso quando selecionadas */
 .seg.wrap button,.seg.wrap button:last-child{min-height:var(--chip-h)!important;padding:0 12px;border-color:var(--line);background:none;color:var(--parch-2);box-shadow:none}
 .seg.wrap button:hover{border-color:var(--brass);color:var(--parch)}
-.seg.wrap button[aria-pressed="true"]{background:rgba(232,171,69,.12);border-color:var(--brass);color:var(--parch);box-shadow:none}
+.seg.wrap button[aria-pressed="true"]{background:var(--chip-on);border-color:var(--brass);color:var(--parch);box-shadow:none}
 
-/* placas penduradas: escolha principal da tela (conteúdo do PVP) */
-#pvCont.seg.wrap{gap:6px;padding-top:0;border-top:1px solid var(--line)}
-#pvCont.seg.wrap button,#pvCont.seg.wrap button:last-child{min-height:44px!important;padding:0 16px;border:1px solid var(--line);border-top:3px solid var(--line);border-radius:0 0 9px 9px;background:var(--cloth);font:500 16px var(--f-display);color:var(--parch-2)}
-#pvCont.seg.wrap button:hover{border-top-color:var(--brass)}
-#pvCont.seg.wrap button[aria-pressed="true"]{border-top-color:var(--saffron);background:var(--cloth-2);color:var(--parch)}
-#pvCont.seg.wrap button[aria-pressed="true"]::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:.02em;background:var(--saffron);clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+/* Builds e PvP: um bloco de filtros, rótulos na mesma coluna e controles na mesma linha de base.
+   Tudo sem fundo próprio: só um fio entre o título e as linhas, como no restante do site. */
+.filter-block{margin:0 0 14px;padding:0;border:0;background:none}
+.filter-block-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line-soft)}
+/* accordion: o cabeçalho é o próprio resumo, sem caixa nem marcador padrão */
+details.filter-block>summary{list-style:none;cursor:pointer;user-select:none}
+details.filter-block>summary::-webkit-details-marker{display:none}
+details.filter-block>summary::after{content:"";flex:none;align-self:center;width:8px;height:8px;margin-left:auto;border-right:2px solid var(--brass);border-bottom:2px solid var(--brass);transform:rotate(45deg);transition:transform .15s ease}
+details.filter-block[open]>summary::after{transform:rotate(225deg)}
+details.filter-block>summary:hover strong{color:var(--parch)}
+details.filter-block>summary:hover::after{border-color:var(--saffron)}
+details.filter-block>summary:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
+.filter-block-h strong{font:600 15px var(--f-display);color:var(--saffron)}
+.filter-block-h small{font-size:13px;color:var(--smoke)}
+.filter-body{display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;align-items:center}
+.filter-row{display:contents}
+.filter-row>.filter-l{font:600 13px var(--f-body);color:var(--brass);text-align:right;white-space:nowrap}
+/* cada controle abraça o próprio conteúdo: o switch não estica até a borda da coluna */
+.filter-row>.seg,.filter-row>.bweapons,.filter-row>.msel,.filter-row>.filter-c{min-width:0;max-width:100%;width:max-content;justify-self:start}
+.filter-row .filter-c{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.filter-row .filter-c label.f{gap:6px}
+.filter-row .filter-c select{min-height:40px}
+.filter-row .chk{margin:0}
+.filter-row .seg.wrap{width:auto;padding:0}
+.filter-row .seg:not(.wrap){border-radius:8px}
+.filter-row .msel-b{min-height:40px}
+@media (max-width:700px){
+  .filter-body{grid-template-columns:minmax(0,1fr);gap:2px 0}
+  .filter-row>.filter-l{text-align:left;padding:6px 0 2px}
+  .filter-row{margin-bottom:8px}
+  .filter-row .filter-c{gap:8px 10px}
+}
+/* a barra de custo é a última linha do mesmo bloco, sem caixa própria */
+#p-builds>.bld-geral,#p-pvp>.bld-geral{margin:0 0 12px;padding:6px 0 0;border:0;border-top:1px solid var(--line-soft);border-radius:0;background:none}
+@media (min-width:701px){#p-builds>.bld-geral,#p-pvp>.bld-geral{padding-left:110px}}
 
 /* botões repetidos em cada linha (Detalhe, Abrir essa build...) não disputam com a ação principal */
 .btn.mn-craft{background:var(--cloth);color:var(--parch);border:1px solid var(--line)}
@@ -468,7 +495,7 @@ details.maisf>summary::-webkit-details-marker{display:none}
 details.maisf>summary::before{content:"+";font-weight:700;color:var(--brass);margin-right:2px}
 details.maisf[open]>summary::before{content:"−"}
 details.maisf>summary:hover{border-color:var(--brass);color:var(--parch)}
-details.maisf.on>summary{border-color:var(--brass);background:rgba(232,171,69,.12);color:var(--parch)}
+details.maisf.on>summary{border-color:var(--brass);background:var(--chip-on);color:var(--parch)}
 .maisf-box{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 
 /* fontes da identidade em todo o site: El Messiri nos títulos, Alegreya Sans no resto (botões não herdam a fonte por padrão) */
@@ -665,7 +692,7 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 :is(.blist>.bcard,#nbBox .bcard){grid-column:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
 :is(.blist>.bcard,#nbBox .bcard):hover{border-color:var(--brass)}
 /* card fechado "convida" ao clique em qualquer ponto: fica mais claro e dourado no hover */
-:is(.blist>.bcard,#nbBox .bcard,.pv-cc):not(.open):hover{border-color:var(--saffron);background-image:linear-gradient(rgba(232,171,69,.18),rgba(232,171,69,.18));box-shadow:inset 0 0 0 1px rgba(232,171,69,.3)}
+:is(.blist>.bcard,#nbBox .bcard,.pv-cc):not(.open):hover{border-color:var(--saffron);background:var(--cloth-2)}
 :is(.blist>.bcard,#nbBox .bcard).open{grid-column:1/-1;border-color:var(--saffron);box-shadow:none}
 :is(.blist>.bcard,#nbBox .bcard) .bc-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 :is(.blist>.bcard,#nbBox .bcard) .bc-show{grid-column:1;grid-row:1;display:flex;align-items:center;gap:12px;min-width:0}
@@ -740,7 +767,7 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
 :is(.blist>.bcard,#nbBox .bcard) .kb-slot:disabled{cursor:default;opacity:.5}
 :is(.blist>.bcard,#nbBox .bcard) .kb-slot.is-empty{background:#121824}
 :is(.blist>.bcard,#nbBox .bcard) .kb-slot.is-twohanded{cursor:default;opacity:.55}
-:is(.blist>.bcard,#nbBox .bcard) .kb-lab{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 10px var(--f-body);color:var(--brass);text-transform:uppercase;letter-spacing:.04em}
+:is(.blist>.bcard,#nbBox .bcard) .kb-lab{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 10px var(--f-body);color:var(--brass);text-transform:none;letter-spacing:.04em}
 :is(.blist>.bcard,#nbBox .bcard) .kb-cell{position:relative;display:grid;place-items:center;width:100%;height:92px}
 :is(.blist>.bcard,#nbBox .bcard) img.kb-i{max-width:82px;max-height:82px;object-fit:contain}
 :is(.blist>.bcard,#nbBox .bcard) img.kb-shadow{max-width:82px;max-height:82px;object-fit:contain;filter:grayscale(1);opacity:.28}

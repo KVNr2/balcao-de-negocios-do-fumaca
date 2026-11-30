@@ -16,6 +16,35 @@ const dec = n => Math.abs(n)>=999.95 ? fmt(n) : n.toLocaleString("pt-BR",{minimu
 const fmtTxt = t => String(t==null?"":t).replace(/(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d])/g, m=>fmt(+m.replace(/\./g,"")));
 const el = (tag, props={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(props)){ if(k==="class") e.className=v; else if(k==="text") e.textContent=v; else if(k==="role"||k.startsWith("data-")||k.startsWith("aria-")) e.setAttribute(k,v); else e[k]=v; } for(const c of kids) if(c!=null) e.append(c); return e; };
 
+/* ================= componentes compartilhados =================
+   Switch de opções: um único lugar para criar e sincronizar os botões .seg (aria-pressed,
+   clique e callback). opts aceita [valor, texto, title?] ou {v,t,title}. */
+function segButtons(host,opts,value,onSet){
+  if(!host) return null;
+  const itens=(opts||[]).map(x=>Array.isArray(x)?{v:x[0],t:x[1],title:x[2]}:x);
+  let cur=value; host.textContent="";
+  const bs=itens.map(x=>{ const b=el("button",{type:"button",text:x.t,"aria-pressed":String(x.v===cur)}); if(x.title) b.title=x.title;
+    b.addEventListener("click",()=>{ if(x.v===cur) return; cur=x.v; bs.forEach((y,i)=>y.setAttribute("aria-pressed",String(itens[i].v===cur))); if(onSet) onSet(x.v,b); });
+    host.append(b); return b; });
+  host._segSync=v=>{ cur=v; bs.forEach((b,i)=>b.setAttribute("aria-pressed",String(itens[i].v===v))); };
+  return host._segSync;
+}
+/* Switch que já existe no HTML (botões com data-v): só liga o clique e devolve o sincronizador. */
+function segBind(host,onSet){ if(!host) return null; const bs=[...host.querySelectorAll("button")];
+  bs.forEach(b=>b.addEventListener("click",()=>{ bs.forEach(x=>x.setAttribute("aria-pressed",String(x===b))); if(onSet) onSet(b.dataset.v,b); }));
+  const sync=v=>bs.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(v)))); host._segSync=sync; return sync; }
+/* Casca dos cards de build/composição: mesma ordem de filhos em todas as abas.
+   Devolve top/mid/meta/right/act/more para cada lista preencher sem copiar a estrutura. */
+function cardShell(cls,open,onToggle,tag="article",base="bcard",withTop=true){
+  const card=el(tag,{class:base+(cls?" "+cls:"")+(open?" open":"")});
+  const top=el("div",{class:"bc-top"}), mid=el("div",{class:"bc-mid"}), meta=el("div",{class:"bc-meta"});
+  const right=el("div",{class:"bc-r"}), act=el("div",{class:"bc-act"});
+  const more=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(!!open),text:open?"Recolher ▴":"Ver detalhes ▾"});
+  if(onToggle) more.addEventListener("click",onToggle);
+  act.append(more); if(withTop) card.append(top);
+  return {card,top,mid,meta,right,act,more};
+}
+
 /* ================= game constants ================= */
 const RES = {
   metal:{raw:"ORE",ref:"METALBAR",city:"Thetford",rawName:"Minério",refName:"Barra de metal",prevName:"Barra",u:"barra",up:"barras",art:"uma",note:"Thetford tem o bônus de refino de minério. O minério vem barato de Fort Sterling, Martlock e Bridgewatch."},
@@ -427,31 +456,14 @@ function lpShow(anchor,done,total,txt,unit="tipos"){ const b=lpEl(anchor); if(!b
   b.classList.toggle("det",det); b.querySelector("i").style.width=pc+"%"; b.querySelector("b").textContent=txt||"Consultando preços…"; b.querySelector(".bm-prog-pct").textContent=det?`${done} de ${total} ${unit} · ${pc}%`:""; b.setAttribute("aria-valuenow",String(pc)); b.setAttribute("aria-label",txt||"Consultando preços"); }
 function lpHide(anchor){ if(anchor&&anchor._lp) anchor._lp.hidden=true; }
 /* consulta uma lista grande de itens em lotes espaçados, com a barra de carregamento ancorada no elemento de id anchorId */
-/* seleção múltipla (tier, encantamento, qualidade; Mercado Negro, Craft, Refino e Mercado): um botão com cara de caixa de seleção que abre uma lista de opções marcáveis.
-   O elemento guarda o valor como texto ("6,7"; vazio = todos), para o botão Limpar filtros e os favoritos tratarem como um campo comum. */
+/* seleção múltipla: o mesmo dropbox das armas em todas as abas.
+   mselUI(id,opts,set,allTxt,unit,onChange) é um wrapper de mselCore para os filtros antigos (tier, cidade, etc.). */
+const MS_UI_LABEL={tiers:"Tier",encantamentos:"Encant.",cidades:"Cidade",qualidades:"Qualidade"};
 function mselUI(id,opts,set,allTxt,unit,onChange){
-  const root=$(id); if(!root||root.dataset.msel) return; root.dataset.msel="1"; root.classList.add("msel");
-  const b=el("button",{type:"button",class:"msel-b","aria-haspopup":"true","aria-expanded":"false"}), bt=el("span",{class:"msel-t"});
-  b.append(bt,el("i",{class:"msel-car","aria-hidden":"true",text:"▾"}));
-  const pn=el("div",{class:"msel-p",role:"group",hidden:true}), all=el("button",{type:"button",class:"msel-o msel-all",text:allTxt}), hint=el("small",{class:"msel-h muted",text:"Marque quantos quiser."});
-  let items=[]; const cv=x=>opts.length&&typeof opts[0][0]==="string"?String(x):+x;   // valores de texto (cidades) ou número (tier, qualidade)
-  const build=()=>{ items.forEach(o=>o.remove()); items=opts.map(([v,t])=>{ const o=el("button",{type:"button",class:"msel-o",role:"checkbox"}); o.dataset.v=String(v); o.append(el("i",{class:"msel-ck","aria-hidden":"true"}),t);
-    o.addEventListener("click",ev=>{ ev.preventDefault(); const x=cv(o.dataset.v); if(set.has(x)) set.delete(x); else set.add(x); fire(); }); pn.insertBefore(o,hint); return o; }); };
-  pn.append(all,hint);
-  root.append(b,pn); pn.addEventListener("click",ev=>ev.preventDefault());   // clique no fundo da lista não aciona o rótulo em volta
-  const paint=()=>{ items.forEach(o=>{ const on=set.has(cv(o.dataset.v)); o.setAttribute("aria-checked",String(on)); o.classList.toggle("on",on); }); all.classList.toggle("on",!set.size);
-    const ch=opts.filter(([v])=>set.has(v)).map(([,t])=>t); bt.textContent=!ch.length?allTxt:ch.length<=3?ch.join(", "):`${ch.length} ${unit}`; b.title=ch.length?ch.join(", "):allTxt; root.classList.toggle("on",!!ch.length); };
-  Object.defineProperty(root,"value",{configurable:true,get:()=>[...set].sort((a,b)=>a-b).join(","),set:v=>{ set.clear(); String(v||"").split(",").forEach(x=>{ x=x.trim(); if(x!==""&&opts.some(([o])=>String(o)===x)) set.add(cv(x)); }); paint(); }});
-  const fire=()=>{ paint(); root.dispatchEvent(new Event("change",{bubbles:true})); };
-  const open=on=>{ pn.hidden=!on; b.setAttribute("aria-expanded",String(on)); };
-  b.addEventListener("click",ev=>{ ev.preventDefault(); open(pn.hidden); });
-  all.addEventListener("click",ev=>{ ev.preventDefault(); if(!set.size) return; set.clear(); fire(); });
-  document.addEventListener("click",ev=>{ if(!pn.hidden&&!root.contains(ev.target)) open(false); });
-  root.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!pn.hidden){ open(false); b.focus(); } });
-  root.addEventListener("change",()=>{ onChange(); });
-  /* troca as opções (ex.: Craft vai de T1 a T8, Refino de T4 a T8) e tira da seleção o que deixou de existir */
-  root._msel={setOpts:o=>{ opts=o; for(const v of [...set]) if(!opts.some(([x])=>x===v)) set.delete(v); build(); paint(); },paint};
-  build(); paint();
+  const root=$(id); if(!root||root.dataset.msel) return; root.dataset.msel="1";
+  const cv=x=>opts.length&&typeof opts[0][0]==="string"?String(x):+x;   // valores de texto (cidades) ou número (tier, qualidade)
+  mselCore(root,{label:MS_UI_LABEL[unit]||"",all:allTxt,unit,shared:set,immediate:true,
+    opts:opts.map(([k,t])=>({k:cv(k),t})),onChange:()=>onChange()});
 }
 /* preços ao vivo: loadLive troca DATA por um objeto novo. Quem estava buscando preços para DATA.itens nesse meio tempo gravava no objeto velho
    (e marcava a aba como carregada sem os preços). LIVE_GEN conta as trocas; fetchLive refaz a busca no objeto novo quando isso acontece. */
@@ -942,7 +954,7 @@ function setLang(l){ LANG=l; store.set("lang",l); document.querySelectorAll("[da
 
 /* ================= profile editor ================= */
 function segRow(label, val, labels, onSet){ const row=el("div",{class:"lv"}); row.append(el("span",{class:"lbl",text:label})); const seg=el("div",{class:"seg sm",role:"group","aria-label":label});
-  labels.forEach((t,i)=>{ const b=el("button",{type:"button",text:t,"aria-pressed":String(i===val)}); b.addEventListener("click",()=>{ [...seg.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b))); onSet(i); }); seg.append(b); }); row.append(seg); return row; }
+  segButtons(seg,labels.map((t,i)=>[i,t]),val,onSet); row.append(seg); return row; }
 function numIn(val,max,label,onSet,ph){ const inp=el("input",{type:"number",min:"0",max:String(max),step:"1",inputMode:"numeric",value:val?String(val):"",placeholder:ph||"—","aria-label":label}); inp.className="lvn";
   inp.addEventListener("change",()=>{ let v=Math.round(+inp.value||0); v=Math.max(0,Math.min(max,v)); inp.value=v?String(v):""; onSet(v); }); return inp; }
 function lvRow(label,inputs,hint,ic){ const row=el("div",{class:"lvrow"}); const lb=el("span",{class:"lbl"}); if(ic){ lb.classList.add("with-ic"); lb.append(ic,document.createTextNode(label)); } else lb.textContent=label; row.append(lb); const box=el("div",{class:"lvins"}); inputs.forEach(x=>box.append(x)); row.append(box); if(hint) row.append(el("span",{class:"lvh",text:hint})); return row; }
@@ -1519,10 +1531,10 @@ function renderMaps(){
   const eel=typical("T8_MEAL_STEW_FISH",0), fishEel=typical("T7_FISH_FRESHWATER_FOREST_RARE",0);
   if(eel&&fishEel) fb.append(el("p",{class:"tiny muted",text:`Dica de cozinha: o Guisado de Enguia de Água-podre (comida das builds) usa 1 Enguia de Água-podre T7 da floresta e vende a ${fmt(eel.p)}; o peixe sozinho vale ${fmt(fishEel.p)}.`}));
   // gathering
-  const seg=$("mapResSeg"); seg.textContent="";
+  const seg=$("mapResSeg");
   const opts=[["minerio","Minério"],["fibra","Fibra"],["pelego","Pelego"],["madeira","Madeira"],["pedra","Pedra"]];
   if(!mapRes){ const mine=opts.find(([k])=>(PF.coleta[k]||{}).tier>=4); mapRes=mine?mine[0]:"minerio"; }
-  opts.forEach(([k,n])=>{ const b=el("button",{type:"button",text:n,"aria-pressed":String(k===mapRes)}); b.addEventListener("click",()=>{ mapRes=k; renderMaps(); }); seg.append(b); });
+  segButtons(seg,opts,mapRes,k=>{ mapRes=k; renderMaps(); });
   const gb=$("mapGather"); gb.textContent="";
   const base=GATHER_KEY[mapRes], bio=MAIN_BIOME[base], tier=Math.max(4,(PF.coleta[mapRes]||{}).tier||6);
   const prices=[0,1,2,3,4].map(e=>typical(idOf(tier,base,e),0)).map(p=>p?fmt(p.p):"—");
@@ -1622,31 +1634,48 @@ function renderCaca(){ arvoreSecao($("pfCaca"),"cacaSum",({ico,cartao})=>{ const
     itens:CACA.map(([c,l])=>[c,l,CACA_ITEM[c]?t=>ico(CACA_ITEM[c],t,false):pegadas]),tier,getM:()=>spGet("z:rastreio").m||0,setM:v=>{ rast().m=v; },mmax:100,max:100,
     getV:c=>(spGet("z:rastreio").s||{})[c],setV:(c,v)=>{ const st=rast(); st.s=st.s||{}; if(v) st.s[c]=v; else delete st.s[c]; }})]}]; }); }
 
-/* ================= seleção múltipla compacta (troca listas longas de fichas por um botão que abre uma lista com caixas)
-   msel(host,{label,all,opts:[{k,t,n}],sel:[k...],onChange(sel)}). A escolha vale quando a lista fecha (Pronto, Esc ou clique fora),
-   assim a página não redesenha a cada caixa marcada. ================= */
-function msel(host,o){
+/* ================= dropbox: um único componente de seleção múltipla (o das armas) =================
+   mselCore(host,{label,all,unit,opts:[{k,t,n,ic}],sel:[...],shared,immediate,onChange}).
+   shared = Set externo (mselUI); immediate = aplica ao marcar (mselUI) em vez de só no "Pronto" (msel). */
+function mselCore(host,o){
   host.textContent=""; host.classList.remove("seg","wrap"); host.classList.add("msel"); host.removeAttribute("role");
-  const sel=new Set(o.sel||[]), name=k=>{ const x=o.opts.find(p=>p.k===k); return x?x.t:k; };
-  const resumo=()=>sel.size===0?(o.all||"Todos"):sel.size<=2?[...sel].map(name).join(", "):`${sel.size} selecionados`;
+  const sel=o.shared||new Set(o.sel||[]), opts=()=>o.opts||[];
+  const name=k=>{ const x=opts().find(p=>String(p.k)===String(k)); return x?x.t:String(k); };
+  const resumo=()=>{ if(!sel.size) return o.all||"Todos"; const ns=[...sel].map(name); return ns.length<=2?ns.join(", "):`${ns.length} ${o.unit||"selecionados"}`; };
   const b=el("button",{type:"button",class:"msel-b","aria-haspopup":"true","aria-expanded":"false"});
   const v=el("span",{class:"msel-v",text:resumo()});
-  b.append(el("span",{class:"msel-l",text:o.label}),v); b.insertAdjacentHTML("beforeend",'<svg class="msel-c" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
-  const p=el("div",{class:"msel-p",role:"group","aria-label":o.label}); p.hidden=true;
-  let q=null; if(o.opts.length>8){ q=el("input",{type:"search",class:"msel-q",placeholder:"Procurar…","aria-label":"Procurar em "+o.label}); p.append(q); }
+  if(o.label) b.append(el("span",{class:"msel-l",text:o.label}));
+  b.append(v); b.insertAdjacentHTML("beforeend",'<svg class="msel-c" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+  const p=el("div",{class:"msel-p",role:"group","aria-label":o.label||"Opções"}); p.hidden=true;
+  let q=null; if(opts().length>8){ q=el("input",{type:"search",class:"msel-q",placeholder:"Procurar…","aria-label":"Procurar em "+(o.label||"opções")}); p.append(q); }
   const list=el("div",{class:"msel-list"}); p.append(list);
-  const rows=o.opts.map(x=>{ const lab=el("label",{class:"msel-o"}), cb=el("input",{type:"checkbox"}); cb.checked=sel.has(x.k);
-    cb.addEventListener("change",()=>{ cb.checked?sel.add(x.k):sel.delete(x.k); v.textContent=resumo(); });
-    if(x.ic){ lab.classList.add("ic"); lab.append(cb,x.ic(),el("span",{class:"msel-t",text:x.t})); } else lab.append(cb,el("span",{class:"msel-t",text:x.t})); if(x.n!=null) lab.append(el("span",{class:"msel-n num",text:String(x.n)})); list.append(lab); return {x,lab,cb}; });
-  if(q) q.addEventListener("input",()=>{ const s=q.value.trim().toLowerCase(); rows.forEach(r=>r.lab.hidden=!!s&&!r.x.t.toLowerCase().includes(s)); });
+  let rows=[];
+  const paint=()=>{ v.textContent=resumo(); b.title=[...sel].map(name).join(", ")||(o.all||"Todos"); host.classList.toggle("on",!!sel.size);
+    rows.forEach(r=>{ r.cb.checked=sel.has(r.x.k); r.lab.classList.toggle("on",sel.has(r.x.k)); });
+    let x=host.querySelector(":scope>.msel-x");
+    if(sel.size&&!x){ x=el("button",{type:"button",class:"msel-x","aria-label":"Limpar "+(o.label||"filtro"),title:"Limpar",text:"×"}); x.addEventListener("click",()=>muda([])); host.append(x); }
+    else if(!sel.size&&x) x.remove(); };
+  const muda=novo=>{ sel.clear(); novo.forEach(k=>sel.add(k)); paint(); host.dispatchEvent(new Event("change",{bubbles:true})); };
+  const filtrar=()=>{ if(!q) return; const s=q.value.trim().toLowerCase(); rows.forEach(r=>r.lab.hidden=!!s&&!String(r.x.t).toLowerCase().includes(s)); };
+  const build=()=>{ list.replaceChildren(); rows=opts().map(x=>{ const lab=el("label",{class:"msel-o"}), cb=el("input",{type:"checkbox"}); cb.checked=sel.has(x.k);
+      cb.addEventListener("change",()=>{ cb.checked?sel.add(x.k):sel.delete(x.k); paint(); if(o.immediate) muda([...sel]); });
+      if(x.ic){ lab.classList.add("ic"); lab.append(cb,x.ic(),el("span",{class:"msel-t",text:x.t})); } else lab.append(cb,el("span",{class:"msel-t",text:x.t}));
+      if(x.n!=null) lab.append(el("span",{class:"msel-n num",text:String(x.n)})); list.append(lab); return {x,lab,cb}; }); filtrar(); };
   const ft=el("div",{class:"msel-f"}), lim=el("button",{type:"button",class:"linkbtn",text:"Limpar"}), ok=el("button",{type:"button",class:"btn sm",text:"Pronto"});
-  lim.addEventListener("click",()=>{ sel.clear(); rows.forEach(r=>r.cb.checked=false); v.textContent=resumo(); }); ft.append(lim,ok); p.append(ft);
-  const ini=[...(o.sel||[])].sort().join("|");
+  lim.addEventListener("click",()=>muda([])); ft.append(lim,ok); p.append(ft);
+  const ini=[...sel].sort().join("|");
   const fechar=foco=>{ if(p.hidden) return; p.hidden=true; b.setAttribute("aria-expanded","false"); document.removeEventListener("pointerdown",fora,true); document.removeEventListener("keydown",esc,true);
-    if(foco) b.focus(); const now=[...sel].sort().join("|"); if(now!==ini) o.onChange([...sel]); };
+    if(foco) b.focus(); const now=[...sel].sort().join("|"); if(now!==ini&&!o.immediate) muda([...sel]); };
   const fora=e=>{ if(!host.contains(e.target)) fechar(false); }, esc=e=>{ if(e.key==="Escape"){ e.preventDefault(); fechar(true); } };
   b.addEventListener("click",()=>{ if(!p.hidden) return fechar(false); p.hidden=false; b.setAttribute("aria-expanded","true"); document.addEventListener("pointerdown",fora,true); document.addEventListener("keydown",esc,true); (q||rows[0]&&rows[0].cb||ok).focus(); });
   ok.addEventListener("click",()=>fechar(true));
+  if(q) q.addEventListener("input",filtrar);
   host.append(b,p);
-  if(sel.size){ const x=el("button",{type:"button",class:"msel-x","aria-label":"Limpar "+o.label,title:"Limpar",text:"×"}); x.addEventListener("click",()=>o.onChange([])); host.append(x); }
+  host.addEventListener("change",()=>{ if(o.onChange) o.onChange([...sel]); });
+  Object.defineProperty(host,"value",{configurable:true,
+    get:()=>[...sel].sort((a,c)=>typeof a==="number"&&typeof c==="number"?a-c:String(a).localeCompare(String(c))).join(","),
+    set:x=>{ sel.clear(); String(x||"").split(",").forEach(z=>{ z=z.trim(); if(z!==""&&opts().some(y=>String(y.k)===z)) sel.add(typeof opts()[0].k==="number"?+z:z); }); paint(); }});
+  host._msel={setOpts:o2=>{ o.opts=o2; for(const k of [...sel]) if(!opts().some(y=>String(y.k)===String(k))) sel.delete(k); build(); paint(); },paint,muda};
+  build(); paint();
 }
+function msel(host,o){ return mselCore(host,o); }

@@ -1,5 +1,7 @@
 /* ================= Builds: "Builds da comunidade" x "Nossas builds" (pasta builds/) ================= */
 let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null;
+/* Builds consulta a origem para não repetir a vista da comunidade dentro de Nossas */
+window.nbOrigem = () => nbSrc;
 try{ nbView=store.get("nb:view")==="comp"?"comp":"build"; }catch(e){}
 const NB_EXTRAS=[["gb","Bolsa"],["m","Montaria"]];
 const NB_SLOTS=[["w","Arma"],["o","Secundária"],["h","Elmo"],["a","Peito"],["s","Botas"],["c","Capa"],["p","Poção"],["f","Comida"]];
@@ -71,19 +73,18 @@ function nbAcoesLocais(b,act){
   if(NB_CLOUD){ const pb=el("button",{type:"button",class:"bc-more nb-new",text:"Publicar para todos"}); pb.addEventListener("click",()=>nbPublicar(b,pb)); act.prepend(pb); }
 }
 function nbCard(b){
-  const open=nbOpen===b.id, card=el("article",{class:"bcard"+(open?" open":"")});
-  const top=el("div",{class:"bc-top"}); top.append(gbShow(b,fullImg(b.w,"nico zbig")));
-  const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:b.t}));
-  const meta=el("div",{class:"bc-meta"}); nbConts(b).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"}))); if(nbConts(b).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(b).length-3)})); meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")}));
+  const open=nbOpen===b.id;
+  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("",open,()=>{ nbOpen=open?null:b.id; nbRender(); });
+  top.append(gbShow(b,fullImg(b.w,"nico zbig")));
+  mid.append(el("h4",{text:b.t}));
+  nbConts(b).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"}))); if(nbConts(b).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(b).length-3)})); meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")}));
   { const t=gbSpecTag(b); if(t) meta.append(t); const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`})); }
   if(b.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); rt.append(nbVoteBtn(b)); top.append(rt); card.append(top);
+  const ib=albionBadge(b); rt.append(nbVoteBtn(b)); top.append(rt); card.append(top);
   if(b.desc) card.append(el("p",{class:"nb-desc small",text:b.desc}));
   card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
-  btn.addEventListener("click",()=>{ nbOpen=open?null:b.id; nbRender(); });
-  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"n:"+b.id,{costHost:card}));
+  act.append(albionBar(b,ib,"n:"+b.id,{costHost:card}));
   if(nbBackComp&&nbOpen===b.id){ const vb=el("button",{type:"button",class:"bc-more",text:"← Voltar para a composição"}); vb.addEventListener("click",nbVoltarComp); act.append(vb); }
   nbAcoesLocais(b,act); act.append(ib);
   card.append(act); if(!open) gbCardClick(card,()=>{ nbOpen=b.id; nbRender(); });
@@ -114,26 +115,24 @@ function nbAbrirBuild(m,c){
   bt.addEventListener("click",()=>nbVerBuild(m,c&&c.id)); return bt;
 }
 function nbCompCard(c){
-  const open=nbOpen===c.id, card=el("article",{class:"bcard nb-comp"+(open?" open":"")});
-  const top=el("div",{class:"bc-top"}); const primeiro=nbResolve(nbMembers(c)[0]);
+  const open=nbOpen===c.id;
+  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("nb-comp",open,()=>{ nbOpen=open?null:c.id; nbRender(); });
+  const primeiro=nbResolve(nbMembers(c)[0]);
   const wi=primeiro&&primeiro.w?fullImg(primeiro.w,"nico zbig"):null;
   top.append(wi||el("span",{class:"btile nb-cmp-ic",text:"≡"}));
-  const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:c.t}));
-  const meta=el("div",{class:"bc-meta"});
+  mid.append(el("h4",{text:c.t}));
   nbConts(c).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"})));
   if(nbConts(c).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(c).length-3)}));
   meta.append(el("span",{class:"tag",text:nbCompIntervalo(c)}),el("span",{class:"tag mute",text:`${nbMembers(c).length} builds`}),el("span",{class:"tag mute",text:"por "+(c.au||"Balcão do Fumaça")}));
   if(c.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (c.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
-  const rt=el("div",{class:"bc-r"}); rt.append(nbVoteBtn(c)); top.append(rt); card.append(top);
+  rt.append(nbVoteBtn(c)); top.append(rt); card.append(top);
   if(c.desc) card.append(el("p",{class:"nb-desc small",text:c.desc}));
   const res=el("div",{class:"nb-cp-res"}); nbMembers(c).slice(0,8).forEach(m=>{ const b=nbResolve(m), t=el("div",{class:"nb-cp-tile"}); const im=b&&b.w?fullImg(b.w,"nico"):null; if(im) t.append(im); t.append(el("small",{text:b?(b.t||b.nome||""):"Build indisponível"})); res.append(t); });
   if(nbMembers(c).length>8) res.append(el("span",{class:"cc-more",text:`+${nbMembers(c).length-8}`})); card.append(res);
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
-  btn.addEventListener("click",()=>{ nbOpen=open?null:c.id; nbRender(); });
   const cp=el("button",{type:"button",class:"bc-more",text:"Copiar para a party"});
   cp.addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(e){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
-  const act=el("div",{class:"bc-act"}); act.append(btn,cp);
+  act.append(cp);
   if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbRender(); });
   if(c.local&&!NB_CLOUD){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar"}); ed.addEventListener("click",()=>nbFormComp(c)); act.append(ed); }
   nbAcoesLocais(c,act); card.append(act);
@@ -187,8 +186,8 @@ async function nbImportAlbion(bar){
 function nbRender(){
   const box=$("nbBox"); if(!box) return; box.textContent=""; if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); } nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});
-  const view=el("div",{class:"seg nb-view",role:"group","aria-label":"O que mostrar"});
-  [["build","Individuais"],["comp","Composições"]].forEach(([v,t])=>{ const b=el("button",{type:"button","aria-pressed":String(nbView===v),text:t}); b.addEventListener("click",()=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbRender(); }); view.append(b); });
+  const view=el("div",{class:"seg nb-src nb-view",role:"group","aria-label":"O que mostrar"});
+  segButtons(view,[["build","Individuais"],["comp","Composições"]],nbView,v=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbRender(); });
   const mk=el("button",{type:"button",class:"bc-more"+(nbView==="build"?" nb-new":""),text:"+ Criar build"}); mk.addEventListener("click",()=>{ nbBackComp=null; nbForm(); });
   const mc=el("button",{type:"button",class:"bc-more"+(nbView==="comp"?" nb-new":""),text:"+ Criar composição"}); mc.addEventListener("click",()=>{ nbBackComp=null; nbFormComp(); });
   const sort=el("select",{"aria-label":"Ordem"}); [["votos","Mais votadas"],["novas","Mais novas"]].forEach(([v,t])=>sort.append(el("option",{value:v,text:t}))); sort.value=nbSort; sort.addEventListener("change",()=>{ nbSort=sort.value; nbRender(); });
@@ -263,7 +262,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   const spellOpts=(s,id)=>{ const o=(SKD.i||{})[code(id)]; return o||[]; };
   const POS={w:["Q","W","E","Passiva"]}; const posLab=(s,i)=>s==="w"?POS.w[i]:(i?"Passiva":"Habilidade");
   const is2h=()=>/^T\d+_2H_/.test(SETS[0].sel.w||"");   // a arma é sempre a do Set 1
-  const drawSets=()=>{ setBar.textContent=""; SETS.forEach((st,i)=>{ const n=Object.keys(st.sel).length; const b=el("button",{type:"button","aria-pressed":String(cs===i),text:i?`Set 2 (outra secundária)${n?" · "+n:""}`:`Set 1 (recomendado)${n?" · "+n:""}`}); b.addEventListener("click",()=>{ cs=i; sel=SETS[i].sel; sk=SETS[i].sk; curPick=null; pick.textContent=""; draw(); drawSets(); }); setBar.append(b); });
+  const drawSets=()=>{ segButtons(setBar,SETS.map((st,i)=>{ const n=Object.keys(st.sel).length; return [i,i?`Set 2 (outra secundária)${n?" · "+n:""}`:`Set 1 (recomendado)${n?" · "+n:""}`]; }),cs,i=>{ cs=i; sel=SETS[i].sel; sk=SETS[i].sk; curPick=null; pick.textContent=""; draw(); drawSets(); });
     if(cs===1) setBar.append(el("span",{class:"muted small nb-sethint",text:"No Set 2 as peças são iguais às do Set 1; só a mão secundária pode mudar (e a ferramenta, se a arma do Set 1 for de coleta)."})); };
   const draw=()=>{ grid.textContent=""; [null,"h","c","w","a","o","p","s","f"].forEach(s=>{ if(s==="o"&&is2h()){ const off=el("button",{type:"button",class:"kx-c nb-cell nb-off",disabled:true,title:"Arma de 2 mãos ocupa a secundária"}); off.append(el("span",{class:"nb-plus",text:"⛔"}),el("small",{text:"Arma de 2 mãos"})); grid.append(off); return; } if(s&&s!=="o"&&cs===1&&!(s==="w"&&/_TOOL_/.test(SETS[0].sel.w||""))){ const w1=SETS[0].sel[s], lk=el("button",{type:"button",class:"kx-c nb-cell nb-lock",disabled:true,title:"Igual ao Set 1: no Set 2 só a mão secundária muda"});
       if(w1){ const im=fullImg(w1,"nico kx-big"); if(im) lk.append(im); const l=(SETS[0].sk[s]||[]).filter(Boolean), auto=!!CONS_LAB[s]&&CONS_RE.test((idInfo(w1)||{}).c||"");
@@ -325,7 +324,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     const rows=NB_CAT.i.filter(r=>NB_FILTER[s](r)&&/^T\d_/.test(r[0])&&(!(s==="w"&&cs===1)||r[1]==="gathering")); const by=new Map(); for(const r of rows){ const c=r[0].replace(/^T\d+_/,""), key=(s==="p"||s==="f")?r[0]:c; if(!by.has(key)) by.set(key,{c,nome:LANG==="en"?r[6]:r[5],en:r[6],pt:r[5],tiers:new Set(),ench:0,sub:r[1]==="gathering"?"gather":r[2],mat:(/^(cloth|leather|plate)_/.exec(r[2])||[])[1]||(r[1]==="gathering"?"gather":"")}); const o=by.get(key); o.tiers.add(r[3]); if(r[4]) o.ench=1; }
     const list=[...by.values()].filter(o=>o.pt&&o.en).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
     let mat=""; const matBar=el("div",{class:"seg nb-mat",role:"group","aria-label":"Material"});
-    const drawMat=()=>{ matBar.textContent=""; [["","Todos"],["cloth","Tecido"],["leather","Couro"],["plate","Placa"],["gather","Coleta"]].forEach(([k,t2])=>{ const b2=el("button",{type:"button","aria-pressed":String(mat===k),text:t2}); b2.addEventListener("click",()=>{ mat=k; drawMat(); show(); }); matBar.append(b2); }); };
+    const drawMat=()=>segButtons(matBar,[["","Todos"],["cloth","Tecido"],["leather","Couro"],["plate","Placa"],["gather","Coleta"]],mat,k=>{ mat=k; drawMat(); show(); });
     if(["h","a","s"].includes(s)){ drawMat(); pick.insertBefore(matBar,res); }
     let sub=""; const subs=[...new Set(list.map(o=>o.sub))].filter(Boolean); const sn=x=>x==="gather"?"Coleta":typeof subName==="function"?subName(x):x.replace(/_/g," ");
     if(!["h","a","s"].includes(s)&&subs.length>1){ const ss=el("select",{"aria-label":"Tipo",class:"nb-sub"}); ss.append(el("option",{value:"",text:"Todos os tipos"})); subs.sort((a,b)=>sn(a).localeCompare(sn(b),"pt-BR")).forEach(x=>ss.append(el("option",{value:x,text:sn(x)}))); ss.addEventListener("change",()=>{ sub=ss.value; show(); }); head.append(ss); }
@@ -442,10 +441,12 @@ function nbInit(){
   const p=$("p-builds"); if(!p||p._nb) return; p._nb=1;
   const seg=el("div",{class:"seg nb-src",id:"bSrc",role:"group","aria-label":"Origem dos equipamentos"}); const box=el("div",{id:"nbBox",hidden:true});
   const first=p.querySelector(".aside"); first.after(seg); seg.after(box);
-  const hide=[...p.querySelectorAll(".row-ctl,.bfilters,#bList,.cols")];
-  const set=v=>{ nbSrc=v; try{ store.set("bSrc",v); }catch(e){} seg.textContent="";
-    [["com","Pela comunidade"],["nos","Nossos"]].forEach(([k,t])=>{ const b=el("button",{type:"button","aria-pressed":String(v===k),text:t}); b.addEventListener("click",()=>set(k)); seg.append(b); });
-    hide.forEach(h=>h.hidden=v==="nos"); box.hidden=v!=="nos"; first.hidden=v==="nos"; if(v==="nos") nbRender(); };
+  const hide=[...p.querySelectorAll(".b-filters,.row-ctl,.bfilters,#bView,#bComps,#bList,.cols")];
+  const set=v=>{ const troca=nbSrc!==v; nbSrc=v; try{ store.set("bSrc",v); }catch(e){}
+    segButtons(seg,[["com","Pela comunidade"],["nos","Nossas"]],v,set);
+    hide.forEach(h=>h.hidden=v==="nos"); box.hidden=v!=="nos"; first.hidden=v==="nos";
+    if(v==="nos") nbRender();
+    if(troca&&typeof renderBuilds==="function") renderBuilds(); };
   set((()=>{ try{ return store.get("bSrc")==="nos"?"nos":"com"; }catch(e){ return "com"; } })());
 }
 nbInit();

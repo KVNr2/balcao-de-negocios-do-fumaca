@@ -70,7 +70,8 @@ function openComp(c){
 }
 function compCard(r,opts={}){
   const {c,hit}=r, comFav=opts.fav!==false;
-  const card=el("div",{class:"bcard ccard"+(comFav?" cc-favcard":"")+(opts.noOpen?"":" link")});
+  const {card,act}=cardShell("ccard"+(comFav?" cc-favcard":"")+(opts.noOpen?"":" link"),false,null,"div","bcard",false);
+  act.className="bc-act cc-act"; act.textContent="";   // a composição tem seu próprio botão, sem "Recolher"
   if(!opts.noOpen){ card.tabIndex=0; card.title="Ver as builds desta composição";
     const open=()=>openComp(c);
     card.addEventListener("click",open);
@@ -84,7 +85,6 @@ function compCard(r,opts={}){
   if(groups.length>show.length) row.append(el("span",{class:"cc-more",text:`+${groups.length-show.length}`}));
   card.append(row);
   if(!opts.noOpen){
-    const act=el("div",{class:"bc-act cc-act"});
     const bt=el("button",{type:"button",class:"bc-more",text:"Ver builds →"});
     bt.addEventListener("click",e=>{ e.stopPropagation(); open(); });
     act.append(bt); card.append(act);
@@ -151,11 +151,11 @@ function renderCompsList(){
   }
   /* mesmos filtros da aba Builds: conteúdo, arma (a linha escolhida tem que estar na composição) e spec */
   const modos=new Map(); COMPS.comps.forEach(c=>(c.modos||[]).forEach(m=>{ if(m) modos.set(m,(modos.get(m)||0)+1); }));
-  msel($("bCont"),{label:"Conteúdo",all:`Todas (${COMPS.comps.length} composições)`,
+  msel($("bCont"),{label:"",all:`Todas (${COMPS.comps.length} composições)`,
     opts:[...modos].sort((a,b)=>a[0].localeCompare(b[0],"pt")).map(([m,n])=>({k:m,t:MODO_PT[m]||m,n})),
     sel:bCompMode,onChange:s=>{ bCompMode=s; cOpen=null; renderBuilds(); }});
   const nl=new Map(); COMPS.comps.forEach(c=>{ const seen=new Set(); (c.slots||[]).forEach(s=>{ const l=compLineOf(s); if(l) seen.add(l); }); seen.forEach(l=>nl.set(l,(nl.get(l)||0)+1)); });
-  msel($("bWeapons"),{label:"Arma",all:"Todas",
+  msel($("bWeapons"),{label:"",all:"Todas",
     opts:Object.entries(LINE_ICON).filter(([l])=>nl.has(l)||bLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),
     sel:bLine,onChange:s=>{ bLine=s; cOpen=null; renderBuilds(); }});
   const rf=$("bRefresh"); if(rf) rf.hidden=true;
@@ -186,8 +186,9 @@ function synergyPanel(b){
   box.append(el("h4",{text:"Combina com"}));
   const s=synergyOf(b);
   const gs=el("div",{class:"seg sm wrap",role:"group","aria-label":"Conteúdo"});
-  const chips=[["","Onde mais é usada"]].concat(MODOS.filter(m=>m[0]&&s.porModo[m[0]]).sort((x,y)=>s.porModo[y[0]]-s.porModo[x[0]]));
-  chips.forEach(([k,t])=>{ const bt=el("button",{type:"button",text:k?`${t} (${s.porModo[k]})`:t,"aria-pressed":String(bMode===k)}); bt.addEventListener("click",()=>{ bMode=k; renderBuilds(); }); gs.append(bt); });
+  const chips=[["","Onde mais é usada"]].concat(MODOS.filter(m=>m[0]&&s.porModo[m[0]]).sort((x,y)=>s.porModo[y[0]]-s.porModo[x[0]]))
+    .map(([k,t])=>[k,k?`${t} (${s.porModo[k]})`:t]);
+  segButtons(gs,chips,bMode,k=>{ bMode=k; renderBuilds(); });
   if(chips.length>1) box.append(gs);
   const nome=codeName(s.wc);
   if(!s.modo){ box.append(el("p",{class:"small muted",text:`Nenhuma composição do Top Comps usa ${nome}. Sem dados suficientes, não há recomendação de sinergia para esta build.`})); return box; }
@@ -416,8 +417,10 @@ function costPanel(b,get,ui){
   const box=el("div",{class:"bld-cost"}); const cs=el("select",{"aria-label":"Cidade de compra",title:"Onde comprar. \"Mais barata (base Lymhurst)\" procura cada peça nas 5 cidades da royal: fica Lymhurst se a economia em outra cidade não pagar o teleporte de volta com a peça (calculado pelo peso dela; peças de 500 mil ou mais precisam também de mais de 10% de diferença). Passe o mouse na peça para ver. Caerleon aparece ao lado quando é mais barato, mas só entra no total se a peça não existir na royal. Preço de cada peça, nesta ordem: pedido de venda atual (cada versão equivalente troca de qualidade se preciso, e vale a de menor preço; T8 = 8.0, 7.1, 6.2, 5.3, 4.4); média de 7 dias; média de 30 dias"});
   cs.append(el("option",{value:"best",text:"Mais barata (base Lymhurst)"})); SHOP_LOCS.forEach(c=>cs.append(el("option",{value:c,text:c}))); cs.value=BLD_CITY;
   const out=el("span",{class:"bld-tot",role:"status","aria-live":"polite"});
-  const seg=(selEl,label,lab)=>{ const g=el("div",{class:"bld-seg",role:"group","aria-label":label}); const bs=[...selEl.options].map(o=>{ const bt=el("button",{type:"button",text:lab(o),title:o.text,"aria-pressed":"false"}); bt.addEventListener("click",()=>{ selEl.value=o.value; selEl.dispatchEvent(new Event("change")); g._sync(); }); g.append(bt); return [o.value,bt]; });
-    g._sync=()=>bs.forEach(([v,bt])=>bt.setAttribute("aria-pressed",String(selEl.value===v))); g._sync(); return g; };
+  const seg=(selEl,label,lab)=>{ const g=el("div",{class:"bld-seg",role:"group","aria-label":label});
+    segButtons(g,[...selEl.options].map(o=>[o.value,lab(o),o.text]),selEl.value,v=>{ selEl.value=v; selEl.dispatchEvent(new Event("change")); });
+    g._sync=()=>g._segSync(selEl.value);   // contrato antigo: relê o <select> e alinha os botões
+    selEl.addEventListener("change",g._sync); return g; };
   const tierSeg=seg(ui.tsel,"Tier das peças",o=>o.value==="0"?"Original":`T${o.value}`), setSeg=ui.sel?seg(ui.sel,"Set",o=>`Set ${+o.value+1}`):null;
   ui.tsel.addEventListener("change",()=>tierSeg._sync());
   const grp=(cap,x)=>{ const d=el("div",{class:"bld-g"}); d.append(el("span",{class:"bld-k",text:cap}),x); return d; };
@@ -644,23 +647,20 @@ function gbShow(b,wi){
 }
 function buildCard(b,opts={}){
   const open=bOpen===b.id, oldTier=IMG_TIER; IMG_TIER=opts.tier||0;
-  b._qi=[]; const card=el("article",{class:"bcard"+(open?" open":"")});
-  const top=el("div",{class:"bc-top"});
+  b._qi=[];
+  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("",open,()=>{ bOpen=open?null:b.id; renderBuilds(); });
   top.append(gbShow(b,qImg(b,"w",b.w,"nico zbig")));
-  const mid=el("div",{class:"bc-mid"}); mid.append(el("h4",{text:b.t||b.nome}));
+  mid.append(el("h4",{text:b.t||b.nome}));
   const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
-  const meta=el("div",{class:"bc-meta"});
   (opts.tags||[]).forEach(t=>meta.append(el("span",{class:"tag",text:t})));
   { const t=gbSpecTag(b); if(t) meta.append(t); }
   const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t})));
   const by=el("p",{class:"bc-by"}); by.append(el("span",{text:b.au?`por ${b.au}`:""}),(b.au?" · ":"")+`${b.pop} votos`);
   mid.append(meta,by); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); const fav=opts.fav===false?null:gbFavStar(b,"builds"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top);
+  const ib=albionBadge(b); const fav=opts.fav===false?null:gbFavStar(b,"builds"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top);
   card.append(gbStrip(b));
-  const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
-  btn.addEventListener("click",()=>{ bOpen=open?null:b.id; renderBuilds(); });
-  const act=el("div",{class:"bc-act"}); act.append(btn,albionBar(b,ib,"g:"+b.id,{costHost:card}),ib); card.append(act);
+  act.append(albionBar(b,ib,"g:"+b.id,{costHost:card}),ib); card.append(act);
   if(!open){ b._skillsRefresh=null; b._glance=null; gbCardClick(card,()=>{ bOpen=b.id; renderBuilds(); }); }
   if(open){ const kx=kbPanel(b); card.append(kx);
     /* o custo, que antes ficava solto no card, agora entra no painel lateral */
@@ -674,15 +674,16 @@ const contName = k => { const c=(GBC||[]).find(x=>x.k===k); return c?c.nome:(CON
 let GBC = null;
 function renderBuilds(){
   const sec=$("p-builds"), vw=$("bView");
-  if(vw){ vw.textContent=""; [["build","Individuais"],["comp","Composições"]].forEach(([k,t])=>{
-    const bt=el("button",{type:"button",text:t,"aria-pressed":String(bView===k)});
-    bt.addEventListener("click",()=>{ if(k!==bView){ cOpen=null; bOpen=null; } bView=k; renderBuilds(); }); vw.append(bt); }); }
-  const cb=$("bComps"); if(cb) cb.hidden=bView!=="comp";
+  /* em Nossas, a vista da comunidade (switches, filtros e cards) não pode aparecer de novo */
+  const nos=typeof window.nbOrigem==="function"&&window.nbOrigem()==="nos";
+  if(vw){ vw.hidden=nos; segButtons(vw,[["build","Individuais"],["comp","Composições"]],bView,k=>{ if(k!==bView){ cOpen=null; bOpen=null; } bView=k; renderBuilds(); }); }
+  const cb=$("bComps"); if(cb) cb.hidden=nos||bView!=="comp";
   /* os filtros de conteúdo/arma continuam visíveis nas duas vistas; só a lista de builds sai */
-  const bl=$("bList"); if(bl) bl.hidden=bView==="comp";
-  for(const q of [".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=bView==="comp"; }
-  const barraGeral=BLD_GERAIS.get("bList"); if(barraGeral&&bView==="comp") barraGeral.hidden=true;
-  const rf=$("bRefresh"); if(rf) rf.hidden=bView==="comp";
+  const bl=$("bList"); if(bl) bl.hidden=nos||bView==="comp";
+  for(const q of [".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=nos||bView==="comp"; }
+  const barraGeral=BLD_GERAIS.get("bList"); if(barraGeral&&(nos||bView==="comp")) barraGeral.hidden=true;
+  const rf=$("bRefresh"); if(rf) rf.hidden=nos||bView==="comp";
+  if(nos) return;
   if(!COMPS&&!renderBuilds._l){ renderBuilds._l=1;
     Promise.all([need("comps").catch(()=>null),need("comps-grind").catch(()=>null)]).then(([a,b])=>{
       const antigo=(a&&Array.isArray(a.comps))?a.comps:[], novo=(b&&Array.isArray(b.comps))?b.comps:[];
@@ -697,14 +698,14 @@ function renderBuilds(){
   const only=$("bOnlyMine").checked;
   const cc=$("bCont"); cc.textContent="";
   // conteúdo: seleção múltipla compacta (eram 29 fichas em 2 a 3 linhas)
-  msel(cc,{label:"Conteúdo",all:`Todos (${GB.length} mais votadas)`,opts:GBC.map(c=>({k:c.k,t:c.nome,n:fmt(c.total)})),sel:bCont,onChange:s=>{ bCont=s; bLine=[]; bOpen=null; renderBuilds(); }});
+  msel(cc,{label:"",all:`Todos (${GB.length} mais votadas)`,opts:GBC.map(c=>({k:c.k,t:c.nome,n:fmt(c.total)})),sel:bCont,onChange:s=>{ bCont=s; bLine=[]; bOpen=null; renderBuilds(); }});
   let list=GB.filter(b=>(!bCont.length||bCont.includes(b.k))&&(!only||gbOk(b)));
   const favOn=typeof FAV!=="undefined"&&FAV.on("builds"); if(favOn) list=list.filter(b=>FAV.has("builds",b.id));
   const present=new Set(list.map(b=>b.l));
   const grid=$("bWeapons"); grid.textContent="";
   // arma: seleção múltipla com ícone e nome (eram 18 ícones sem nome)
   const nl=new Map(); list.forEach(b=>{ if(b.l) nl.set(b.l,(nl.get(b.l)||0)+1); });
-  msel(grid,{label:"Arma",all:"Todas",opts:Object.entries(LINE_ICON).filter(([l])=>present.has(l)||bLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),sel:bLine,onChange:s=>{ bLine=s; bOpen=null; renderBuilds(); }});
+  msel(grid,{label:"",all:"Todas",opts:Object.entries(LINE_ICON).filter(([l])=>present.has(l)||bLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),sel:bLine,onChange:s=>{ bLine=s; bOpen=null; renderBuilds(); }});
   if(bLine.length) list=list.filter(b=>bLine.includes(b.l));
   if(bSort==="nome") list=list.slice().sort((a,b)=>a.nome.localeCompare(b.nome,"pt"));
   else if(bSort==="spec") list=list.slice().sort((a,b)=>(gbSoma(b)-gbSoma(a))||(gbSpec(b)-gbSpec(a))||(b.pop-a.pop));

@@ -24,7 +24,7 @@ async function renderLista(box,tok){
   box.textContent="";
   const top=el("div",{class:"v-top"}); const back=el("button",{type:"button",class:"bc-more",text:"← Voltar"}); back.addEventListener("click",vVoltar); top.append(back,el("h3",{text:"Todas as atualizações"})); box.append(top);
   const seg=el("div",{class:"seg",role:"group","aria-label":"Categoria"});
-  V_CATS.forEach(([k,t])=>{ const b=el("button",{type:"button","aria-pressed":String(cat===k),text:t}); b.addEventListener("click",()=>{ history.replaceState(history.state,"","#versao/atualizacoes/"+k); renderLista(box,tok); }); seg.append(b); }); box.append(seg);
+  segButtons(seg,V_CATS,cat,k=>{ history.replaceState(history.state,"","#versao/atualizacoes/"+k); renderLista(box,tok); }); box.append(seg);
   const w=el("div",{class:"v-nov"}); box.append(w);
   if(cat==="rotinas"){
     w.before(el("p",{class:"muted small",text:"Rotinas são as atualizações automáticas de dados, sem mudança no site. A hora é da última vez que cada uma gravou."}));
