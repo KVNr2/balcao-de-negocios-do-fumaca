@@ -656,24 +656,26 @@ async function simular(p) {
       ip.getBoundingClientRect().top > voto.getBoundingClientRect().top && !!ip.closest(".bc-act") && fechado.dataset.gbClick === "1";
     const criar = [...document.querySelectorAll("#nbBox .nb-bar button")].find(b => /Criar composição/.test(b.textContent));
     criar.click();
-    for (let i = 0; i < 60 && (!document.querySelector(".nb-cp-form") || document.querySelectorAll(".nb-cp-form input[type=number]").length < 2); i++) await esp(100);
+    for (let i = 0; i < 60 && !document.querySelector(".nb-cp-form .nb-vg-atalhos"); i++) await esp(100);
     const form = document.querySelector(".nb-cp-form");
     form.querySelector('input[type="text"]').value = "Composição de teste";
-    const nums = form.querySelectorAll('input[type="number"]');
-    nums[0].value = "2"; nums[0].dispatchEvent(new Event("change"));
-    nums[1].value = "3"; nums[1].dispatchEvent(new Event("change"));
-    for (let i = 0; i < 2; i++) {
-      const row = [...form.querySelectorAll(".nb-cp-it")][i];
-      const bt = [...row.querySelectorAll("button")].find(b => b.textContent === "Principal");
-      bt.click();
-    }
+    /* vagas: Tank com 1 build e Healer com 2 opções (continua 1 vaga); a 3ª vaga é opcional */
+    const atalho = t => [...form.querySelectorAll(".nb-vg-atalhos button")].find(b => b.textContent.includes(t)).click();
+    const pega = nome => { const row = [...form.querySelectorAll(".nb-cp-it")].find(r => r.querySelector("b").textContent === nome);
+      [...row.querySelectorAll("button")].find(b => /Adicionar|Nova vaga/.test(b.textContent)).click(); };
+    atalho("Tank"); pega("Build B");
+    atalho("Healer"); pega("Build A"); pega("Build B");
+    atalho("Melee"); pega("Build A");
+    const opc = [...form.querySelectorAll(".nb-vg")][2].querySelector(".nb-vg-tipo");
+    [...opc.querySelectorAll("button")].find(b => b.textContent === "Opcional").click();
+    const resumoVagas = form.querySelector(".nb-vg-resumo").textContent;
     const salvar = [...form.querySelectorAll("button")].find(b => /Salvar composição/.test(b.textContent));
     salvar.click();
     for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.nb-comp"); i++) await esp(100);
     const salvo = JSON.parse(localStorage.getItem("nb:mine") || "[]").find(x => x.tipo === "comp") || {};
     const cartao = document.querySelector("#nbBox .bcard.nb-comp");
     const aberto = !!cartao && !!cartao.querySelector(".nb-cp-det");
-    const ver = cartao && [...cartao.querySelectorAll("button")].find(b => /Ver build sozinha/.test(b.textContent));
+    const ver = cartao && cartao.querySelector(".nb-cp-b .bc-act button");
     if (ver) ver.click();
     for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.open:not(.nb-comp)"); i++) await esp(100);
     const sozinha = !!document.querySelector("#nbBox .bcard.open:not(.nb-comp)");
@@ -682,6 +684,8 @@ async function simular(p) {
     for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.nb-comp.open"); i++) await esp(100);
     const resultado = {
       tipo: salvo.tipo, p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, min: salvo.min, max: salvo.max,
+      vagas: (salvo.v || []).map(v => v.b.length).join(","), resumoVagas,
+      grupo: !!cartao && !!cartao.querySelector(".nb-cp-grupo") && !!cartao.querySelector(".btile.nb-stack"),
       cartao: !!cartao, aberto, sozinha, volta: !!document.querySelector("#nbBox .bcard.nb-comp.open"),
       texto: cartao ? /Composição de teste/.test(cartao.textContent) : false,
       padraoFechado, votoCompacto, view: nbView, viewBotoes, origemNossas, semComunidade, cardsComunidadeVisiveis,
@@ -690,7 +694,8 @@ async function simular(p) {
     return resultado;
   });
   conf("Nossas builds: composição agrupa builds e alterna entre build sozinha e composição",
-    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto &&
+    nc.tipo === "comp" && nc.p === 2 && nc.o === 1 && nc.min === 2 && nc.max === 3 && nc.vagas === "1,2,1" && nc.grupo &&
+    /Principais 2/.test(nc.resumoVagas) && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto &&
     nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Individuais|Composições" &&
     nc.origemNossas && nc.semComunidade && nc.compsEscondido && !nc.cardsCompComunidadeVisiveis && nc.switchPadrao, nc);
   await p.setViewportSize({ width: 390, height: 844 });

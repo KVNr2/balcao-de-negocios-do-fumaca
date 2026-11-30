@@ -1,5 +1,5 @@
 /* ================= Builds: "Builds da comunidade" x "Nossas builds" (pasta builds/) ================= */
-let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null;
+let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null, nbSubVaga=null;
 /* Builds consulta a origem para não repetir a vista da comunidade dentro de Nossas */
 window.nbOrigem = () => nbSrc;
 try{ nbView=store.get("nb:view")==="comp"?"comp":"build"; }catch(e){}
@@ -10,11 +10,28 @@ function nbSaveMine(a){ try{ store.set("nb:mine",JSON.stringify(a)); }catch(e){}
 function nbVotes(){ try{ return new Set(JSON.parse(store.get("nb:votes")||"[]")); }catch(e){ return new Set(); } }
 let NB_CFG=null, NB_CLOUD=false;
 const nbVoter=()=>{ let v=""; try{ v=store.get("nb:voter"); if(!v){ v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); store.set("nb:voter",v); } }catch(e){} return v||"anon"; };
+/* ícones de linha (mesma espessura e tamanho em qualquer fonte/sistema) */
+const NB_ICO={cima:"M12 19V5M6 11l6-6 6 6",baixo:"M12 5v14M6 13l6 6 6-6",seta:"M6 9l6 6 6-6",
+  lixo:"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"};
+const nbIco=n=>{ const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); s.setAttribute("class","nb-ico nb-ico-"+n);
+  const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",NB_ICO[n]||""); s.append(p); return s; };
 const nbApi=(path,o={})=>fetch(NB_CFG.url.replace(/\/$/,"")+"/rest/v1/"+path,{...o,headers:{apikey:NB_CFG.key,Authorization:"Bearer "+NB_CFG.key,"Content-Type":"application/json",...(o.headers||{})}});
 function nbVote(id){ const v=nbVotes(); v.has(id)?v.delete(id):v.add(id); try{ store.set("nb:votes",JSON.stringify([...v])); }catch(e){} }
 /* composição = um grupo de builds publicadas como uma entrada só. Vive na mesma tabela das builds (data.tipo = "comp"). */
 const nbIsComp = b => !!b && (b.tipo==="comp" || (!b.w && Array.isArray(b.p) && Array.isArray(b.o)));
-const nbMembers = c => [].concat((c&&c.p)||[],(c&&c.o)||[]);
+/* Composição em vagas: cada vaga é 1 jogador e tem de 1 a NB_OPC_MAX builds como opção (a primeira é a padrão).
+   Formato novo: c.v=[{f:"Healer",e:"💚",g:"p"|"o",b:[build,...]}]. As antigas (só c.p/c.o) viram uma vaga por build. */
+const NB_OPC_MAX=4;
+const NB_FUNCS=[["🛡️","Tank",/MACE|HAMMER|QUARTERSTAFF|_SWORD_?KEEPER|ROCKSTAFF/],["💚","Healer",/HOLYSTAFF|NATURESTAFF/],["🪄","Suporte",/ARCANESTAFF|CURSEDSTAFF|ENIGMATIC|DIVINE|INFERNOSTAFF_MORGANA/],
+  ["⚔️","Melee",/SWORD|AXE|DAGGER|SPEAR|KNUCKLES|SCYTHE|CLAYMORE|HALBERD|GLAIVE|TRIDENT/],["🏹","Ranged",/BOW|CROSSBOW|FROSTSTAFF|FIRESTAFF/],["🐴","Montaria",/MOUNT/]];
+const nbVagas = c => { if(!c) return [];
+  if(Array.isArray(c.v)&&c.v.length) return c.v.map(v=>({f:String(v.f||""),e:String(v.e||""),g:v.g==="o"?"o":"p",n:Math.max(1,Math.min(10,Math.round(+v.n)||1)),b:(v.b||[]).filter(Boolean)})).filter(v=>v.b.length);
+  return [...((c.p||[]).map(m=>({g:"p",m}))),...((c.o||[]).map(m=>({g:"o",m})))].map(({g,m})=>({f:"",e:"",g,n:1,b:[m]})); };
+const nbJog = vs => vs.reduce((t,v)=>t+(v.n||1),0);
+const nbMembers = c => nbVagas(c).flatMap(v=>v.b);
+const nbVagaNome = v => v.f||((nbResolve(v.b[0])||{}).t)||"Vaga";
+/* função sugerida pela arma da build (para ordenar o catálogo e preencher emoji) */
+const nbFuncDe = b => { const wc=String(b&&b.wc||""); const f=NB_FUNCS.find(([,,re])=>re.test(wc)); return f?f[1]:""; };
 const nbResolve = m => { const id=typeof m==="string"?m:m&&m.id; return (NB_ALL||[]).find(b=>b.id===id&&!nbIsComp(b))||(typeof m==="object"?m:null); };
 function nbPrepBuild(b){
   if(!b||nbIsComp(b)) return;
@@ -32,7 +49,9 @@ function nbConts(b){
   if(nbIsComp(b)) return [...new Set([...(b.ks||[]),...nbMembers(b).flatMap(m=>nbConts(nbResolve(m))).filter(Boolean)])];
   return (b.ks&&b.ks.length)?b.ks:[b.k||""];
 }
-const nbCompIntervalo = c => { const min=Math.max(1,+c.min||1), max=Math.max(min,+c.max||min); return min===max?`${min} ${min===1?"jogador":"jogadores"}`:`${min} a ${max} jogadores`; };
+const nbCompIntervalo = c => { const vs=nbVagas(c); const np=nbJog(vs.filter(v=>v.g==="p")), nt=nbJog(vs);
+  const min=Array.isArray(c.v)&&c.v.length?Math.max(1,np):Math.max(1,+c.min||1), max=Array.isArray(c.v)&&c.v.length?Math.max(min,nt):Math.max(min,+c.max||min);
+  return min===max?`${min} ${min===1?"jogador":"jogadores"}`:`${min} a ${max} jogadores`; };
 const nbCompLinhas = c => [...new Set(nbMembers(c).map(m=>{ const b=nbResolve(m); return b&&b.l; }).filter(Boolean))];
 async function nbLoad(){
   if(NB_REPO) return;
@@ -94,11 +113,11 @@ function nbCard(b){
 }
 /* ---------- composições em "Nossas builds" ---------- */
 function nbCompTexto(c){
-  const linha=(m,i)=>{ const b=nbResolve(m); if(!b) return `${i+1}. (build que saiu da lista)`;
-    const nm=x=>x&&x[0]?itemNome(x[0].replace(/^T\d_/,"").replace(/@\d$/,"")):"";
-    return `${i+1}. ${b.t||b.nome||""}: ${[b.wc&&codeName(b.wc),nm(b.h),nm(b.a),nm(b.s)].filter(Boolean).join(", ")}`; };
-  let t=`${c.t} (${nbCompIntervalo(c)})\nPrincipais:\n${(c.p||[]).map(linha).join("\n")||"(nenhuma ainda)"}`;
-  if((+c.max||1)>(+c.min||1)) t+=`\nOpcionais, se tiver mais gente:\n${(c.o||[]).map(linha).join("\n")||"(nenhuma ainda)"}`;
+  const nm=m=>{ const b=nbResolve(m); return b?(b.t||b.nome||""):"(build que saiu da lista)"; };
+  const linha=(v,i)=>`${i+1}. ${v.e?v.e+" ":""}${nbVagaNome(v)}${v.n>1?` ×${v.n}`:""}: ${nm(v.b[0])}${v.b.length>1?` (ou ${v.b.slice(1).map(nm).join(" / ")})`:""}`;
+  const vs=nbVagas(c), p=vs.filter(v=>v.g==="p"), o=vs.filter(v=>v.g==="o");
+  let t=`${c.t} (${nbCompIntervalo(c)})\nPrincipais:\n${p.map(linha).join("\n")||"(nenhuma ainda)"}`;
+  if(o.length) t+=`\nOpcionais, se tiver mais gente:\n${o.map((v,i)=>linha(v,p.length+i)).join("\n")}`;
   return t;
 }
 function nbVerBuild(m,voltar){
@@ -116,39 +135,89 @@ function nbAbrirBuild(m,c){
   bt.disabled=!b||!b.id; bt.title=b&&b.id?"Abrir esta build na lista de builds":"Esta build não está mais na lista";
   bt.addEventListener("click",()=>nbVerBuild(m,c&&c.id)); return bt;
 }
+/* ícone da vaga no padrão das composições da comunidade: arma da build padrão; com opções, ícone empilhado e selo */
+function nbVagaTile(v){
+  const b0=nbResolve(v.b[0])||{}; const sub=[v.n>1?`×${v.n}`:"",v.b.length>1?`${v.b.length} opções`:""].filter(Boolean).join(" · ");
+  const t=tile(b0.wc||b0.w||"",`${v.e?v.e+" ":""}${nbVagaNome(v)}`,sub,false,[8]);
+  if(v.b.length>1){ t.classList.add("nb-stack"); t.title=v.b.map(m=>(nbResolve(m)||{}).t||"").join(" · "); }
+  return t;
+}
+/* card de build dentro da composição: mesmo visual fechado das builds; o clique abre a build com "Voltar para a composição" */
+function nbBuildMini(m,c,tags,vaga){
+  const b=nbResolve(m); const {card,top,mid,meta,act}=cardShell("nb-cp-b",false,null,"article","bcard",true);
+  if(!b){ mid.append(el("h4",{text:vaga||"Build que saiu da lista"})); top.append(mid); act.textContent=""; return card; }
+  top.append(gbShow(b,fullImg(b.w,"nico zbig")));
+  /* dentro da composição o título é a vaga ("1. 🛡️ Tank"), igual ao card de vaga com opções; o nome da build vem logo abaixo */
+  if(vaga){ mid.append(el("h4",{text:vaga}),el("b",{class:"nb-cp-bnome",text:b.t||b.nome||""})); }
+  else mid.append(el("h4",{text:b.t||b.nome||""}));
+  const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
+  (tags||[]).forEach(t=>meta.append(el("span",{class:"tag"+(t==="Padrão"?" nb-pad":""),text:t})));
+  meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")})); mid.append(meta); top.append(mid);
+  card.append(gbStrip(b));
+  act.textContent=""; const ver=el("button",{type:"button",class:"bc-more bc-tog",text:"Ver detalhes ▾"}); act.append(ver); card.append(act);
+  const abrir=()=>nbVerBuild(m,c&&c.id); ver.addEventListener("click",e=>{ e.stopPropagation(); abrir(); }); gbCardClick(card,abrir);
+  return card;
+}
+/* card de uma vaga com várias opções: abre a "composição dentro da composição" */
+function nbGrupoCard(v,i,c){
+  const {card,top,mid,meta,act}=cardShell("nb-cp-grupo",false,null,"article","bcard",true);
+  const pilha=el("div",{class:"nb-pilha"}); v.b.slice(0,NB_OPC_MAX).forEach(m=>{ const b=nbResolve(m); const im=b&&b.w?fullImg(b.w,"nico"):el("span",{class:"btile"}); pilha.append(im); });
+  top.append(pilha); mid.append(el("h4",{text:`${i+1}. ${v.e?v.e+" ":""}${nbVagaNome(v)}${v.n>1?` ×${v.n}`:""}`}));
+  meta.append(el("span",{class:"tag",text:`${v.b.length} opções`}),el("span",{class:"tag mute",text:v.n>1?`${v.n} jogadores`:"1 jogador"})); mid.append(meta);
+  mid.append(el("small",{class:"muted",text:v.b.map(m=>(nbResolve(m)||{}).t||"").filter(Boolean).join(" · ")})); top.append(mid);
+  act.textContent=""; const bt=el("button",{type:"button",class:"bc-more bc-tog",text:"Ver as opções →"}); act.append(bt); card.append(act);
+  const abrir=()=>{ nbSubVaga={c:c.id,i}; nbRender(); setTimeout(()=>{ const d=document.querySelector("#nbBox .bcard.nb-comp.open"); if(d) d.scrollIntoView({behavior:"smooth",block:"start"}); },60); };
+  bt.addEventListener("click",e=>{ e.stopPropagation(); abrir(); }); card.tabIndex=0; card.title="Ver as builds desta vaga";
+  card.addEventListener("click",abrir); card.addEventListener("keydown",e=>{ if(e.target===card&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); abrir(); } });
+  return card;
+}
 function nbCompCard(c){
   const open=nbOpen===c.id;
-  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("nb-comp",open,()=>{ nbOpen=open?null:c.id; nbRender(); });
-  const primeiro=nbResolve(nbMembers(c)[0]);
-  const wi=primeiro&&primeiro.w?fullImg(primeiro.w,"nico zbig"):null;
+  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("nb-comp",open,()=>{ nbOpen=open?null:c.id; nbSubVaga=null; nbRender(); });
+  const vs=nbVagas(c), b0=nbResolve(vs[0]&&vs[0].b[0]);
+  const wi=b0&&b0.w?fullImg(b0.w,"nico zbig"):null;
   top.append(wi||el("span",{class:"btile nb-cmp-ic",text:"≡"}));
   mid.append(el("h4",{text:c.t}));
   nbConts(c).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"})));
   if(nbConts(c).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(c).length-3)}));
-  meta.append(el("span",{class:"tag",text:nbCompIntervalo(c)}),el("span",{class:"tag mute",text:`${nbMembers(c).length} builds`}),el("span",{class:"tag mute",text:"por "+(c.au||"Balcão do Fumaça")}));
+  const nOpc=vs.filter(v=>v.b.length>1).length;
+  meta.append(el("span",{class:"tag",text:nbCompIntervalo(c)}),el("span",{class:"tag mute",text:`${vs.length} ${vs.length===1?"vaga":"vagas"}`}));
+  if(nOpc) meta.append(el("span",{class:"tag mute",text:`${nOpc} com opções`}));
+  meta.append(el("span",{class:"tag mute",text:"por "+(c.au||"Balcão do Fumaça")}));
   if(c.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (c.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
   rt.append(nbVoteBtn(c)); top.append(rt); card.append(top);
   if(c.desc) card.append(el("p",{class:"nb-desc small",text:c.desc}));
-  const res=el("div",{class:"nb-cp-res"}); nbMembers(c).slice(0,8).forEach(m=>{ const b=nbResolve(m), t=el("div",{class:"nb-cp-tile"}); const im=b&&b.w?fullImg(b.w,"nico"):null; if(im) t.append(im); t.append(el("small",{text:b?(b.t||b.nome||""):"Build indisponível"})); res.append(t); });
-  if(nbMembers(c).length>8) res.append(el("span",{class:"cc-more",text:`+${nbMembers(c).length-8}`})); card.append(res);
+  /* resumo: uma miniatura por vaga, como na composição da comunidade */
+  const row=el("div",{class:"cc-row nb-cp-row"}); vs.slice(0,8).forEach(v=>row.append(nbVagaTile(v)));
+  if(vs.length>8) row.append(el("span",{class:"cc-more",text:`+${vs.length-8}`})); card.append(row);
   const cp=el("button",{type:"button",class:"bc-more",text:"Copiar para a party"});
-  cp.addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(e){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
+  cp.addEventListener("click",async e=>{ e.stopPropagation(); try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(er){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
   act.append(cp);
-  if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbRender(); });
+  if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbSubVaga=null; nbRender(); });
   if(c.local&&!NB_CLOUD){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar"}); ed.addEventListener("click",()=>nbFormComp(c)); act.append(ed); }
   nbAcoesLocais(c,act); card.append(act);
   if(open){ const det=el("div",{class:"nb-cp-det"});
-    const grupo=(tit,ids,dica)=>{ const s=el("section",{class:"nb-cp-gr"}); s.append(el("h5",{text:tit}),el("small",{class:"muted",text:dica}));
-      const l=el("div",{class:"nb-cp-vagas"}); (ids||[]).forEach((m,i)=>{ const b=nbResolve(m), v=el("div",{class:"nb-cp-vaga"});
-        const im=b&&b.w?fullImg(b.w,"nico"):null; v.append(el("span",{class:"cj-n",text:String(i+1)}),im||el("span",{class:"btile"}),el("div",{class:"cj-tx"},el("b",{text:b?(b.t||b.nome||""):"Build que saiu da lista"}),el("small",{class:"muted",text:b?[b.wc&&codeName(b.wc),contName(b.k)].filter(Boolean).join(", "):""})),nbAbrirBuild(m,c)); l.append(v); });
-      s.append(l); return s; };
-    det.append(grupo("Principais",c.p,`Com ${c.min||1} ${(+c.min||1)===1?"jogador":"jogadores"}, vão estas.`));
-    if((+c.max||1)>(+c.min||1)) det.append(grupo("Opcionais",c.o,"Entram na ordem, conforme chega mais gente."));
+    const sub=nbSubVaga&&nbSubVaga.c===c.id?vs[nbSubVaga.i]:null;
+    if(sub){
+      /* composição dentro da composição: as opções de uma vaga, com o caminho de volta */
+      const head=el("div",{class:"nb-cp-trilha"}); const back=el("button",{type:"button",class:"cc-back",text:`← ${c.t}`});
+      back.addEventListener("click",e=>{ e.stopPropagation(); nbSubVaga=null; nbRender(); });
+      head.append(back,el("span",{class:"muted",text:"/"}),el("b",{text:`${sub.e?sub.e+" ":""}${nbVagaNome(sub)}`}));
+      det.append(head,el("p",{class:"small muted",text:`${sub.b.length} opções para ${sub.n>1?sub.n+" jogadores":"1 jogador"}. A primeira é a padrão; qualquer uma serve.`}));
+      const l=el("div",{class:"blist ccd-list"}); sub.b.forEach((m,j)=>l.append(nbBuildMini(m,c,[j?"Alternativa":"Padrão"]))); det.append(l);
+    } else {
+      const grupo=(tit,lista,ini,dica)=>{ if(!lista.length) return; const s=el("section",{class:"nb-cp-gr"}); s.append(el("h5",{text:tit}),el("small",{class:"muted",text:dica}));
+        const l=el("div",{class:"blist ccd-list"}); lista.forEach((v,k)=>{ const i=ini+k;
+          l.append(v.b.length>1?nbGrupoCard(v,i,c):nbBuildMini(v.b[0],c,[v.n>1?`${v.n} jogadores`:"1 jogador"],`${i+1}. ${v.e?v.e+" ":""}${nbVagaNome(v)}${v.n>1?` ×${v.n}`:""}`)); });
+        s.append(l); det.append(s); };
+      const p=vs.filter(v=>v.g==="p"), o=vs.filter(v=>v.g==="o");
+      grupo("Principais",p,0,`Com ${nbJog(p)} ${nbJog(p)===1?"jogador":"jogadores"}, vão estas.`);
+      grupo("Opcionais",o,p.length,"Entram na ordem, conforme chega mais gente.");
+    }
     card.append(det); }
   return card;
 }
-const nbJson=b=>{ const o={...b}; delete o.local; delete o.repo; delete o.cloud; delete o.votos; delete o._qs; delete o._qi; delete o._refresh; return JSON.stringify(o,null,2); };
 function nbExport(b){ const a=el("a",{href:URL.createObjectURL(new Blob([nbJson(b)],{type:"application/json"})),download:b.id+".json"}); document.body.append(a); a.click(); a.remove();
   alert("Arquivo baixado. Para publicar: coloque-o na pasta builds/ do site e acrescente o nome em builds/index.json (veja builds/LEIA-ME.md)."); }
 
@@ -384,7 +453,8 @@ async function nbFormComp(pre){
   const host=$("nbBox"); host.textContent=""; const dlg={close:()=>{ nbView="comp"; try{ store.set("nb:view",nbView); }catch(e){} nbRender(); const a=$("p-builds"); if(a) a.scrollIntoView({block:"start"}); }};
   const body=el("div",{class:"nb-form nb-cp-form"}); host.append(body);
   const back=el("button",{type:"button",class:"bc-more nb-back",text:"← Voltar para as composições"}); back.addEventListener("click",()=>dlg.close());
-  body.append(back,el("h3",{class:"orn",text:pre?"Editar composição":"Criar composição"}),el("p",{class:"muted small",text:"Escolha várias builds de Nossas builds. As principais entram com o mínimo de jogadores; as opcionais entram se vier mais gente. A composição vira uma entrada só e pode ser votada e publicada."}));
+  body.append(back,el("h3",{class:"orn",text:pre?"Editar composição":"Criar composição"}),
+    nbRich("p","muted small","Monte a composição por <b>vagas</b>: cada vaga é <b>1 jogador</b>. Uma vaga pode ter até "+NB_OPC_MAX+" builds como opção (ex.: Healer com Nature, Sagrado ou Elevado) e continua ocupando 1 vaga. A primeira opção é a padrão."));
   window.scrollTo({top:0,behavior:"smooth"}); catLoad().catch(()=>{});
   const fld=(lab,node)=>{ const l=el("label",{class:"nb-f"}); l.append(el("span",{text:lab}),node); return l; };
   if(!GBC){ const espera=el("p",{class:"muted small",text:"Abrindo a lista de conteúdos…"}); body.append(espera);
@@ -395,44 +465,109 @@ async function nbFormComp(pre){
   const K=nbMultiCheck((GBC||[]).map(c=>[c.k,c.nome]).concat(Object.entries(CONT_EXTRA)).concat([["","Outro"]]),"Selecione um ou mais conteúdos…");
   if(pre) (pre.ks||[pre.k||""]).forEach(k=>K.st.add(k));
   const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"}); if(pre&&pre.desc) ds.value=pre.desc;
-  const mi=el("input",{type:"number",min:"1",max:"20",value:String(pre&&pre.min||4),"aria-label":"Mínimo de jogadores"});
-  const ma=el("input",{type:"number",min:"1",max:"20",value:String(pre&&pre.max||7),"aria-label":"Máximo de jogadores"});
   const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da composição",nome),fld("Autor",au));
-  const g2=el("div",{class:"nb-g"}); g2.append(fld("Jogadores, de",mi),fld("até",ma));
   const lk=el("div",{class:"nb-f nb-wide"}); lk.append(el("span",{text:"Conteúdo (escolha um ou mais)"}),K.box);
-  body.append(g1,g2,lk,fld("Descrição",ds),el("h4",{text:"Builds da composição"}));
-  const picked=new Map();
-  (pre?nbMembers(pre):[]).forEach(m=>{ const b=nbResolve(m); if(b) picked.set(b.id,{g:(pre&&pre.o||[]).some(x=>(typeof x==="string"?x:x.id)===b.id)?"o":"p",b:nbSnapBuild(b)}); });
-  const q=el("input",{type:"search",placeholder:"Buscar build por nome ou autor…","aria-label":"Buscar build"});
-  const lista=el("div",{class:"nb-cp-list"}), escolhidas=el("div",{class:"nb-cp-escolhidas"}), aviso=el("p",{class:"muted small"});
+  body.append(g1,lk,fld("Descrição",ds));
+
+  /* ---- estado: vagas, cada uma com 1..NB_OPC_MAX builds ---- */
+  const snap=m=>{ const b=nbResolve(m); return b?nbSnapBuild(b):null; };
+  const vagas=(pre?nbVagas(pre):[]).map(v=>({f:v.f||nbVagaNome(v),e:v.e||"",g:v.g,n:v.n||1,b:v.b.map(snap).filter(Boolean)})).filter(v=>v.b.length);
+  let ativa=vagas.length?0:-1;
+  const novaVaga=(f,e)=>{ vagas.push({f:f||"",e:e||"",g:"p",n:1,b:[]}); ativa=vagas.length-1; desenhar(); setTimeout(()=>{ const i=body.querySelector(".nb-vg.on .nb-vg-nome"); if(i&&!f) i.focus(); },30); };
+
+  const resumo=el("div",{class:"nb-vg-resumo",role:"status"});
+  const atalhos=el("div",{class:"nb-vg-atalhos",role:"group","aria-label":"Adicionar vaga"});
+  NB_FUNCS.forEach(([e,f])=>{ const bt=el("button",{type:"button",class:"bc-more",text:`+ ${e} ${f}`}); bt.addEventListener("click",()=>novaVaga(f,e)); atalhos.append(bt); });
+  { const bt=el("button",{type:"button",class:"bc-more",text:"+ Vaga em branco"}); bt.addEventListener("click",()=>novaVaga("","")); atalhos.append(bt); }
+  const listaVagas=el("div",{class:"nb-vg-lista"});
+  const q=el("input",{type:"search",placeholder:"Buscar build por nome, arma ou autor…","aria-label":"Buscar build"});
+  const aviso=el("p",{class:"muted small nb-vg-alvo"}), catalogo=el("div",{class:"nb-cp-list"});
   const alvos=NB_ALL.filter(b=>!nbIsComp(b)).slice().sort((a,b)=>String(a.t||"").localeCompare(String(b.t||""),"pt"));
-  const maximo=()=>Math.max(1,Math.min(20,Math.round(+ma.value)||Math.max(1,Math.round(+mi.value)||1)));
-  const drawEscolhidas=()=>{ escolhidas.textContent=""; const grupos=[["p","Principais"],["o","Opcionais"]];
-    grupos.forEach(([g,tit])=>{ const itens=[...picked.values()].filter(x=>x.g===g); const s=el("div",{class:"nb-cp-gr"}); s.append(el("h5",{text:`${tit} (${itens.length})`}));
-      const l=el("div",{class:"nb-cp-slot"}); itens.forEach(({b})=>{ const v=el("div",{class:"nb-cp-vaga"}); const im=b.w?fullImg(b.w,"nico"):null; if(im) v.append(im); v.append(el("span",{class:"nb-cp-nm",text:b.t||b.nome||""}));
-        const rm=el("button",{type:"button",class:"bc-more",text:"Tirar","aria-label":"Tirar "+b.t+" da composição"}); rm.addEventListener("click",()=>{ picked.delete(b.id); drawEscolhidas(); drawLista(); }); v.append(rm); l.append(v); });
-      if(!itens.length) l.append(el("p",{class:"muted small",text:"Nenhuma ainda."})); s.append(l); escolhidas.append(s); }); };
-  const drawLista=()=>{ lista.textContent=""; const f=q.value.trim().toLowerCase(); const out=alvos.filter(b=>!f||String(b.t||"").toLowerCase().includes(f)||String(b.au||"").toLowerCase().includes(f)||String(b.wc||"").toLowerCase().includes(f));
-    aviso.textContent=`${out.length} ${out.length===1?"build encontrada":"builds encontradas"}`;
-    if(!out.length) lista.append(el("p",{class:"muted small",text:"Nenhuma build com esse nome."}));
-    out.forEach(b=>{ const atual=picked.get(b.id), cheio=!atual&&picked.size>=maximo(); const row=el("div",{class:"nb-cp-it"+(atual?" on":"")}); const im=b.w?fullImg(b.w,"nico"):null; if(im) row.append(im);
-      const tx=el("div",{class:"nb-cp-tx"}); tx.append(el("b",{text:b.t||b.nome||""}),el("small",{class:"muted",text:[b.wc&&codeName(b.wc),contName(b.k)].filter(Boolean).join(" · ")})); row.append(tx);
-      [["p","Principal"],["o","Opcional"]].forEach(([g,t])=>{ const bt=el("button",{type:"button",class:"bc-more"+(atual&&atual.g===g?" on":""),text:t,"aria-pressed":String(!!atual&&atual.g===g)}); bt.disabled=cheio; bt.title=cheio?`A composição já tem ${maximo()} builds. Aumente o máximo para pôr mais.`:""; bt.addEventListener("click",()=>{ picked.set(b.id,{g,b:nbSnapBuild(b)}); drawEscolhidas(); drawLista(); }); row.append(bt); }); lista.append(row); }); };
-  mi.addEventListener("change",()=>{ const v=Math.max(1,Math.min(20,Math.round(+mi.value)||1)); mi.value=String(v); if(+ma.value<v) ma.value=String(v); drawEscolhidas(); drawLista(); });
-  ma.addEventListener("change",()=>{ const v=Math.max(Math.round(+mi.value)||1,Math.min(20,Math.round(+ma.value)||1)); ma.value=String(v); drawEscolhidas(); drawLista(); });
-  q.addEventListener("input",drawLista);
-  const picker=el("section",{class:"nb-cp-pick"}); picker.append(el("h4",{text:"Builds disponíveis"}),q,aviso,lista,el("h4",{text:"Builds escolhidas"}),escolhidas); body.append(picker);
-  drawEscolhidas(); drawLista();
+
+  const colV=el("section",{class:"nb-vg-col"}); colV.append(el("h4",{text:"Vagas"}),resumo,atalhos,listaVagas);
+  const colC=el("section",{class:"nb-vg-col nb-vg-cat"}); colC.append(el("h4",{text:"Catálogo de builds"}),aviso,q,catalogo);
+  const grade=el("div",{class:"nb-vg-grade"}); grade.append(colV,colC); body.append(grade);
+
+  const chip=(v,vi,b,bi)=>{ const c=el("span",{class:"nb-chip"+(bi===0?" pad":""),title:bi===0?"Opção padrão":"Clique na estrela para tornar padrão"});
+    const im=b.w?fullImg(b.w,"nico"):null; if(im) c.append(im); c.append(el("span",{text:b.t||b.nome||""}));
+    if(bi===0) c.append(el("em",{text:"padrão"}));
+    else { const st=el("button",{type:"button",class:"nb-chip-bt",text:"★","aria-label":`Tornar ${b.t} a opção padrão`}); st.addEventListener("click",e=>{ e.stopPropagation(); v.b.unshift(...v.b.splice(bi,1)); desenhar(); }); c.append(st); }
+    const rm=el("button",{type:"button",class:"nb-chip-bt",text:"×","aria-label":`Tirar ${b.t} desta vaga`}); rm.addEventListener("click",e=>{ e.stopPropagation(); v.b.splice(bi,1); desenhar(); }); c.append(rm);
+    return c; };
+  const desenharVagas=()=>{ listaVagas.textContent="";
+    if(!vagas.length) listaVagas.append(el("p",{class:"muted small nb-vg-vazio",text:"Comece por um atalho acima (ex.: + 💚 Healer) ou clique em “+ Nova vaga” numa build do catálogo."}));
+    vagas.forEach((v,vi)=>{ const cd=el("div",{class:"nb-vg"+(vi===ativa?" on":"")+(v.g==="o"?" opc":""),tabIndex:0,"aria-label":`Vaga ${vi+1}`});
+      cd.addEventListener("click",()=>{ if(ativa!==vi){ ativa=vi; desenhar(); } });
+      const cab=el("div",{class:"nb-vg-cab"});
+      /* seletor de emoji próprio: o <select> nativo cortava o emoji com a seta do sistema */
+      const em=el("div",{class:"nb-emo"});
+      const emBt=el("button",{type:"button",class:"nb-vg-emoji","aria-label":"Emoji da função","aria-haspopup":"true","aria-expanded":"false",title:"Emoji da função"});
+      emBt.append(el("span",{class:"nb-emo-v",text:v.e||"—"}),nbIco("seta"));
+      const pop=el("div",{class:"nb-emo-pop",role:"menu",hidden:true});
+      [["","—","Sem emoji"],...NB_FUNCS.map(([e,f])=>[e,e,f]),["🗡️","🗡️","Assassino"],["🎯","🎯","Caller"],["👑","👑","Líder"]].forEach(([vl,t,f])=>{
+        const o=el("button",{type:"button",class:"nb-emo-op"+(vl===v.e?" on":""),role:"menuitem",title:f,"aria-label":f,text:t});
+        o.addEventListener("click",e=>{ e.stopPropagation(); v.e=vl; const fx=NB_FUNCS.find(x=>x[0]===vl); if(fx&&!v.f.trim()){ v.f=fx[1]; } desenhar(); });
+        pop.append(o); });
+      emBt.addEventListener("click",e=>{ e.stopPropagation(); const abrir=pop.hidden; document.querySelectorAll(".nb-emo-pop").forEach(p=>{ p.hidden=true; p.previousSibling&&p.previousSibling.setAttribute("aria-expanded","false"); }); pop.hidden=!abrir; emBt.setAttribute("aria-expanded",String(abrir)); });
+      em.append(emBt,pop);
+      if(!window.__nbEmoFecha){ window.__nbEmoFecha=true; document.addEventListener("click",()=>document.querySelectorAll(".nb-emo-pop").forEach(p=>{ p.hidden=true; })); document.addEventListener("keydown",e=>{ if(e.key==="Escape") document.querySelectorAll(".nb-emo-pop").forEach(p=>{ p.hidden=true; }); }); }
+      const nm=el("input",{type:"text",class:"nb-vg-nome",maxlength:"30",placeholder:"Nome da função",value:v.f,"aria-label":"Nome da função"});
+      nm.addEventListener("input",()=>{ v.f=nm.value; desenharResumo(); desenharCatalogo(); });
+      const tipo=el("div",{class:"seg nb-vg-tipo",role:"group","aria-label":"Principal ou opcional"});
+      segButtons(tipo,[["p","Principal"],["o","Opcional"]],v.g,x=>{ v.g=x; desenhar(); });
+      const ac=el("div",{class:"nb-vg-ac"});
+      const mv=(d,t,lab)=>{ const bt=el("button",{type:"button",class:"nb-chip-bt nb-ic-bt",title:lab,"aria-label":lab}); bt.append(nbIco(t)); bt.disabled=vi+d<0||vi+d>=vagas.length; bt.addEventListener("click",e=>{ e.stopPropagation(); const [x]=vagas.splice(vi,1); vagas.splice(vi+d,0,x); ativa=vi+d; desenhar(); }); return bt; };
+      /* quantos jogadores usam esta vaga (ex.: 2 Ranged) — evita repetir a mesma vaga */
+      const qtd=el("div",{class:"nb-vg-qtd",title:"Jogadores nesta vaga"}); const menos=el("button",{type:"button",class:"nb-chip-bt",text:"−","aria-label":"Menos um jogador"}), mais=el("button",{type:"button",class:"nb-chip-bt",text:"+","aria-label":"Mais um jogador"});
+      menos.disabled=v.n<=1; mais.disabled=v.n>=10;
+      menos.addEventListener("click",e=>{ e.stopPropagation(); v.n=Math.max(1,v.n-1); desenhar(); }); mais.addEventListener("click",e=>{ e.stopPropagation(); v.n=Math.min(10,v.n+1); desenhar(); });
+      qtd.append(menos,el("b",{text:`×${v.n}`}),mais);
+      const del=el("button",{type:"button",class:"nb-chip-bt nb-ic-bt nb-del",title:"Remover vaga","aria-label":"Remover vaga"}); del.append(nbIco("lixo")); del.addEventListener("click",e=>{ e.stopPropagation(); vagas.splice(vi,1); ativa=Math.min(ativa,vagas.length-1); desenhar(); });
+      ac.append(mv(-1,"cima","Subir vaga"),mv(1,"baixo","Descer vaga"),del);
+      cab.append(el("span",{class:"cj-n",text:String(vi+1)}),em,nm,qtd,tipo,ac); cd.append(cab);
+      const chips=el("div",{class:"nb-vg-chips"}); v.b.forEach((b,bi)=>chips.append(chip(v,vi,b,bi)));
+      if(!v.b.length) chips.append(el("span",{class:"muted small",text:vi===ativa?"Adicione builds pelo catálogo →":"Sem build ainda"}));
+      else if(v.b.length<NB_OPC_MAX&&vi===ativa) chips.append(el("span",{class:"muted small",text:`Pode somar até ${NB_OPC_MAX-v.b.length} ${NB_OPC_MAX-v.b.length===1?"opção":"opções"}`}));
+      cd.append(chips); listaVagas.append(cd); }); };
+  const desenharResumo=()=>{ const np=nbJog(vagas.filter(v=>v.g==="p")), nt=nbJog(vagas), no=nt-np, op=vagas.filter(v=>v.b.length>1).length;
+    resumo.textContent=""; resumo.append(el("span",{class:"tag",text:`Principais ${np}`}),el("span",{class:"tag mute",text:`Opcionais ${no}`}),el("span",{class:"tag",text:np===nt?`${np} ${np===1?"jogador":"jogadores"}`:`${np} a ${nt} jogadores`}));
+    if(op) resumo.append(el("span",{class:"tag mute",text:`${op} ${op===1?"vaga":"vagas"} com opções`})); };
+  const desenharCatalogo=()=>{ catalogo.textContent=""; const v=vagas[ativa];
+    aviso.textContent=v?`Adicionando na vaga ${ativa+1}: ${v.e?v.e+" ":""}${v.f||"sem nome"}${v.b.length>=NB_OPC_MAX?" (cheia: "+NB_OPC_MAX+" opções)":""}`:"Nenhuma vaga selecionada: cada build escolhida vira uma vaga nova.";
+    const f=q.value.trim().toLowerCase(); const alvoF=v?(NB_FUNCS.find(x=>x[1]===v.f)||[])[1]||"":"";
+    const out=alvos.filter(b=>!f||[b.t,b.au,b.wc&&codeName(b.wc)].some(x=>String(x||"").toLowerCase().includes(f)))
+      .map(b=>({b,sug:!!alvoF&&nbFuncDe(b)===alvoF})).sort((x,y)=>y.sug-x.sug);
+    if(!out.length) catalogo.append(el("p",{class:"muted small",text:"Nenhuma build com esse nome."}));
+    out.forEach(({b,sug})=>{ const naVaga=!!v&&v.b.some(x=>x.id===b.id), usos=vagas.filter(x=>x.b.some(y=>y.id===b.id)).length;
+      const row=el("div",{class:"nb-cp-it"+(naVaga?" on":"")}); const im=b.w?fullImg(b.w,"nico"):null; row.append(im||el("span"));
+      const tx=el("div",{class:"nb-cp-tx"}); tx.append(el("b",{text:b.t||b.nome||""}),el("small",{class:"muted",text:[b.wc&&codeName(b.wc),contName(b.k),sug?"sugerida para "+alvoF:"",usos?`em ${usos} ${usos===1?"vaga":"vagas"}`:""].filter(Boolean).join(" · ")})); row.append(tx);
+      const add=el("button",{type:"button",class:"bc-more"+(naVaga?" on":""),text:!v?"+ Nova vaga":naVaga?"Na vaga":"+ Adicionar"});
+      add.disabled=!!v&&(naVaga||v.b.length>=NB_OPC_MAX);
+      add.addEventListener("click",()=>{ if(!v){ const fn=nbFuncDe(b), fx=NB_FUNCS.find(x=>x[1]===fn); vagas.push({f:fn||"",e:fx?fx[0]:"",g:"p",n:1,b:[nbSnapBuild(b)]}); ativa=vagas.length-1; }
+        else v.b.push(nbSnapBuild(b)); desenhar(); });
+      const nova=el("button",{type:"button",class:"bc-more",text:"Vaga nova",title:"Criar outra vaga só com esta build"});
+      nova.addEventListener("click",()=>{ const fn=nbFuncDe(b), fx=NB_FUNCS.find(x=>x[1]===fn); vagas.push({f:fn||"",e:fx?fx[0]:"",g:"p",n:1,b:[nbSnapBuild(b)]}); ativa=vagas.length-1; desenhar(); });
+      row.append(add); if(v) row.append(nova); catalogo.append(row); }); };
+  const desenhar=()=>{ desenharResumo(); desenharVagas(); desenharCatalogo(); };
+  q.addEventListener("input",desenharCatalogo);
+  desenhar();
+
   const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:pre?"Salvar alterações":"Salvar composição"});
-  save.addEventListener("click",()=>{ const min=Math.max(1,Math.min(20,Math.round(+mi.value)||1)), max=Math.max(min,Math.min(20,Math.round(+ma.value)||min)); mi.value=String(min); ma.value=String(max);
-    if(!nome.value.trim()||!picked.size){ err.hidden=false; err.textContent="Dê um nome à composição e escolha pelo menos uma build."; return; }
-    const escolhidas=[...picked.values()].sort((a,b)=>(a.g==="p"?0:1)-(b.g==="p"?0:1));
-    if(!escolhidas.some(x=>x.g==="p")){ err.hidden=false; err.textContent="Marque pelo menos uma build como principal."; return; }
-    const c={...(pre||{}),tipo:"comp",id:pre&&pre.id||nbId(nome.value),t:nome.value.trim(),au:au.value.trim()||"Visitante",ks:[...K.st],k:[...K.st][0]||"",desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:pre&&pre.votos||0,min,max,
-      p:escolhidas.filter(x=>x.g==="p").map(x=>x.b),o:escolhidas.filter(x=>x.g==="o").map(x=>x.b)};
+  save.addEventListener("click",()=>{ const falha=t=>{ err.hidden=false; err.textContent=t; err.scrollIntoView({block:"center",behavior:"smooth"}); };
+    const prontas=vagas.filter(v=>v.b.length);
+    if(!nome.value.trim()) return falha("Dê um nome à composição.");
+    if(!prontas.length) return falha("Crie pelo menos uma vaga com uma build.");
+    if(prontas.length<vagas.length) return falha("Há vaga sem build: adicione uma build ou remova a vaga.");
+    if(!prontas.some(v=>v.g==="p")) return falha("Marque pelo menos uma vaga como principal.");
+    const ord=[...prontas.filter(v=>v.g==="p"),...prontas.filter(v=>v.g==="o")];
+    const v=ord.map(x=>({f:(x.f||"").trim()||(x.b[0].t||""),e:x.e||"",g:x.g,n:x.n||1,b:x.b.slice(0,NB_OPC_MAX)}));
+    const min=nbJog(v.filter(x=>x.g==="p")), max=nbJog(v);
+    const c={...(pre||{}),tipo:"comp",id:pre&&pre.id||nbId(nome.value),t:nome.value.trim(),au:au.value.trim()||"Visitante",ks:[...K.st],k:[...K.st][0]||"",desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:pre&&pre.votos||0,min,max,v,
+      /* p/o: a opção padrão de cada vaga, para leitores antigos contarem os jogadores certo */
+      p:v.filter(x=>x.g==="p").flatMap(x=>Array(x.n).fill(x.b[0])),o:v.filter(x=>x.g==="o").flatMap(x=>Array(x.n).fill(x.b[0]))};
     delete c.local; delete c.repo; delete c.cloud; delete c._qs; delete c._qi; delete c._refresh;
     try{ store.set("nbAuthor",au.value.trim()); }catch(e){}
-    const fim=()=>{ nbView="comp"; try{ store.set("nb:view",nbView); }catch(e){} nbOpen=c.id; nbRender(); setTimeout(()=>{ const card=document.querySelector("#nbBox .bcard.open"); if(card) card.scrollIntoView({behavior:"smooth",block:"center"}); },100); };
+    const fim=()=>{ nbView="comp"; nbSubVaga=null; try{ store.set("nb:view",nbView); }catch(e){} nbOpen=c.id; nbRender(); setTimeout(()=>{ const card=document.querySelector("#nbBox .bcard.open"); if(card) card.scrollIntoView({behavior:"smooth",block:"center"}); },100); };
     if(NB_CLOUD){ save.disabled=true; save.textContent="Publicando…"; const o2={...c}; delete o2.id; delete o2.votos;
       nbApi("nb_builds",{method:"POST",body:JSON.stringify({id:c.id,data:o2}),headers:{Prefer:"return=minimal"}}).then(async r=>{ if(!r.ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a composição ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent=pre?"Salvar alterações":"Salvar composição"; }); return; }
     const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); fim(); });
