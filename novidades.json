@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-30T00:53:12Z",
+   "titulo": "Live: avisos sonoros de entrada e saída",
+   "itens": [
+    "Quem entra na sala de voz ouve um toque ascendente; quem sai ouve um toque descendente.",
+    "Os dois sons são diferentes e respeitam o volume e a saída de áudio escolhidos na sala.",
+    "Quem entra não ouve o próprio aviso; com o áudio da sala desligado, os avisos também ficam mudos."
+   ]
+  },
+  {
    "t": "2026-11-30T00:43:27Z",
    "titulo": "Composições com filtros e cards das builds",
    "itens": [
