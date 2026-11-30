@@ -720,6 +720,52 @@ async function simular(p) {
     { armaInicial, armaMarcado, armaLimpo, armaPronto });
   await p.evaluate(() => { localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc"); NB_CLOUD = false; NB_REPO = []; nbRefreshAll(); });
 
+  /* 8d. Nuvem: peças salvas como texto (formato antigo) não podem impedir a lista de builds.
+     Antes, gbStrip estourava na primeira build e "Todas"/martelo+arco ficavam vazias. */
+  const errosAntesNuvem = erros.length;
+  await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc");
+    const mk = (id, t, w, texto) => {
+      const wc = w.replace(/^T\d_/, "").replace(/@\d$/, "");
+      const b = { id, t, au: "Teste", k: "", ks: [""], data: "2026-11-28", votos: 0, w, wc, cloud: true };
+      if (texto) Object.assign(b, { o: "", h: "T8_HEAD_PLATE_SET1", a: "T8_ARMOR_PLATE_SET1", s: "T8_SHOES_PLATE_SET1", c: "T8_CAPE", p: "T8_POTION_BERSERK", f: "T8_MEAL_SANDWICH" });
+      else Object.assign(b, { o: [], h: ["T8_HEAD_PLATE_SET1"], a: ["T8_ARMOR_PLATE_SET1"], s: ["T8_SHOES_PLATE_SET1"], c: ["T8_CAPE"], p: ["T8_POTION_BERSERK"], f: ["T8_MEAL_SANDWICH"] });
+      return b;
+    };
+    NB_CLOUD = true;
+    NB_REPO = [mk("nu-arco", "Arco da nuvem", "T8_2H_BOW", true), mk("nu-martelo", "Martelo da nuvem", "T8_2H_HAMMER", true), mk("nu-espada", "Espada da nuvem", "T8_MAIN_SWORD", false)];
+    NB_ALL = []; nbLine = []; nbCont = []; nbRefreshAll();
+    document.querySelectorAll("#bSrc button")[1].click();
+    for (let i = 0; i < 40 && !document.querySelector("#nbBox .nb-view"); i++) await esp(100);
+    nbView = "build"; nbRender();
+  });
+  await p.waitForSelector("#nbBox .bweapons .msel-b");
+  const lerNuvem = () => p.evaluate(() => ({ resumo: document.querySelector("#nbBox .bweapons .msel-v")?.textContent.trim(),
+    linhas: [...nbLine], cards: document.querySelectorAll("#nbBox .bcard:not(.open)").length,
+    contagem: document.getElementById("nbCount")?.textContent.trim(),
+    vazias: [...document.querySelectorAll("#nbBox .nb-sec .empty")].map(x => x.textContent.trim()),
+    normalizado: NB_ALL.every(b => ["o", "h", "a", "s", "c", "p", "f"].every(s => b[s] == null || Array.isArray(b[s]))) }));
+  const nuvemTodas = await lerNuvem();
+  await p.click("#nbBox .bweapons .msel-b");
+  const rotulosNuvem = await p.locator("#nbBox .bweapons .msel-o .msel-t").allTextContents();
+  for (const alvo of ["Martelos", "Arcos"]) {
+    const i = rotulosNuvem.findIndex(x => x && x.startsWith(alvo));
+    if (i >= 0) await p.locator("#nbBox .bweapons .msel-o input").nth(i).check();
+  }
+  await p.click("#nbBox .bweapons .msel-f .btn");
+  const nuvemMarcadas = await lerNuvem();
+  await p.click("#nbBox .bweapons > .msel-x");
+  const nuvemLimpa = await lerNuvem();
+  conf("Nuvem: builds com peças em texto aparecem no Todas e no filtro de Arma",
+    nuvemTodas.normalizado && nuvemTodas.cards === 3 && nuvemTodas.contagem === "3 builds" && !nuvemTodas.vazias.length &&
+    nuvemMarcadas.linhas.length === 2 && nuvemMarcadas.cards === 2 && nuvemMarcadas.contagem === "2 builds" &&
+    nuvemLimpa.resumo === "Todas" && nuvemLimpa.linhas.length === 0 && nuvemLimpa.cards === 3 &&
+    erros.length === errosAntesNuvem,
+    { nuvemTodas, rotulosNuvem, nuvemMarcadas, nuvemLimpa, erros: erros.slice(errosAntesNuvem) });
+  await p.evaluate(() => { localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc"); nbLine = []; nbCont = []; NB_CLOUD = false; NB_REPO = []; NB_ALL = []; nbRefreshAll(); });
+
   /* 8b. Criar build: a habilidade de poção/capa já vem com o item, sem seletor */
   const auto = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));

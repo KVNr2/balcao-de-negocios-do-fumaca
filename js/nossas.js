@@ -19,6 +19,8 @@ const nbResolve = m => { const id=typeof m==="string"?m:m&&m.id; return (NB_ALL|
 function nbPrepBuild(b){
   if(!b||nbIsComp(b)) return;
   if(!b.wc&&b.w) b.wc=b.w.replace(/^T\d_/,"").replace(/@\d$/,"");
+  /* loadouts importados antes podem trazer as peças como texto; o resto do site espera listas */
+  for(const sl of ["o","h","a","s","c","p","f"]) if(typeof b[sl]==="string") b[sl]=b[sl]?[b[sl]]:[];
   if(b.wc&&!b.l&&typeof W2LINE!=="undefined"&&W2LINE) b.l=W2LINE[b.wc]||"";
   if(!b.nome) b.nome=b.t||codeName(b.wc||"");
 }
