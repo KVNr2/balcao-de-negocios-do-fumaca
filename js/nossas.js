@@ -174,9 +174,9 @@ function nbGrupoCard(v,i,c){
 function nbCompCard(c){
   const open=nbOpen===c.id;
   const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("nb-comp",open,()=>{ nbOpen=open?null:c.id; nbSubVaga=null; nbRender(); });
-  const vs=nbVagas(c), b0=nbResolve(vs[0]&&vs[0].b[0]);
-  const wi=b0&&b0.w?fullImg(b0.w,"nico zbig"):null;
-  top.append(wi||el("span",{class:"btile nb-cmp-ic",text:"≡"}));
+  const vs=nbVagas(c);
+  /* sem ícone de capa: a arma da 1ª vaga parecia uma build solta repetida; as vagas abaixo já mostram tudo */
+  card.classList.add("nb-sem-capa");
   mid.append(el("h4",{text:c.t}));
   nbConts(c).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"})));
   if(nbConts(c).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(c).length-3)}));
@@ -324,9 +324,9 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     document.addEventListener("click",ev=>{ if(!box.isConnected||pn.hidden||box.contains(ev.target)) return; open(false); });
     box.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!pn.hidden){ ev.stopPropagation(); open(false); tr.focus(); } });
     paint(); return {st,box}; };
-  const K=msel((GBC||[]).map(c=>[c.k,c.nome]).concat(Object.entries(CONT_EXTRA)).concat([["","Outro"]]),{ph:"Selecione um ou mais conteúdos…"}), T=msel(["PvE","PvP","Solo","Grupo","Fame Farm","Tank","Healer","DPS","Suporte","Mobilidade"].map(x=>[x,x]),{max:6,ph:"Selecione até 6 características…"});
+  const K=msel(NB_TIPOS,{ph:"Selecione um ou mais tipos (os mesmos do bot da guilda)…"}), T=msel(["PvE","PvP","Solo","Grupo","Fame Farm","Tank","Healer","DPS","Suporte","Mobilidade"].map(x=>[x,x]),{max:6,ph:"Selecione até 6 características…"});
   const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"});
-  const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da build",nome),fld("Autor",au),); body.append(g1); { const l1=el("div",{class:"nb-f nb-wide"}); l1.append(el("span",{text:"Conteúdo (escolha um ou mais)"}),K.box); const l2=el("div",{class:"nb-f nb-wide"}); l2.append(el("span",{text:"Características (opcional, aparecem como etiquetas no cartão)"}),T.box); body.append(l1,l2); } body.append(fld("Descrição",ds));
+  const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da build",nome),fld("Autor",au),); body.append(g1); { const l1=el("div",{class:"nb-f nb-wide"}); l1.append(el("span",{text:"Tipo (escolha um ou mais)"}),K.box); const l2=el("div",{class:"nb-f nb-wide"}); l2.append(el("span",{text:"Características (opcional, aparecem como etiquetas no cartão)"}),T.box); body.append(l1,l2); } body.append(fld("Descrição",ds));
   body.append(el("h4",{text:"Peças e habilidades"}),el("p",{class:"muted small",text:"Clique em uma casa para escolher a peça e as habilidades dela. Use Set 1 / Set 2 para montar uma alternativa (no Set 2 só a mão secundária muda)."}));
   let SKD={i:{},s:{}}; try{ SKD=await skLoad()||SKD; }catch(e){}
   let sk=SETS[0].sk; const setBar=el("div",{class:"seg nb-sets",role:"group","aria-label":"Set"}); const wrap=el("div",{class:"nb-vg"}); const grid=el("div",{class:"kx-g nb-kg"}); const pick=el("div",{class:"nb-pick"}); const exBox=el("div",{class:"nb-ex"}); wrap.append(grid); const qBox=el("section",{class:"nb-q"}); const QS={}; if(pre&&pre.q) Object.assign(QS,pre.q); body.append(setBar,wrap,qBox,exBox,pick);
@@ -462,11 +462,11 @@ async function nbFormComp(pre){
   const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Comp de Brumas 5v5"}), au=el("input",{type:"text",maxlength:"40",placeholder:"Seu nome"});
   try{ au.value=store.get("nbAuthor")||""; }catch(e){}
   if(pre){ nome.value=pre.t||""; if(pre.au) au.value=pre.au; }
-  const K=nbMultiCheck((GBC||[]).map(c=>[c.k,c.nome]).concat(Object.entries(CONT_EXTRA)).concat([["","Outro"]]),"Selecione um ou mais conteúdos…");
+  const K=nbMultiCheck(NB_TIPOS,"Selecione um ou mais tipos (os mesmos do bot da guilda)…");
   if(pre) (pre.ks||[pre.k||""]).forEach(k=>K.st.add(k));
   const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"}); if(pre&&pre.desc) ds.value=pre.desc;
   const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da composição",nome),fld("Autor",au));
-  const lk=el("div",{class:"nb-f nb-wide"}); lk.append(el("span",{text:"Conteúdo (escolha um ou mais)"}),K.box);
+  const lk=el("div",{class:"nb-f nb-wide"}); lk.append(el("span",{text:"Tipo (escolha um ou mais)"}),K.box);
   body.append(g1,lk,fld("Descrição",ds));
 
   /* ---- estado: vagas, cada uma com 1..NB_OPC_MAX builds ---- */

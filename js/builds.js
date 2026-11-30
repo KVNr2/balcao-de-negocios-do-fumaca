@@ -670,6 +670,9 @@ function buildCard(b,opts={}){
   IMG_TIER=oldTier; return card;
 }
 const CONT_EXTRA = {COLETA:"Coleta"};   // tipos de conteúdo que só existem nas Nossas builds
+/* tipos das Nossas builds/composições: os mesmos botões do painel de builds do bot (bp:<chave>) */
+const NB_TIPOS = [["fixa","Fixa"],["dg","Dg de grupo"],["small","Small"],["zvz","ZvZ"],["gank","Gank"]];
+NB_TIPOS.forEach(([k,n])=>{ CONT_EXTRA[k]=n; });
 const contName = k => { const c=(GBC||[]).find(x=>x.k===k); return c?c.nome:(CONT_EXTRA[k]||k); };
 let GBC = null;
 function renderBuilds(){
