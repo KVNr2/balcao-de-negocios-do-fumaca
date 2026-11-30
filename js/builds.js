@@ -1,5 +1,5 @@
 /* ================= aba Builds: cartões com ícones + combinações do Top Comps ================= */
-let COMPS = null, bLine = [], bSort = "pop", bOpen = null, W2LINE = null, CODE2EN = null, bCompMode = "", bView = "build";
+let COMPS = null, bLine = [], bSort = "pop", bOpen = null, W2LINE = null, CODE2EN = null, bCompMode = [], bView = "build", cOpen = null;
 const ROLE_PT = {rdps:"Dano à distância", mdps:"Dano corpo a corpo", front:"Frente", frontdps:"Frente e dano", healer:"Curandeiro"};
 const LINE_ICON = {espada:"MAIN_SWORD",machado:"MAIN_AXE",maca:"MAIN_MACE",martelo:"MAIN_HAMMER",lanca:"MAIN_SPEAR",bordao:"2H_QUARTERSTAFF",adaga:"MAIN_DAGGER",luvas:"2H_KNUCKLES_SET1",arco:"2H_BOW",besta:"2H_CROSSBOW",metamorfo:"2H_SHAPESHIFTER_SET1",fogo:"MAIN_FIRESTAFF",gelo:"MAIN_FROSTSTAFF",arcano:"MAIN_ARCANESTAFF",sagrado:"MAIN_HOLYSTAFF",natureza:"MAIN_NATURESTAFF",maldito:"MAIN_CURSEDSTAFF"};
 let GB = null, bCont = [];
@@ -40,14 +40,34 @@ function synergyOf(b){
   return res;
 }
 const fmtN = n => Number.isInteger(n)?String(n):n.toFixed(1).replace(".",",");
-function compCard(r){
-  const {c,hit}=r; const card=el("div",{class:"ccard"});
+const normCode = c => String(c||"").replace(/^T[0-9]+_/,"").replace(/@[0-9]+$/,"");
+const COMP_GEAR = [["h","cabeca"],["a","peito"],["s","botas"],["c","cape"],["o","off"]];
+const compLineOf = s => W2LINE&&W2LINE[normCode(s&&s.arma)];
+/* o mesmo filtro de arma da aba Builds vale para composições: a linha escolhida tem que aparecer em alguma vaga */
+const compLineOk = l => { if(!l) return false; const L=gbLinha({l}); return !!L&&L.soma>=L.min; };
+const compSpec = c => Math.max(0,...(c.slots||[]).map(s=>{ const l=compLineOf(s), L=l&&gbLinha({l}); return L?L.soma:0; }));
+const compKey = c => c&&c.id!=null?String(c.id):String(c&&c.nome||"");
+const compData = () => `Fonte: Albion Online Builds (Top Comps) e AlbionOnlineGrind (Group Builds). Atualizado em ${(COMPS&&COMPS.atualizado||"").split("-").reverse().join("/")||" breve"}.`;
+function compTags(c){
   const hd=el("div",{class:"cc-h"}); hd.append(el("b",{text:c.nome}));
   if(c.votos) hd.append(el("span",{class:"tag",text:`${c.votos} votos`}));
   if(c.tier) hd.append(el("span",{class:"tag tier-"+c.tier,text:"tier "+c.tier}));
+  if(c.grupo) hd.append(el("span",{class:"tag",text:c.grupo==="grind"?"Grind":"Top Comps"}));
   (c.modos||[]).slice(0,2).forEach(m=>{ if(m) hd.append(el("span",{class:"tag",text:MODO_PT[m]||m})); });
   hd.append(el("small",{class:"muted",text:`${c.slots.length} jogadores${c.atualizado?", atualizada em "+c.atualizado.split("-").reverse().join("/"):""}`}));
-  card.append(hd);
+  return hd;
+}
+function openComp(c){
+  cOpen=compKey(c); bOpen=null; bView="comp"; renderBuilds();
+  const box=$("bComps"); if(box) box.scrollIntoView({block:"start",behavior:"smooth"});
+}
+function compCard(r,opts={}){
+  const {c,hit}=r; const card=el("div",{class:"ccard"+(opts.noOpen?"":" link")});
+  if(!opts.noOpen){ card.tabIndex=0; card.title="Ver as builds desta composição";
+    const open=()=>openComp(c);
+    card.addEventListener("click",open);
+    card.addEventListener("keydown",e=>{ if(e.target!==card) return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(); } }); }
+  const hd=compTags(c); if(!opts.noOpen) hd.append(el("span",{class:"cc-open",text:"Ver builds →"})); card.append(hd);
   const row=el("div",{class:"cc-row"}); const groups=[]; const idx=new Map();
   c.slots.forEach((s,i)=>{ if(idx.has(s.arma)){ groups[idx.get(s.arma)].n++; } else { idx.set(s.arma,groups.length); groups.push({s,n:1,me:false}); } if(i===hit) groups[idx.get(s.arma)].me=true; });
   groups.sort((x,y)=>(y.me-x.me)); const show=groups.slice(0,8);
@@ -56,25 +76,86 @@ function compCard(r){
   card.append(row); return card;
 }
 function goBuild(code){ const other=(GB||[]).find(x=>x.wc===code); if(!other) return false; bCont=[]; bLine=[]; bOpen=other.id; renderBuilds(); const t2=document.querySelector(".bcard.open"); if(t2) t2.scrollIntoView({block:"center",behavior:"smooth"}); return true; }
+/* uma build por jogador da composição: usa o código da arma e, quando há várias builds da mesma arma,
+   escolhe a que mais bate com elmo/peito/botas/capa/mão secundária da vaga */
+function buildsForComp(c){
+  if(!GB) return []; gbPrep();
+  const idx=new Map();
+  for(const b of GB){ const k=normCode(b.wc||b.w); if(k&&!idx.has(k)) idx.set(k,[]); idx.get(k).push(b); }
+  const used=new Set();
+  return (c.slots||[]).map(s=>{
+    const arr=idx.get(normCode(s.arma))||[]; let best=null,bestScore=-1;
+    for(const b of arr){ if(used.has(b.id)&&arr.length>1) continue;
+      let score=0; for(const [bk,sk] of COMP_GEAR){ const want=normCode(s[sk]); if(want&&(b[bk]||[]).some(x=>normCode(x)===want)) score++; }
+      if(score>bestScore){ bestScore=score; best=b; } }
+    if(!best&&arr.length) best=arr[0];
+    if(best) used.add(best.id);
+    const wants=COMP_GEAR.filter(([,sk])=>s[sk]).length;
+    return {s,b:best,exact:!!best&&bestScore===wants};
+  });
+}
+function renderCompDetail(c){
+  const wrap=el("div",{class:"cc-detail"}), head=el("div",{class:"ccd-head"});
+  const back=el("button",{type:"button",class:"cc-back",text:"← Todas as composições"});
+  back.addEventListener("click",()=>{ cOpen=null; renderBuilds(); }); head.append(back);
+  head.append(el("h3",{class:"orn",text:c.nome}),compTags(c));
+  if(c.autor) head.append(el("p",{class:"small muted",text:`Por ${c.autor}.`}));
+  wrap.append(head);
+  const found=buildsForComp(c), ok=found.filter(x=>x.b).length;
+  wrap.append(el("p",{class:"small muted",text:`${ok} de ${c.slots.length} builds encontradas no catálogo da comunidade. Clique em “Ver detalhes” em qualquer card para ver a build completa.`}));
+  const grid=el("div",{class:"ccb-grid"});
+  found.forEach((x,i)=>{
+    const box=el("div",{class:"ccb"}), lab=el("div",{class:"ccb-h"});
+    lab.append(el("span",{class:"tag",text:`${i+1}. ${x.s.papel||codeName(x.s.arma)}`}));
+    lab.append(el("small",{class:"muted",text:x.b?(x.exact?"build da vaga":"build parecida"):"sem build cadastrada"})); box.append(lab);
+    if(x.b){ box.append(buildCard(x.b)); }
+    else { const miss=el("div",{class:"bcard ccb-miss"}); miss.append(tile(x.s.arma,codeName(x.s.arma),"Sem build cadastrada")); box.append(miss); }
+    grid.append(box);
+  });
+  wrap.append(grid,el("p",{class:"tiny muted",text:compData()})); return wrap;
+}
 /* vista separada "Composições" dentro de Builds da comunidade: Top Comps + Group Builds do AlbionOnlineGrind */
+function ensureCompBuilds(){
+  if(GB||renderCompsList._g) return false;
+  renderCompsList._g=1;
+  need("builds-grind").then(d=>{ GB=d.builds; GBC=d.conteudos; GB_DATE=d.atualizado; gbPrep();
+    renderCompsList._g=0; if(bView==="comp") renderBuilds(); }).catch(()=>{ renderCompsList._g=0; });
+  return true;
+}
 function renderCompsList(){
   const box=$("bComps"); if(!box) return; box.textContent="";
-  const top=el("div",{class:"cc-top"}); top.append(el("h3",{class:"orn",text:"Composições"}));
-  if(!COMPS){ top.append(el("span",{class:"muted small",text:"Abrindo as composições…"})); box.append(top); return; }
-  const modos=[...new Set(COMPS.comps.flatMap(c=>c.modos||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"pt"));
-  const seg=el("div",{class:"seg sm wrap",role:"group","aria-label":"Modo da composição"});
-  [["","Todas"]].concat(modos.map(m=>[m,MODO_PT[m]||m])).forEach(([k,t])=>{
-    const bt=el("button",{type:"button",text:t,"aria-pressed":String(bCompMode===k)});
-    bt.addEventListener("click",()=>{ bCompMode=k; renderBuilds(); }); seg.append(bt);
-  });
-  const lista=COMPS.comps.filter(c=>!bCompMode||(c.modos||[]).includes(bCompMode))
-    .slice().sort((a,b)=>((+b.votos)||0)-((+a.votos)||0)||String(a.nome).localeCompare(String(b.nome),"pt"));
-  top.append(seg,el("span",{class:"muted small",text:`${lista.length} ${lista.length===1?"composição":"composições"}`}));
-  box.append(top);
-  if(!lista.length){ box.append(el("p",{class:"empty",text:"Nenhuma composição neste modo."})); return; }
-  const pg=pgSlice("bComps",lista,[bCompMode].join("|"),renderBuilds), grid=el("div",{class:"cc-grid"});
+  buildIdx();
+  if(!COMPS){ box.append(el("div",{class:"cc-top"},el("h3",{class:"orn",text:"Composições"}),el("span",{class:"muted small",text:"Abrindo as composições…"}))); return; }
+  const sel=cOpen?COMPS.comps.find(c=>compKey(c)===cOpen):null;
+  if(cOpen&&!sel) cOpen=null;
+  if(sel){
+    if(ensureCompBuilds()){ box.append(el("div",{class:"cc-top"},el("h3",{class:"orn",text:"Composições"}),el("span",{class:"muted small",text:"Abrindo as builds…"}))); return; }
+    box.append(renderCompDetail(sel)); return;
+  }
+  /* mesmos filtros da aba Builds: conteúdo, arma (a linha escolhida tem que estar na composição) e spec */
+  const modos=new Map(); COMPS.comps.forEach(c=>(c.modos||[]).forEach(m=>{ if(m) modos.set(m,(modos.get(m)||0)+1); }));
+  msel($("bCont"),{label:"Conteúdo",all:`Todas (${COMPS.comps.length} composições)`,
+    opts:[...modos].sort((a,b)=>a[0].localeCompare(b[0],"pt")).map(([m,n])=>({k:m,t:MODO_PT[m]||m,n})),
+    sel:bCompMode,onChange:s=>{ bCompMode=s; cOpen=null; renderBuilds(); }});
+  const nl=new Map(); COMPS.comps.forEach(c=>{ const seen=new Set(); (c.slots||[]).forEach(s=>{ const l=compLineOf(s); if(l) seen.add(l); }); seen.forEach(l=>nl.set(l,(nl.get(l)||0)+1)); });
+  msel($("bWeapons"),{label:"Arma",all:"Todas",
+    opts:Object.entries(LINE_ICON).filter(([l])=>nl.has(l)||bLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),
+    sel:bLine,onChange:s=>{ bLine=s; cOpen=null; renderBuilds(); }});
+  const rf=$("bRefresh"); if(rf) rf.hidden=true;
+  const only=$("bOnlyMine").checked;
+  const lista=COMPS.comps.filter(c=>
+    (!bCompMode.length||(c.modos||[]).some(m=>bCompMode.includes(m)))&&
+    (!bLine.length||(c.slots||[]).some(s=>bLine.includes(compLineOf(s))))&&
+    (!only||(c.slots||[]).some(s=>compLineOk(compLineOf(s)))));
+  if(bSort==="nome") lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),"pt"));
+  else if(bSort==="spec") lista.sort((a,b)=>compSpec(b)-compSpec(a)||String(a.nome).localeCompare(String(b.nome),"pt"));
+  else lista.sort((a,b)=>((+b.votos)||0)-((+a.votos)||0)||String(a.nome).localeCompare(String(b.nome),"pt"));
+  const ct=$("bCount"); if(ct) ct.textContent=`${lista.length} ${lista.length===1?"composição":"composições"}`;
+  box.append(el("div",{class:"cc-top"},el("h3",{class:"orn",text:"Composições"})));
+  if(!lista.length){ box.append(el("p",{class:"empty",text:"Nenhuma composição com estes filtros. A arma escolhida precisa estar em alguma vaga da composição."})); return; }
+  const pg=pgSlice("bComps",lista,[bCompMode.join(","),bLine.join(","),only,bSort].join("|"),renderBuilds), grid=el("div",{class:"cc-grid"});
   pg.items.forEach(c=>grid.append(compCard({c,hit:-1})));
-  box.append(grid,pg.bar,el("p",{class:"tiny muted",text:`Fonte: Albion Online Builds (Top Comps) e AlbionOnlineGrind (Group Builds). Atualizado em ${(COMPS.atualizado||"").split("-").reverse().join("/")||" breve"}.`}));
+  box.append(grid,pg.bar,el("p",{class:"tiny muted",text:compData()}));
 }
 function synergyPanel(b){
   const box=el("div",{class:"bsyn"});
@@ -564,10 +645,12 @@ function renderBuilds(){
   const sec=$("p-builds"), vw=$("bView");
   if(vw){ vw.textContent=""; [["build","Builds"],["comp","Composições"]].forEach(([k,t])=>{
     const bt=el("button",{type:"button",text:t,"aria-pressed":String(bView===k)});
-    bt.addEventListener("click",()=>{ bView=k; renderBuilds(); }); vw.append(bt); }); }
+    bt.addEventListener("click",()=>{ if(k!==bView){ cOpen=null; bOpen=null; } bView=k; renderBuilds(); }); vw.append(bt); }); }
   const cb=$("bComps"); if(cb) cb.hidden=bView!=="comp";
-  for(const q of [".row-ctl",".bfilters",".blist",".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=bView==="comp"; }
+  /* os filtros de conteúdo/arma continuam visíveis nas duas vistas; só a lista de builds sai */
+  for(const q of [".blist",".cols"]){ const x=sec&&sec.querySelector(q); if(x) x.hidden=bView==="comp"; }
   const barraGeral=BLD_GERAIS.get("bList"); if(barraGeral&&bView==="comp") barraGeral.hidden=true;
+  const rf=$("bRefresh"); if(rf) rf.hidden=bView==="comp";
   if(!COMPS&&!renderBuilds._l){ renderBuilds._l=1;
     Promise.all([need("comps").catch(()=>null),need("comps-grind").catch(()=>null)]).then(([a,b])=>{
       const antigo=(a&&Array.isArray(a.comps))?a.comps:[], novo=(b&&Array.isArray(b.comps))?b.comps:[];

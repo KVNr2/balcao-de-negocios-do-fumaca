@@ -146,6 +146,52 @@ async function simular(p) {
     compView.botoes.join("|") === "Builds|Composições" && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
     compView.tiles > 0 && compView.fonte && compView.grind && compView.volta, compView);
 
+  /* 8c. Composição clicável: abre com um card de build por jogador e volta à lista */
+  const compOpen = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bView button:nth-child(2)"); i++) await esp(100);
+    document.querySelector("#bView button:nth-child(2)").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
+    const primeiro = document.querySelector("#bComps .ccard"); if (primeiro) primeiro.click();
+    for (let i = 0; i < 100 && !document.querySelector("#bComps .cc-detail .bcard"); i++) await esp(100);
+    const titulo = (document.querySelector("#bComps .ccd-head .orn") || {}).textContent || "";
+    const c = (COMPS && COMPS.comps || []).find(x => x.nome === titulo);
+    const r = { detail: !!document.querySelector("#bComps .cc-detail"),
+      cards: document.querySelectorAll("#bComps .cc-detail .bcard").length,
+      slots: c ? c.slots.length : 0, back: !!document.querySelector("#bComps .cc-back"), titulo };
+    const back = document.querySelector("#bComps .cc-back"); if (back) back.click();
+    r.lista = !!document.querySelector("#bComps .cc-grid") && !document.querySelector("#bComps .cc-detail");
+    const volta = document.querySelector("#bView button:first-child"); if (volta) volta.click();
+    r.volta = !document.getElementById("bList").hidden && document.getElementById("bComps").hidden;
+    return r;
+  });
+  conf("Composição abre com um card por build e volta à lista",
+    compOpen.detail && compOpen.cards > 0 && compOpen.cards === compOpen.slots && compOpen.back && compOpen.lista && compOpen.volta, compOpen);
+
+  /* 8d. Composições usam os mesmos filtros de Builds; a arma escolhida tem que estar na composição */
+  const compFiltro = await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bView button:nth-child(2)"); i++) await esp(100);
+    document.querySelector("#bView button:nth-child(2)").click();
+    for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
+    const controles = !!document.querySelector("#bCont .msel-b") && !!document.querySelector("#bWeapons .msel-b") &&
+      !document.querySelector(".bfilters").hidden && !document.querySelector(".row-ctl").hidden;
+    const alvo = "arco"; bLine = [alvo]; bCompMode = []; renderBuilds();
+    const cards = [...document.querySelectorAll("#bComps .ccard")];
+    const nomes = cards.map(c => (c.querySelector(".cc-h b") || {}).textContent || "");
+    const comps = nomes.map(n => (COMPS && COMPS.comps || []).find(c => c.nome === n)).filter(Boolean);
+    const r = { controles, cards: comps.length, todos: comps.length > 0 && comps.every(c =>
+      (c.slots || []).some(s => W2LINE && W2LINE[normCode(s.arma)] === alvo)),
+      count: (document.getElementById("bCount").textContent || "") };
+    bLine = []; renderBuilds();
+    const volta = document.querySelector("#bView button:first-child"); if (volta) volta.click();
+    return r;
+  });
+  conf("Filtro de arma da aba Builds vale para as composições",
+    compFiltro.controles && compFiltro.cards > 0 && compFiltro.todos && /composi/.test(compFiltro.count), compFiltro);
+
   /* 8a. Tag: base vem da maestria da linha, item da spec da arma e árvore da soma das specs */
   const tg = await p.evaluate(() => {
     const b = GB.find(x => x.l === "metamorfo"); if (!b) return { erro: "sem build de metamorfo" };
@@ -732,6 +778,20 @@ async function simular(p) {
     const badge = document.querySelector("#t-compras .fl").textContent; localStorage.removeItem("compras"); LC = [];
     return { cards, linhas, q: t.q, origem: t.origem.length, feito: salvo.some(i => i.feito), badge }; });
   conf("lista de compras soma, separa por cidade e marca comprado", lc.cards === 2 && lc.linhas === 2 && lc.q === 16 && lc.origem === 2 && lc.feito && /1 item/.test(lc.badge), lc);
+
+  /* 17. Salas de voz: aviso sonoro de quem entra e de quem sai, com tons diferentes */
+  const avisos = await p.evaluate(() => {
+    const entrou = window.vzMudancaPresenca(["a", "b", "eu"], ["a", "eu", "c"], "eu");
+    const saiu = window.vzMudancaPresenca(["a", "b", "eu"], ["a", "eu"], "eu");
+    const soEu = window.vzMudancaPresenca([], ["eu"], "eu");
+    const ambos = window.vzMudancaPresenca(["a"], ["b"], "eu");
+    const wavEntra = window.vzTom("entrar"), wavSai = window.vzTom("sair");
+    return { entrou, saiu, soEu, ambos, wav: /^data:audio\/wav;base64,/.test(wavEntra) && /^data:audio\/wav;base64,/.test(wavSai),
+      dif: wavEntra !== wavSai, tam: wavEntra.length > 1000 && wavSai.length > 1000 };
+  });
+  conf("Live: sons de entrar e sair são diferentes e ignoram a própria pessoa",
+    avisos.entrou.join() === "entrar" && avisos.saiu.join() === "sair" && avisos.soEu.length === 0 &&
+    avisos.ambos.join() === "entrar,sair" && avisos.wav && avisos.dif && avisos.tam, avisos);
 
   conf("nenhum erro de script no fim", erros.length === 0, erros.slice(0, 5));
   await b.close();

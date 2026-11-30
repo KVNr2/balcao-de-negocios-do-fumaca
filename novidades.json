@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-30T00:43:27Z",
+   "titulo": "Composições com filtros e cards das builds",
+   "itens": [
+    "A vista Composições usa os mesmos filtros de Conteúdo, Arma, Spec e Ordem da aba Builds.",
+    "Filtrar por arma agora mostra só as composições que têm aquela arma em uma vaga.",
+    "Clicar numa composição abre um card de build para cada jogador."
+   ]
+  },
+  {
    "t": "2026-11-30T00:19:00Z",
    "titulo": "Composições em vista própria nas Builds da Comunidade",
    "itens": [

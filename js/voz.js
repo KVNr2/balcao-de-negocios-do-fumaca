@@ -24,6 +24,7 @@
   var mic = null, micOn = true, somOn = true, volGeral = 1;
   var pessoas = [], conns = {}, ctx = null, medidor = 0, loc = null;
   var tela = null, vt = {}, canais = [], pretoT = 0, avEnviado = null;
+  var presencaPronta = false, sonsTocados = [], sonsUri = {};
   function meuAv(){ var v = ls("lv:avatar"); return typeof v === "string" ? v : ""; }
 
   function ls(k, v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} return null; }
@@ -36,6 +37,53 @@
   }
   function rnd(n){ var a = new Uint8Array(n), s = ""; crypto.getRandomValues(a); for(var i = 0; i < n; i++) s += "abcdefghijklmnopqrstuvwxyz0123456789"[a[i] % 36]; return s; }
   function erro(t){ var e = $("vzErr"); e.textContent = t || ""; e.hidden = !t; }
+  /* Avisos de presença: toques gerados aqui mesmo (sem arquivo e sem rede). Entrar sobe, sair desce — são
+     diferentes até para quem está ouvindo a sala de olhos fechados. Seguem o volume e a saída escolhidos. */
+  function wavNotas(notas){
+    var taxa = 22050, dur = 0.16, n = Math.floor(taxa * (notas.length * dur + 0.02)), b = new Uint8Array(44 + n * 2);
+    function txt(s, o){ for(var i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); }
+    function n32(v, o){ b[o] = v & 255; b[o + 1] = (v >> 8) & 255; b[o + 2] = (v >> 16) & 255; b[o + 3] = (v >> 24) & 255; }
+    txt("RIFF", 0); n32(36 + n * 2, 4); txt("WAVE", 8); txt("fmt ", 12); n32(16, 16);
+    b[20] = 1; b[21] = 0; b[22] = 1; b[23] = 0; n32(taxa, 24); n32(taxa * 2, 28); b[32] = 2; b[33] = 0; b[34] = 16; b[35] = 0;
+    txt("data", 36); n32(n * 2, 40);
+    for(var i = 0; i < n; i++){
+      var t = i / taxa, k = Math.min(notas.length - 1, Math.floor(t / dur)), local = t - k * dur;
+      var env = Math.min(1, local / 0.012) * Math.exp(-local * 14);
+      var v = (Math.sin(2 * Math.PI * notas[k] * local) * 0.85 + Math.sin(4 * Math.PI * notas[k] * local) * 0.15) * env * 0.5;
+      var pcm = Math.max(-1, Math.min(1, v)), val = pcm < 0 ? pcm * 32768 : pcm * 32767;
+      b[44 + i * 2] = val & 255; b[45 + i * 2] = (val >> 8) & 255;
+    }
+    var bin = "";
+    for(var j = 0; j < b.length; j += 8192) bin += String.fromCharCode.apply(null, b.subarray(j, j + 8192));
+    return "data:audio/wav;base64," + btoa(bin);
+  }
+  function tomUri(tipo){
+    if(!sonsUri[tipo]) sonsUri[tipo] = wavNotas(tipo === "sair" ? [523.25, 349.23] : [783.99, 1046.5]);
+    return sonsUri[tipo];
+  }
+  function tocarSom(tipo){
+    if(!dentro || !somOn) return;
+    try{
+      var a = new Audio(tomUri(tipo)), saida = $("vzSaida") && $("vzSaida").value;
+      a.volume = Math.min(1, Math.max(0, volGeral)) * 0.4;
+      if(saida && a.setSinkId) a.setSinkId(saida).catch(function(){});
+      var pp = a.play(); if(pp && pp.catch) pp.catch(function(){});
+      sonsTocados.push(tipo); if(sonsTocados.length > 20) sonsTocados.shift();
+    }catch(e){}
+  }
+  function eventosPresenca(antesIds, depoisIds, euId){
+    var antes = {}, depois = {}, ev = [];
+    antesIds.forEach(function(id){ antes[id] = 1; });
+    depoisIds.forEach(function(id){ depois[id] = 1; });
+    if(depoisIds.some(function(id){ return id !== euId && !antes[id]; })) ev.push("entrar");
+    if(antesIds.some(function(id){ return id !== euId && !depois[id]; })) ev.push("sair");
+    return ev;
+  }
+  function avisarPresenca(antesIds, depoisIds){
+    eventosPresenca(antesIds, depoisIds, eu).forEach(function(tipo, i){
+      setTimeout(function(){ tocarSom(tipo); }, i * 260);
+    });
+  }
   function esperaIce(pc){
     return new Promise(function(ok){
       if(pc.iceGatheringState === "complete") return ok();
@@ -398,7 +446,9 @@
       if(g !== gen || !dentro) return;
       falhas = 0;
       if(!r || !r.ok){ sair(r && r.err === "cheia" ? "A sala está cheia (máximo de " + MAX + " pessoas)." : ((r && r.err) || "Perdi a conexão com a sala.")); return; }
+      var antesIds = pessoas.map(function(p){ return p.eu; });
       var antes = pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join(); pessoas = r.pessoas || [];
+      var depoisIds = pessoas.map(function(p){ return p.eu; });
       var ids = {}; pessoas.forEach(function(p){ ids[p.eu] = 1; });
       Object.keys(conns).forEach(function(k){ if(!ids[k]) fecharConn(k); });
       (r.sinais || []).forEach(function(s){
@@ -414,6 +464,8 @@
         if(!conns[p.eu] && souIniciador(p)) ofertar(p, g);
       });
       gerirTela(g, ids);
+      if(presencaPronta) avisarPresenca(antesIds, depoisIds); // a primeira resposta só monta a sala; não toca para quem já estava
+      presencaPronta = true;
       if(antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join()){ desenharGente(); desenharCanais(); }
       $("vzSt").textContent = pessoas.length + (pessoas.length === 1 ? " pessoa na sala" : " pessoas na sala"); $("vzSt").classList.add("on");
       if(Date.now() - usadoT > 300000){ usadoT = Date.now(); rpc("voz_usar", { p_sala: sala, p_eu: eu, p_privada: privadaNova }).then(listarCanais).catch(function(){}); }
@@ -498,14 +550,14 @@
       mic = null;
       erro(e && e.name === "NotAllowedError" ? "Microfone não liberado: você entra só ouvindo. Libere o microfone no cadeado do navegador e entre de novo para falar." : e && e.name === "Tempo" ? "O navegador não respondeu ao pedido do microfone: você entra só ouvindo." : "Não achei um microfone: você entra só ouvindo.");
     }).then(function(){
-      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; tela = null; gen++; loc = {}; usadoT = 0; falhas = 0;
+      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; tela = null; gen++; loc = {}; usadoT = 0; falhas = 0; presencaPronta = false;
       micOn = true; somOn = true; $("vzSom").dataset.on = "1"; $("vzSom").setAttribute("aria-label", "Silenciar o áudio da sala");
       $("vzMic").disabled = !mic; aplicarMicOn(); if(mic) ligarMedidor("eu", mic);
       modo(true); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);
     });
   }
   function sair(texto){
-    var era = dentro; dentro = false; entrando = false; $("vzCriar").disabled = false; gen++; clearTimeout(timer); clearInterval(medidor); medidor = 0;
+    var era = dentro; dentro = false; entrando = false; presencaPronta = false; $("vzCriar").disabled = false; gen++; clearTimeout(timer); clearInterval(medidor); medidor = 0;
     pararTela(); Object.keys(vt).forEach(fecharVt);
     Object.keys(conns).forEach(fecharConn); fecharMic(); loc = null; pessoas = [];
     var v = $("vzVideo"); if(v) v.srcObject = null; $("vzStage").hidden = true;
@@ -602,7 +654,9 @@
     var antigo = window.renderLive; window.renderLive = function(){ if(antigo) antigo(); listarCanais(); }; // ao abrir a aba, já mostra as salas
     listarCanais(); setInterval(listarCanais, 8000);
   }
-  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length }; };
+  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6) }; };
+  window.vzMudancaPresenca = eventosPresenca; // diagnóstico/teste: quais avisos uma mudança de lista geraria
+  window.vzTom = tomUri; // diagnóstico/teste: o áudio gerado para cada aviso
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();
 
