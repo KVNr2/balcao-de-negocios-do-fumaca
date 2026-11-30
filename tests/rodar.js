@@ -124,18 +124,22 @@ async function simular(p) {
   });
   conf("Composições do AlbionOnlineGrind alimentam a sinergia", cg.n > 100 && cg.fonte && cg.slots > 0 && cg.total > 193 && cg.usa, cg);
 
-  /* 8b. Builds da comunidade: vista separada "Composições", com cards e voltando para "Builds" */
+  /* 8b. Pela comunidade: vista separada "Composições", com cards e voltando para "Individuais" */
   const compView = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
     document.getElementById("t-builds").click();
     for (let i = 0; i < 100 && !document.querySelector("#bView button"); i++) await esp(100);
     const botoes = [...document.querySelectorAll("#bView button")].map(x => x.textContent.trim());
+    const origem = [...document.querySelectorAll("#bSrc button")].map(x => x.textContent.trim());
     const comp = document.querySelector("#bView button:nth-child(2)"); if (comp) comp.click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const cards = [...document.querySelectorAll("#bComps .ccard")];
     const ref = document.querySelector("#bList .bcard"), cs = cards[0] && getComputedStyle(cards[0]), rs = ref && getComputedStyle(ref);
-    const r = { botoes, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
+    const r = { botoes, origem, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
       listaEscondida: document.getElementById("bList").hidden,
+      estrela: (() => { const card = cards[0], star = card && card.querySelector(".favstar");
+        if (!card || !star) return false; const cr = card.getBoundingClientRect(), sr = star.getBoundingClientRect();
+        return star.dataset.tab === "comps" && sr.top < cr.top + 60 && sr.left > cr.left + cr.width / 2; })(),
       tiles: cards[0] ? cards[0].querySelectorAll(".btile").length : 0,
       classe: !!(cards[0] && cards[0].classList.contains("bcard")),
       padrao: !!ref && !!cs && ["backgroundImage", "borderRadius", "fontFamily"].every(k => cs[k] === rs[k]),
@@ -151,8 +155,10 @@ async function simular(p) {
     return r;
   });
   conf("Builds da comunidade: vista separada de composições com cards no padrão das abas",
-    compView.botoes.join("|") === "Builds|Composições" && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
-    compView.tiles > 0 && compView.classe && compView.padrao && compView.t8 && compView.botao && compView.fonte && compView.grind && compView.volta, compView);
+    compView.botoes.join("|") === "Individuais|Composições" && compView.origem.join("|") === "Pela comunidade|Nossos" &&
+    compView.visivel && compView.listaEscondida && compView.cards > 0 &&
+    compView.tiles > 0 && compView.classe && compView.padrao && compView.t8 && compView.botao && compView.fonte && compView.grind &&
+    compView.estrela && compView.volta, compView);
 
   /* 8c. Composição clicável: abre com um card de build por jogador e volta à lista */
   const compOpen = await p.evaluate(async () => {
@@ -178,9 +184,8 @@ async function simular(p) {
       }),
       icones: [...document.querySelectorAll("#bComps .cc-detail .blist .bc-kit li")].every(li => li.children.length === 1 && li.firstElementChild.tagName === "IMG") &&
         !document.querySelector("#bComps .cc-detail .blist img.nico-off"),
-      estrela: (() => { const card = document.querySelector("#bComps .cc-detail .blist>.bcard"), star = card && card.querySelector(".favstar");
-        if (!card || !star) return false; const cr = card.getBoundingClientRect(), sr = star.getBoundingClientRect();
-        return sr.top < cr.top + 90 && sr.left > cr.left + cr.width / 2; })(),
+      /* dentro da composição são builds: não pode haver estrela de favorito */
+      semFav: !document.querySelector("#bComps .cc-detail .favstar"),
       slots: c ? c.slots.length : 0, back: !!document.querySelector("#bComps .cc-back"), titulo,
       fechado: document.querySelectorAll("#bComps .cc-detail .bcard.open").length === 0 &&
         [...document.querySelectorAll("#bComps .cc-detail .bc-tog")].every(b => /Ver detalhes/.test(b.textContent)),
@@ -215,32 +220,36 @@ async function simular(p) {
   });
   conf("Composição abre detalhes da build na própria página e recolhe",
     compOpen.detail && compOpen.listaBuilds && compOpen.cards > 0 && compOpen.cards === compOpen.slots && compOpen.imagens > 0 && compOpen.t8 &&
-    compOpen.icones && compOpen.estrela && compOpen.fechado && compOpen.mesmoPadrao && compOpen.semPainel && compOpen.abre && compOpen.semCusto && compOpen.recolhe &&
+    compOpen.icones && compOpen.semFav && compOpen.fechado && compOpen.mesmoPadrao && compOpen.semPainel && compOpen.abre && compOpen.semCusto && compOpen.recolhe &&
     compOpen.abreCorpo && compOpen.recolheCorpo && compOpen.back && compOpen.lista && compOpen.volta, compOpen);
 
-  /* 8c-2. No celular a estrela fica no topo e as miniaturas não viram quadrados vazios */
+  /* 8c-2. No celular a estrela fica no topo do card da composição e as miniaturas não viram quadrados vazios */
   await p.setViewportSize({ width: 390, height: 844 });
   const compEstreito = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
     document.querySelector("#bView button:nth-child(2)").click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
-    document.querySelector("#bComps .ccard").click();
+    const cardLista = document.querySelector("#bComps .ccard"), star = cardLista && cardLista.querySelector(".favstar");
+    const cr = cardLista && cardLista.getBoundingClientRect(), sr = star && star.getBoundingClientRect();
+    const r = { tela: innerWidth, largura: cr && Math.round(cr.width), cabe: !!cr && cr.width <= innerWidth + 2,
+      estrelaTopo: !!sr && !!cr && sr.top < cr.top + 60,
+      estrelaDireita: !!sr && !!cr && sr.left > cr.left + cr.width / 2,
+      semFavDetalhe: false, semVazios: false, colunas: 0 };
+    cardLista.click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .cc-detail .bcard"); i++) await esp(100);
     const visivel = document.querySelector("#bComps .cc-detail .blist>.bcard"); if (visivel) visivel.scrollIntoView({ block: "center" });
     await esp(1200);
-    const card = document.querySelector("#bComps .cc-detail .blist>.bcard"), star = card && card.querySelector(".favstar");
-    const cr = card && card.getBoundingClientRect(), sr = star && star.getBoundingClientRect();
-    const r = { tela: innerWidth, largura: cr && Math.round(cr.width), cabe: !!cr && cr.width <= innerWidth + 2,
-      estrelaTopo: !!sr && !!cr && sr.top < cr.top + 90,
-      estrelaDireita: !!sr && !!cr && sr.left > cr.left + cr.width / 2,
-      semVazios: [...document.querySelectorAll("#bComps .cc-detail .blist .bc-kit li")].every(li => li.children.length === 1 && li.firstElementChild.tagName === "IMG") &&
-        !document.querySelector("#bComps .cc-detail .blist img.nico-off"),
-      colunas: getComputedStyle(document.querySelector("#bComps .cc-detail .blist .bc-kit")).gridTemplateColumns.split(" ").length };
+    r.semFavDetalhe = !document.querySelector("#bComps .cc-detail .favstar");
+    r.semVazios = [...document.querySelectorAll("#bComps .cc-detail .blist .bc-kit li")].every(li => li.children.length === 1 && li.firstElementChild.tagName === "IMG") &&
+      !document.querySelector("#bComps .cc-detail .blist img.nico-off");
+    const kit = document.querySelector("#bComps .cc-detail .blist .bc-kit");
+    r.colunas = kit ? getComputedStyle(kit).gridTemplateColumns.split(" ").length : 0;
     document.querySelector("#bComps .cc-back").click();
     return r;
   });
-  conf("Composição no celular: estrela no topo e ícones sem quadrados vazios",
-    compEstreito.cabe && compEstreito.estrelaTopo && compEstreito.estrelaDireita && compEstreito.semVazios && compEstreito.colunas === 3, compEstreito);
+  conf("Composição no celular: estrela no topo do card da composição e ícones sem quadrados vazios",
+    compEstreito.cabe && compEstreito.estrelaTopo && compEstreito.estrelaDireita && compEstreito.semFavDetalhe &&
+    compEstreito.semVazios && compEstreito.colunas === 3, compEstreito);
   await p.setViewportSize({ width: 1440, height: 1000 });
 
   /* 8d. Composições usam os mesmos filtros de Builds; a arma escolhida tem que estar na composição */
@@ -422,23 +431,24 @@ async function simular(p) {
     pvSet.pressionados.join("|") === "true|false" && pvSet.trocados.join("|") === "false|true" &&
     pvSet.muda && pvSet.set === 1, pvSet);
 
-  /* 8a. Favoritos: estrela e filtro "Só favoritos" nas abas Builds e PvP */
+  /* 8a. Favoritos: estrela e filtro "Só favoritos" em Builds, Composições e PvP (não dentro do detalhe da composição) */
   const fv = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
-    const testar = async (tab, aba, lista) => {
+    const testar = async (tab, aba, lista, vistaComp) => {
       document.getElementById(aba).click();
-      if (tab === "builds") document.querySelectorAll("#bSrc button")[0].click();
+      if (vistaComp) document.querySelector("#bView button:nth-child(2)").click();
+      else if (tab === "builds") document.querySelectorAll("#bSrc button")[0].click();
       for (let i = 0; i < 80 && !document.querySelector(`${lista}>.bcard`); i++) await esp(100);
       const card = document.querySelector(`${lista}>.bcard`);
       const star = card && card.querySelector(".favstar"), key = star && star.dataset.k;
       if (!star) return { tab, erro: "sem estrela" };
       const ip = card && card.querySelector(".ip-badge");
       const estrelaGrande = star.getBoundingClientRect().width >= 28;
-      const ipNoFim = !!ip && !!ip.closest(".bc-act") && ip.getBoundingClientRect().top > star.getBoundingClientRect().top;
+      const ipNoFim = !ip || (!!ip.closest(".bc-act") && ip.getBoundingClientRect().top > star.getBoundingClientRect().top);
       const antes = FAV.has(tab, key);
       star.click();
       const ligou = FAV.has(tab, key) !== antes;
-      const ctl = document.querySelector(`#p-${tab} .bsortrow .favonly input`);
+      const ctl = document.querySelector(`#p-${vistaComp ? "builds" : tab} .bsortrow .favonly input`);
       if (ctl) { ctl.checked = true; ctl.dispatchEvent(new Event("change")); }
       await esp(250);
       const cards = [...document.querySelectorAll(`${lista}>.bcard`)];
@@ -446,15 +456,17 @@ async function simular(p) {
       if (ctl) { ctl.checked = false; ctl.dispatchEvent(new Event("change")); await esp(200); }
       const voltarFav = [...document.querySelectorAll(`${lista} .favstar`)].find(x => x.dataset.k === key);
       if (voltarFav && FAV.has(tab, key) !== antes) voltarFav.click();
-      return { tab, estrela: true, ligou, filtro: !!ctl, soFav, restaurado: FAV.has(tab, key) === antes, estrelaGrande, ipNoFim };
+      return { tab, estrela: true, ligou, filtro: !!ctl, soFav,
+        restaurado: FAV.has(tab, key) === antes, estrelaGrande, ipNoFim };
     };
-    const builds = await testar("builds", "t-builds", "#bList");
-    const pvp = await testar("pvp", "t-pvp", "#pvList");
-    return { builds, pvp };
+    const builds = await testar("builds", "t-builds", "#bList", false);
+    const comps = await testar("comps", "t-builds", "#bComps .cc-grid", true);
+    const pvp = await testar("pvp", "t-pvp", "#pvList", false);
+    return { builds, comps, pvp };
   });
-  conf("Favoritos: estrela e “Só favoritos” funcionam em Builds e PvP",
-    fv.builds.estrela && fv.builds.ligou && fv.builds.filtro && fv.builds.soFav && fv.builds.restaurado && fv.builds.estrelaGrande && fv.builds.ipNoFim &&
-    fv.pvp.estrela && fv.pvp.ligou && fv.pvp.filtro && fv.pvp.soFav && fv.pvp.restaurado && fv.pvp.estrelaGrande && fv.pvp.ipNoFim, fv);
+  const fvOk = x => x.estrela && x.ligou && x.filtro && x.soFav && x.restaurado && x.estrelaGrande && x.ipNoFim;
+  conf("Favoritos: estrela e “Só favoritos” filtram Builds, Composições e PvP",
+    fvOk(fv.builds) && fvOk(fv.comps) && fvOk(fv.pvp), fv);
 
   /* 8a. O card fechado inteiro aparenta ser clicável: hover muda fundo e borda */
   const estiloCard = () => p.evaluate(() => { const c = document.querySelector("#pvList>.bcard"), s = getComputedStyle(c);
@@ -501,6 +513,7 @@ async function simular(p) {
     const constmk = (id, t, w, k) => ({ id, t, au: "Teste", k, ks: [k], data: "2026-11-28", votos: 0, w, wc: w.replace(/^T\d_/, "").replace(/@\d$/, "") });
     nbSaveMine([constmk("nc-a", "Build A", "T8_MAIN_SWORD", ""), constmk("nc-b", "Build B", "T8_2H_HAMMER", "")]);
     nbRefreshAll(); nbView = "build"; nbRender();
+    const viewBotoes = [...document.querySelectorAll("#nbBox .nb-view button")].map(b => b.textContent.trim());
     const fechado = document.querySelector("#nbBox .bcard:not(.open)");
     const padraoFechado = !!fechado && !!fechado.querySelector(".bc-show") && getComputedStyle(fechado.querySelector(".bgear")).display === "none";
     const voto = fechado && fechado.querySelector(".nb-vote"), ip = fechado && fechado.querySelector(".ip-badge");
@@ -536,12 +549,13 @@ async function simular(p) {
       tipo: salvo.tipo, p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, min: salvo.min, max: salvo.max,
       cartao: !!cartao, aberto, sozinha, volta: !!document.querySelector("#nbBox .bcard.nb-comp.open"),
       texto: cartao ? /Composição de teste/.test(cartao.textContent) : false,
-      padraoFechado, votoCompacto, view: nbView
+      padraoFechado, votoCompacto, view: nbView, viewBotoes
     };
     return resultado;
   });
   conf("Nossas builds: composição agrupa builds e alterna entre build sozinha e composição",
-    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto && nc.padraoFechado && nc.votoCompacto && nc.view === "comp", nc);
+    nc.tipo === "comp" && nc.p === 2 && nc.o === 0 && nc.min === 2 && nc.max === 3 && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto &&
+    nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Individuais|Composições", nc);
   await p.setViewportSize({ width: 390, height: 844 });
   const ncEstreito = await p.evaluate(() => {
     nbView = "comp"; nbRender();

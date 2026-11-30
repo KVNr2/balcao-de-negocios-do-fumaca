@@ -9,7 +9,7 @@
 const LS="favs:v2", LSO="favsOnly:v1", PONTE_F="http://127.0.0.1:47832/favoritos";
 const TABLES={ encantar:{id:"enTable",ctl:"#p-encantar .row-ctl"}, cozinha:{id:"ckTable",ctl:"#p-cozinha .row-ctl"}, fazenda:{id:"fzTable",ctl:"#p-fazenda .row-ctl"},
   trab:{id:"wkTable",ctl:"#p-trab .row-ctl"}, mk:{id:"mkTable",ctl:"#p-mk .row-ctl"}, mercado:{id:"bmTable",ctl:"#p-mercado .row-ctl"} };
-const RENDER={ refino:"renderOf", craft:"renderOf", encantar:"renderEN", cozinha:"renderCook", fazenda:"renderFZ", trab:"renderWK", mk:"renderMk", mercado:"renderBM", builds:"renderBuilds", pvp:"renderPvp" };
+const RENDER={ refino:"renderOf", craft:"renderOf", encantar:"renderEN", cozinha:"renderCook", fazenda:"renderFZ", trab:"renderWK", mk:"renderMk", mercado:"renderBM", builds:"renderBuilds", comps:"renderBuilds", pvp:"renderPvp" };
 /* controles de seleção que não valem enquanto só os favoritos aparecem */
 const IGN={ refino:["#ofCat","#ofFind","#ofTier","#ofEnch"], craft:["#ofCat","#ofFind","#ofTier","#ofEnch","#ofQual"], encantar:["#enGroup","#enTier"],
   cozinha:["[data-ck]","#ckBuilds","#ckEnc"], fazenda:["[data-fz]"], mk:["#mkFind","#mkCat","#mkSub","#mkTier","#mkEnch","#mkOnly"],
@@ -26,7 +26,7 @@ window.FAV={
   on:tab=>!!ONLY[tab],
   has,
   list:tab=>Object.entries(DB.d[tab]||{}).map(([k,v])=>({k,c:v&&typeof v==="object"?v:null})),
-  /* listas de cards (Builds/PvP) usam os mesmos favoritos; a estrela vai dentro do card */
+  /* estrela nos cards de build, composição e PvP; cada lista tem seu próprio “Só favoritos” */
   star:(tab,k)=>star(tab,k,null),
   only:(tab,host)=>{ if(!host) return null; let l=host.querySelector(".favonly"); if(!l){ l=mkOnly(); host.append(l); } syncOnly(l,tab); return l; }
 };

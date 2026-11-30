@@ -246,14 +246,19 @@ details.spunlock>summary{cursor:pointer;padding:10px 0;font-weight:600;color:var
 .cc-top h3{margin:0}
 .cc-top .seg.sm{justify-self:start}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:10px}
-.ccard{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
+.ccard{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:16px;background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:none}
+/* a estrela é da composição: fica no topo do card, sem ocupar a lista de armas */
+.ccard>.cc-fav{position:absolute;top:10px;right:10px;z-index:2}
+.ccard>.cc-fav .favstar{box-sizing:border-box;width:34px;height:34px;margin:0;padding:6px}
+.ccard>.cc-fav .favstar svg{width:20px;height:20px}
+.ccard.cc-favcard .cc-h{padding-right:40px}
 .cc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cc-row{display:flex;gap:10px;flex-wrap:wrap}
 .cc-row .btile{padding:6px;border-radius:12px;border:1px solid transparent}
 .cc-row .btile.me{border-color:var(--saffron);background:#0f1a30}
 .cc-row .btile.link{cursor:pointer}
 .cc-row .btile.link:hover{border-color:#3a4a6a}
-@media (max-width:640px){ .cc-grid{grid-template-columns:1fr} .ccard{padding:12px} .bgear img{width:40px;height:40px} }
+@media (max-width:640px){ .cc-grid{grid-template-columns:1fr} .ccard{padding:12px} .ccard>.cc-fav{top:8px;right:8px} .ccard.cc-favcard .cc-h{padding-right:38px} .bgear img{width:40px;height:40px} }
 @media (max-width:420px){ .cc-h,.cc-row{gap:6px} .ccd-head .orn{font-size:1.15rem} }
 .cc-more{align-self:center;font:700 .9rem var(--f-mono);color:var(--smoke);padding:0 6px}
 /* composição aberta: um card de build por jogador da vaga */

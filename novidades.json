@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-30T02:58:54Z",
+   "titulo": "Builds: nomes mais claros e favoritos organizados",
+   "itens": [
+    "Builds \u003e Pela comunidade ou Nossos \u003e Individuais ou Composições",
+    "Estrela e Só favoritos nas builds e no card da composição",
+    "Sem estrela nas builds dentro da composição"
+   ]
+  },
+  {
    "t": "2026-11-30T01:49:51Z",
    "titulo": "Composições responsivas e ícones completos nos cards",
    "itens": [

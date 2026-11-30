@@ -188,7 +188,7 @@ function nbRender(){
   const box=$("nbBox"); if(!box) return; box.textContent=""; if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); } nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});
   const view=el("div",{class:"seg nb-view",role:"group","aria-label":"O que mostrar"});
-  [["build","Builds"],["comp","Composições"]].forEach(([v,t])=>{ const b=el("button",{type:"button","aria-pressed":String(nbView===v),text:t}); b.addEventListener("click",()=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbRender(); }); view.append(b); });
+  [["build","Individuais"],["comp","Composições"]].forEach(([v,t])=>{ const b=el("button",{type:"button","aria-pressed":String(nbView===v),text:t}); b.addEventListener("click",()=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbRender(); }); view.append(b); });
   const mk=el("button",{type:"button",class:"bc-more"+(nbView==="build"?" nb-new":""),text:"+ Criar build"}); mk.addEventListener("click",()=>{ nbBackComp=null; nbForm(); });
   const mc=el("button",{type:"button",class:"bc-more"+(nbView==="comp"?" nb-new":""),text:"+ Criar composição"}); mc.addEventListener("click",()=>{ nbBackComp=null; nbFormComp(); });
   const sort=el("select",{"aria-label":"Ordem"}); [["votos","Mais votadas"],["novas","Mais novas"]].forEach(([v,t])=>sort.append(el("option",{value:v,text:t}))); sort.value=nbSort; sort.addEventListener("change",()=>{ nbSort=sort.value; nbRender(); });
@@ -440,11 +440,11 @@ async function nbFormComp(pre){
 /* ---------- troca entre comunidade e nossas ---------- */
 function nbInit(){
   const p=$("p-builds"); if(!p||p._nb) return; p._nb=1;
-  const seg=el("div",{class:"seg nb-src",id:"bSrc",role:"group","aria-label":"Origem das builds"}); const box=el("div",{id:"nbBox",hidden:true});
+  const seg=el("div",{class:"seg nb-src",id:"bSrc",role:"group","aria-label":"Origem dos equipamentos"}); const box=el("div",{id:"nbBox",hidden:true});
   const first=p.querySelector(".aside"); first.after(seg); seg.after(box);
   const hide=[...p.querySelectorAll(".row-ctl,.bfilters,#bList,.cols")];
   const set=v=>{ nbSrc=v; try{ store.set("bSrc",v); }catch(e){} seg.textContent="";
-    [["com","Builds da comunidade"],["nos","Nossas builds"]].forEach(([k,t])=>{ const b=el("button",{type:"button","aria-pressed":String(v===k),text:t}); b.addEventListener("click",()=>set(k)); seg.append(b); });
+    [["com","Pela comunidade"],["nos","Nossos"]].forEach(([k,t])=>{ const b=el("button",{type:"button","aria-pressed":String(v===k),text:t}); b.addEventListener("click",()=>set(k)); seg.append(b); });
     hide.forEach(h=>h.hidden=v==="nos"); box.hidden=v!=="nos"; first.hidden=v==="nos"; if(v==="nos") nbRender(); };
   set((()=>{ try{ return store.get("bSrc")==="nos"?"nos":"com"; }catch(e){ return "com"; } })());
 }

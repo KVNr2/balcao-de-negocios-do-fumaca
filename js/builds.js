@@ -48,6 +48,13 @@ const compLineOk = l => { if(!l) return false; const L=gbLinha({l}); return !!L&
 const compSpec = c => Math.max(0,...(c.slots||[]).map(s=>{ const l=compLineOf(s), L=l&&gbLinha({l}); return L?L.soma:0; }));
 const compKey = c => c&&c.id!=null?String(c.id):String(c&&c.nome||"");
 const compData = () => `Fonte: Albion Online Builds (Top Comps) e AlbionOnlineGrind (Group Builds). Atualizado em ${(COMPS&&COMPS.atualizado||"").split("-").reverse().join("/")||" breve"}.`;
+/* a estrela da composição vive no card da vista Composições (não nas builds que ela abre) */
+function ccFavStar(c){
+  if(typeof FAV==="undefined"||!c) return null;
+  const st=FAV.star("comps",compKey(c));
+  st.addEventListener("click",()=>{ if(FAV.on("comps")) renderBuilds(); });
+  return st;
+}
 function compTags(c){
   const hd=el("div",{class:"cc-h"}); hd.append(el("b",{text:c.nome}));
   if(c.votos) hd.append(el("span",{class:"tag",text:`${c.votos} votos`}));
@@ -62,12 +69,14 @@ function openComp(c){
   const box=$("bComps"); if(box) box.scrollIntoView({block:"start",behavior:"smooth"});
 }
 function compCard(r,opts={}){
-  const {c,hit}=r; const card=el("div",{class:"bcard ccard"+(opts.noOpen?"":" link")});
+  const {c,hit}=r, comFav=opts.fav!==false;
+  const card=el("div",{class:"bcard ccard"+(comFav?" cc-favcard":"")+(opts.noOpen?"":" link")});
   if(!opts.noOpen){ card.tabIndex=0; card.title="Ver as builds desta composição";
     const open=()=>openComp(c);
     card.addEventListener("click",open);
     card.addEventListener("keydown",e=>{ if(e.target!==card) return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(); } }); }
   const hd=compTags(c); card.append(hd);
+  if(comFav){ const fav=ccFavStar(c); if(fav){ const rt=el("div",{class:"cc-fav"}); rt.append(fav); card.append(rt); } }
   const row=el("div",{class:"cc-row"}); const groups=[]; const idx=new Map();
   c.slots.forEach((s,i)=>{ if(idx.has(s.arma)){ groups[idx.get(s.arma)].n++; } else { idx.set(s.arma,groups.length); groups.push({s,n:1,me:false}); } if(i===hit) groups[idx.get(s.arma)].me=true; });
   groups.sort((x,y)=>(y.me-x.me)); const show=groups.slice(0,8);
@@ -114,7 +123,7 @@ function renderCompDetail(c){
   const lista=el("div",{class:"blist ccd-list"});
   found.forEach((x,i)=>{
     const tags=[`${i+1}. ${x.s.papel||codeName(x.s.arma)}`,x.b?(x.exact?"build da vaga":"build parecida"):"sem build cadastrada"];
-    if(x.b){ lista.append(buildCard(x.b,{tags,tier:8})); return; }
+    if(x.b){ lista.append(buildCard(x.b,{tags,tier:8,fav:false})); return; }
     const miss=el("article",{class:"bcard"}), top=el("div",{class:"bc-top"}), mid=el("div",{class:"bc-mid"}), meta=el("div",{class:"bc-meta"});
     top.append(tile(x.s.arma,codeName(x.s.arma),null,false,[8]));
     mid.append(el("h4",{text:codeName(x.s.arma)}),meta); tags.forEach(t=>meta.append(el("span",{class:"tag",text:t})));
@@ -151,7 +160,13 @@ function renderCompsList(){
     sel:bLine,onChange:s=>{ bLine=s; cOpen=null; renderBuilds(); }});
   const rf=$("bRefresh"); if(rf) rf.hidden=true;
   const only=$("bOnlyMine").checked;
+  /* o mesmo “Só favoritos” do resto do site, agora filtrando as composições desta vista */
+  const favRow=document.querySelector("#p-builds .bsortrow");
+  const favCtl=typeof FAV!=="undefined"&&favRow?FAV.only("comps",favRow):null;
+  if(favCtl) favCtl.hidden=false;
+  const favOn=typeof FAV!=="undefined"&&FAV.on("comps");
   const lista=COMPS.comps.filter(c=>
+    (!favOn||FAV.has("comps",compKey(c)))&&
     (!bCompMode.length||(c.modos||[]).some(m=>bCompMode.includes(m)))&&
     (!bLine.length||(c.slots||[]).some(s=>bLine.includes(compLineOf(s))))&&
     (!only||(c.slots||[]).some(s=>compLineOk(compLineOf(s)))));
@@ -160,8 +175,8 @@ function renderCompsList(){
   else lista.sort((a,b)=>((+b.votos)||0)-((+a.votos)||0)||String(a.nome).localeCompare(String(b.nome),"pt"));
   const ct=$("bCount"); if(ct) ct.textContent=`${lista.length} ${lista.length===1?"composição":"composições"}`;
   box.append(el("div",{class:"cc-top"},el("h3",{class:"orn",text:"Composições"})));
-  if(!lista.length){ box.append(el("p",{class:"empty",text:"Nenhuma composição com estes filtros. A arma escolhida precisa estar em alguma vaga da composição."})); return; }
-  const pg=pgSlice("bComps",lista,[bCompMode.join(","),bLine.join(","),only,bSort].join("|"),renderBuilds), grid=el("div",{class:"cc-grid"});
+  if(!lista.length){ box.append(el("p",{class:"empty",text:favOn?"Nenhuma composição favorita nesta seleção. Desmarque “Só favoritos” para ver todas.":"Nenhuma composição com estes filtros. A arma escolhida precisa estar em alguma vaga da composição."})); return; }
+  const pg=pgSlice("bComps",lista,[bCompMode.join(","),bLine.join(","),only,bSort,favOn].join("|"),renderBuilds), grid=el("div",{class:"cc-grid"});
   pg.items.forEach(c=>grid.append(compCard({c,hit:-1})));
   box.append(grid,pg.bar,el("p",{class:"tiny muted",text:compData()}));
 }
@@ -189,7 +204,7 @@ function synergyPanel(b){
     box.append(row);
   }
   box.append(el("h4",{text:"Composições de exemplo"}));
-  const list=el("div",{class:"cc-list"}); s.comps.slice(0,4).forEach(r=>list.append(compCard(r))); box.append(list);
+  const list=el("div",{class:"cc-list"}); s.comps.slice(0,4).forEach(r=>list.append(compCard(r,{fav:false}))); box.append(list);
   box.append(el("p",{class:"tiny muted",text:`Fonte: Albion Online Builds (Top Comps) e AlbionOnlineGrind (Group Builds). Atualizado em ${(COMPS.atualizado||"").split("-").reverse().join("/")||" breve"}.`}));
   return box;
 }
@@ -603,8 +618,8 @@ function kbPanel(b){
     X.append(xg); box.append(X); }
   return box;
 }
-/* favoritos: mesma estrela e o mesmo "Só favoritos" do resto do site, agora também nos cards de build */
-function gbFavCtl(){ if(typeof FAV==="undefined") return; const row=document.querySelector("#p-builds .bsortrow"); if(row) FAV.only("builds",row); }
+/* favoritos das builds e do PvP: mesma estrela e o mesmo "Só favoritos" do resto do site */
+function gbFavCtl(){ if(typeof FAV==="undefined") return; const row=document.querySelector("#p-builds .bsortrow"); if(row){ const l=FAV.only("builds",row); if(l) l.hidden=false; } }
 function gbFavStar(b,tab){
   if(typeof FAV==="undefined"||!b||!b.id) return null;
   const st=FAV.star(tab,b.id);
@@ -641,7 +656,7 @@ function buildCard(b,opts={}){
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t})));
   const by=el("p",{class:"bc-by"}); by.append(el("span",{text:b.au?`por ${b.au}`:""}),(b.au?" · ":"")+`${b.pop} votos`);
   mid.append(meta,by); top.append(mid);
-  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); const fav=gbFavStar(b,"builds"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top);
+  const ib=albionBadge(b); const rt=el("div",{class:"bc-r"}); const fav=opts.fav===false?null:gbFavStar(b,"builds"); if(fav) rt.append(fav); if(rt.children.length) top.append(rt); card.append(top);
   card.append(gbStrip(b));
   const btn=el("button",{type:"button",class:"bc-more bc-tog","aria-expanded":String(open),text:open?"Recolher ▴":"Ver detalhes ▾"});
   btn.addEventListener("click",()=>{ bOpen=open?null:b.id; renderBuilds(); });
@@ -659,7 +674,7 @@ const contName = k => { const c=(GBC||[]).find(x=>x.k===k); return c?c.nome:(CON
 let GBC = null;
 function renderBuilds(){
   const sec=$("p-builds"), vw=$("bView");
-  if(vw){ vw.textContent=""; [["build","Builds"],["comp","Composições"]].forEach(([k,t])=>{
+  if(vw){ vw.textContent=""; [["build","Individuais"],["comp","Composições"]].forEach(([k,t])=>{
     const bt=el("button",{type:"button",text:t,"aria-pressed":String(bView===k)});
     bt.addEventListener("click",()=>{ if(k!==bView){ cOpen=null; bOpen=null; } bView=k; renderBuilds(); }); vw.append(bt); }); }
   const cb=$("bComps"); if(cb) cb.hidden=bView!=="comp";
