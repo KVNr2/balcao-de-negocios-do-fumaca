@@ -687,6 +687,39 @@ async function simular(p) {
   await p.setViewportSize({ width: 1440, height: 1000 });
   await p.evaluate(() => { localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc"); NB_CLOUD = false; NB_REPO = []; nbRefreshAll(); });
 
+  /* 8c. Nossas > Individuais: o dropbox de Arma aplica só no Pronto e o "×" volta para Todas.
+     Usa cliques reais: o erro acontecia quando um clique no × caía num widget antigo, já reconstruído. */
+  await p.evaluate(async () => {
+    const esp = ms => new Promise(f => setTimeout(f, ms));
+    document.getElementById("t-builds").click();
+    localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc");
+    NB_CLOUD = false; NB_REPO = []; NB_ALL = []; nbRefreshAll();
+    document.querySelectorAll("#bSrc button")[1].click();
+    for (let i = 0; i < 40 && !document.querySelector("#nbBox .nb-view"); i++) await esp(100);
+    const mk = (id, t, w, k) => ({ id, t, au: "Teste", k, ks: [k], data: "2026-11-28", votos: 0, w, wc: w.replace(/^T\d_/, "").replace(/@\d$/, "") });
+    nbSaveMine([mk("na", "Build A", "T8_MAIN_SWORD", ""), mk("nb", "Build B", "T8_2H_HAMMER", "")]);
+    nbRefreshAll(); nbView = "build"; nbRender();
+  });
+  await p.waitForSelector("#nbBox .bweapons .msel-b");
+  const lerArma = () => p.evaluate(() => ({ resumo: document.querySelector("#nbBox .bweapons .msel-v")?.textContent.trim(),
+    linhas: [...nbLine], cards: document.querySelectorAll("#nbBox .bcard:not(.open)").length }));
+  const armaInicial = await lerArma();
+  await p.click("#nbBox .bweapons .msel-b");
+  await p.locator("#nbBox .bweapons .msel-o input").first().check();
+  const armaMarcado = await lerArma();
+  await p.click("#nbBox .bweapons > .msel-x");
+  const armaLimpo = await lerArma();
+  await p.click("#nbBox .bweapons .msel-b");
+  await p.locator("#nbBox .bweapons .msel-o input").first().check();
+  await p.click("#nbBox .bweapons .msel-f .btn");
+  const armaPronto = await lerArma();
+  conf("Nossas > Individuais: filtro de Arma aplica no Pronto e o × volta para Todas",
+    armaInicial.resumo === "Todas" && armaMarcado.resumo !== "Todas" && armaMarcado.linhas.length === 0 &&
+    armaMarcado.cards === armaInicial.cards && armaLimpo.resumo === "Todas" && armaLimpo.linhas.length === 0 &&
+    armaLimpo.cards === armaInicial.cards && armaPronto.linhas.length === 1 && armaPronto.cards < armaInicial.cards,
+    { armaInicial, armaMarcado, armaLimpo, armaPronto });
+  await p.evaluate(() => { localStorage.removeItem("nb:mine"); localStorage.removeItem("nb:view"); localStorage.removeItem("bSrc"); NB_CLOUD = false; NB_REPO = []; nbRefreshAll(); });
+
   /* 8b. Criar build: a habilidade de poção/capa já vem com o item, sem seletor */
   const auto = await p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));

@@ -1658,15 +1658,17 @@ function mselCore(host,o){
   const muda=novo=>{ sel.clear(); novo.forEach(k=>sel.add(k)); paint(); host.dispatchEvent(new Event("change",{bubbles:true})); };
   const filtrar=()=>{ if(!q) return; const s=q.value.trim().toLowerCase(); rows.forEach(r=>r.lab.hidden=!!s&&!String(r.x.t).toLowerCase().includes(s)); };
   const build=()=>{ list.replaceChildren(); rows=opts().map(x=>{ const lab=el("label",{class:"msel-o"}), cb=el("input",{type:"checkbox"}); cb.checked=sel.has(x.k);
-      cb.addEventListener("change",()=>{ cb.checked?sel.add(x.k):sel.delete(x.k); paint(); if(o.immediate) muda([...sel]); });
+      cb.addEventListener("change",ev=>{ ev.stopPropagation(); cb.checked?sel.add(x.k):sel.delete(x.k); paint(); if(o.immediate) muda([...sel]); });
       if(x.ic){ lab.classList.add("ic"); lab.append(cb,x.ic(),el("span",{class:"msel-t",text:x.t})); } else lab.append(cb,el("span",{class:"msel-t",text:x.t}));
       if(x.n!=null) lab.append(el("span",{class:"msel-n num",text:String(x.n)})); list.append(lab); return {x,lab,cb}; }); filtrar(); };
   const ft=el("div",{class:"msel-f"}), lim=el("button",{type:"button",class:"linkbtn",text:"Limpar"}), ok=el("button",{type:"button",class:"btn sm",text:"Pronto"});
   lim.addEventListener("click",()=>muda([])); ft.append(lim,ok); p.append(ft);
   const ini=[...sel].sort().join("|");
-  const fechar=foco=>{ if(p.hidden) return; p.hidden=true; b.setAttribute("aria-expanded","false"); document.removeEventListener("pointerdown",fora,true); document.removeEventListener("keydown",esc,true);
+  /* se o filtro recria o host, os listeners do widget antigo nao podem mais mexer no novo */
+  const soltar=()=>{ document.removeEventListener("pointerdown",fora,true); document.removeEventListener("keydown",esc,true); };
+  const fechar=foco=>{ if(p.hidden) return; p.hidden=true; b.setAttribute("aria-expanded","false"); soltar();
     if(foco) b.focus(); const now=[...sel].sort().join("|"); if(now!==ini&&!o.immediate) muda([...sel]); };
-  const fora=e=>{ if(!host.contains(e.target)) fechar(false); }, esc=e=>{ if(e.key==="Escape"){ e.preventDefault(); fechar(true); } };
+  const fora=e=>{ if(!host.isConnected){ soltar(); return; } if(!host.contains(e.target)) fechar(false); }, esc=e=>{ if(!host.isConnected){ soltar(); return; } if(e.key==="Escape"){ e.preventDefault(); fechar(true); } };
   b.addEventListener("click",()=>{ if(!p.hidden) return fechar(false); p.hidden=false; b.setAttribute("aria-expanded","true"); document.addEventListener("pointerdown",fora,true); document.addEventListener("keydown",esc,true); (q||rows[0]&&rows[0].cb||ok).focus(); });
   ok.addEventListener("click",()=>fechar(true));
   if(q) q.addEventListener("input",filtrar);

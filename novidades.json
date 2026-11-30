@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-11-30T08:17:29Z",
+   "titulo": "Nossas: filtro de Arma volta ao Todas",
+   "itens": [
+    "O botao de limpar do dropbox de Arma volta a mostrar todas as builds",
+    "Marcar armas so aplica ao clicar em Pronto, sem fechar a lista no meio",
+    "Vale para Builds \u003e Builds \u003e Nossas \u003e Individuais"
+   ]
+  },
+  {
    "t": "2026-11-30T05:28:09Z",
    "titulo": "Filtros em accordion e mais organizados nas Builds e na PvP",
    "itens": [
