@@ -1241,39 +1241,39 @@
    "id": "dragonfire-patch-2",
    "titulo": "Dragonfire Patch 2",
    "data": "2026-09-23",
-   "idioma": "en",
+   "idioma": "pt",
    "curado": false,
    "links": {
     "oficial": "https://albiononline.com/changelog",
-    "geral": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1844751498217965"
+    "geral": "https://store.steampowered.com/news/app/761890/view/670628659676053949"
    },
-   "resumo": "12 mudanças de combate e 7 atualizações de conteúdo. Texto original em inglês.",
+   "resumo": "12 mudanças de combate e 7 atualizações de conteúdo. Texto oficial em português.",
    "balance": [
     {
-     "cat": "Axes",
+     "cat": "Machados",
      "itens": [
       {
-       "item": "all Axes",
-       "hab": "Internal Bleeding",
+       "item": "todos os Machados",
+       "hab": "Hemorragia Interna",
        "tipo": "mudou",
        "auto": true,
-       "nota": "To make Internal Bleeding a more viable option in large-scale PvP, its damage-over-time effect can no longer be reflected.​",
+       "nota": "Para tornar a habilidade Hemorragia Interna uma opção mais viável em PvP de grande escala, seu efeito de dano ao longo do tempo não pode mais ser refletido.​",
        "linhas": [
         {
-         "r": "Damage-over-time can no longer be reflected",
+         "r": "Dano ao longo do tempo não pode mais ser refletido",
          "texto": ""
         }
        ]
       },
       {
-       "item": "Halberd",
-       "hab": "Tear Apart",
+       "item": "Alabarda",
+       "hab": "Rasgar",
        "tipo": "mudou",
        "auto": true,
-       "nota": "AoE escalation has been added to Tear Apart’s CC resistance debuff to increase its value in group play.",
+       "nota": "A escalação em área em área foi adicionada à desvantagem de resistência a CM da habilidade Rasgar para aumentar seu valor na jogabilidade em grupo.",
        "linhas": [
         {
-         "r": "Added AoE escalation to the crowd-control resistance reduction",
+         "r": "Adicionada escalação em área à redução da resistência ao controle de multidão",
          "texto": ""
         }
        ]
@@ -1281,30 +1281,30 @@
      ]
     },
     {
-     "cat": "Holy Staffs",
+     "cat": "Cajados Sagrados",
      "itens": [
       {
-       "item": "Divine Staff",
-       "hab": "Divine Protection",
+       "item": "Cajado Divino",
+       "hab": "Proteção Divina",
        "tipo": "mudou",
        "auto": true,
-       "nota": "Divine Protection now accounts for time spent waiting to cast the second part of the combo, effectively reducing its remaining cooldown.​",
+       "nota": "A Proteção Divina agora leva em conta o tempo gasto esperando para lançar a segunda parte do combo, reduzindo efetivamente sua recarga restante.​",
        "linhas": [
         {
-         "r": "Elapsed time before casting Divinity’s Grace is refunded",
+         "r": "O tempo decorrido antes de lançar a habilidade Graça da Divindade é retornado",
          "texto": ""
         }
        ]
       },
       {
-       "item": "all Holy Staffs",
-       "hab": "Holy Flash",
+       "item": "todos os Cajados Sagrados",
+       "hab": "Luz Sagrada",
        "tipo": "nerf",
        "auto": true,
-       "nota": "Holy Flash has been the go-to spell across most content due to its reliability, overall power, and high-healing output. To allow more room for alternatives to compete, its total healing has been reduced.",
+       "nota": "A habilidade Luz Sagrada tem sido o feitiço preferido na maioria dos conteúdos devido à sua confiabilidade, poder geral e alto rendimento de cura. Para permitir mais espaço para que alternativas concorram, sua cura total foi reduzida.",
        "linhas": [
         {
-         "r": "Healing",
+         "r": "Cura",
          "de": "117",
          "para": "106"
         }
@@ -1313,17 +1313,17 @@
      ]
     },
     {
-     "cat": "Nature Staffs",
+     "cat": "Cajados da Natureza",
      "itens": [
       {
-       "item": "all Nature Staffs",
-       "hab": "Thorn Growth",
+       "item": "todos os Cajados da Natureza",
+       "hab": "Arbusto de Espinhos",
        "tipo": "mudou",
        "auto": true,
-       "nota": "Thorns should now feel smoother to use, as casting it no longer delays the next auto-attack.",
+       "nota": "Os Espinhos agora devem parecer mais fluidos ao serem usados, pois lançá-los não atrasa mais o próximo ataque automático.",
        "linhas": [
         {
-         "r": "No longer triggers auto-attack cooldown after casting",
+         "r": "Não aciona mais a recarga do ataque automático após o lançamento",
          "texto": ""
         }
        ]
@@ -1331,17 +1331,17 @@
      ]
     },
     {
-     "cat": "Quarterstaffs",
+     "cat": "Bordões",
      "itens": [
       {
-       "item": "all Quarterstaffs",
-       "hab": "Rising Blow",
+       "item": "todos os Bordões",
+       "hab": "Golpe Ascendente",
        "tipo": "mudou",
        "auto": true,
-       "nota": "Rising Blow has received an additional CC resistance debuff, giving it a stronger identity as a supportive tank tool for starting or extending crowd-control chains.​",
+       "nota": "A habilidade Golpe Ascendente recebeu uma desvantagem adicional de resistência a CM, conferindo-lhe uma identidade mais forte como uma ferramenta de tanque de suporte para iniciar ou estender cadeias de controle de multidão.​",
        "linhas": [
         {
-         "r": "Now reduces enemies’ crowd-control resistance by 15% for 4s",
+         "r": "Agora reduz a resistência de controle de multidões dos inimigos em 15% por 4s",
          "texto": ""
         }
        ]
@@ -1349,17 +1349,17 @@
      ]
     },
     {
-     "cat": "Shapeshifter Staffs",
+     "cat": "Cajados Metamorfos",
      "itens": [
       {
-       "item": "Primal Staff",
-       "hab": "Wild Onslaught",
+       "item": "Cajado Primitivo",
+       "hab": "Investida Selvagem",
        "tipo": "buff",
        "auto": true,
-       "nota": "A previous Fear duration change has been partially reverted to give the Spirit Bear’s Roar more oomph.",
+       "nota": "Uma alteração anterior na Duração do Medo foi parcialmente revertida para dar mais impacto ao Rugido do Urso.",
        "linhas": [
         {
-         "r": "Fear duration",
+         "r": "Duração do medo",
          "de": "1s",
          "para": "1.2s"
         }
@@ -1368,22 +1368,22 @@
      ]
     },
     {
-     "cat": "Spears",
+     "cat": "Lanças",
      "itens": [
       {
-       "item": "Trinity Spear",
-       "hab": "Spectral Trident",
+       "item": "Lança Trina",
+       "hab": "Tridente Espectral",
        "tipo": "mudou",
        "auto": true,
-       "nota": "Some of Trinity Spear’s power has been moved from the area buff into impact damage, reducing its reliance on stat-checking with auto-attacks and better rewarding players for successfully landing the jump.",
+       "nota": "Parte do poder da Lança Trina foi transferida do bônus de área para o Dano de impacto, reduzindo sua dependência da verificação de status com Ataques Automáticos e recompensando melhor os jogadores por aterrissar com sucesso o salto.",
        "linhas": [
         {
-         "r": "Impact damage",
-         "de": "191.65",
+         "r": "Dano do impacto",
+         "de": "191,65",
          "para": "220"
         },
         {
-         "r": "Attack speed buff",
+         "r": "Bônus de velocidade de ataque",
          "de": "85%",
          "para": "75%"
         }
@@ -1392,30 +1392,30 @@
      ]
     },
     {
-     "cat": "Swords",
+     "cat": "Espadas",
      "itens": [
       {
-       "item": "Infinity Blade",
-       "hab": "Limitbreaker",
+       "item": "Lâmina da Infinidade",
+       "hab": "Ultrapassando Limites",
        "tipo": "mudou",
        "auto": true,
-       "nota": "Limitbreaker now accounts for time spent waiting to cast the second part of the combo, effectively reducing the remaining cooldown.​",
+       "nota": "A habilidade Ultrapassando Limites agora leva em conta o tempo gasto esperando para lançar a segunda parte do combo, reduzindo efetivamente a recarga restante.​",
        "linhas": [
         {
-         "r": "Elapsed time before casting Limitbreaker is refunded",
+         "r": "O tempo decorrido antes de lançar Ultrapassando Limites é retornado",
          "texto": ""
         }
        ]
       },
       {
-       "item": "Dual Swords",
-       "hab": "Spinning Blades",
+       "item": "Espadas Duplas",
+       "hab": "Lâminas Giratórias",
        "tipo": "mudou",
        "auto": true,
-       "nota": "Spinning Blades’ crowd-control immunity now also protects against Polymorph.",
+       "nota": "A imunidade ao controle de multidão da habilidade Lâminas Giratórias agora também protege contra o Polimorfo.",
        "linhas": [
         {
-         "r": "Now also grants immunity to transformation effects while jumping",
+         "r": "Agora também concede imunidade a efeitos de transformação durante o pulo",
          "texto": ""
         }
        ]
@@ -1423,36 +1423,36 @@
      ]
     },
     {
-     "cat": "Helmets",
+     "cat": "Capacetes",
      "itens": [
       {
-       "item": "Knight Helmet",
-       "hab": "Displacement Immunity",
+       "item": "Elmo de Cavaleiro",
+       "hab": "Imunidade ao Deslocamento",
        "tipo": "buff",
        "auto": true,
-       "nota": "Displacement Immunity’s uptime has been increased, giving groups more time to move unimpeded.",
+       "nota": "O tempo de atividade da habilidade Imunidade ao deslocamento foi aumentado, dando aos Grupos mais tempo para se moverem sem impedimentos.",
        "linhas": [
         {
-         "r": "Buff duration",
+         "r": "Duração do bônus",
          "de": "6s",
-         "para": "7s (Uptime: 24% → 28%)"
+         "para": "7s (Tempo ativo: 24% → 28%)"
         }
        ]
       }
      ]
     },
     {
-     "cat": "Armors",
+     "cat": "Armaduras",
      "itens": [
       {
-       "item": "Dragonslayer Jacket",
-       "hab": "Wings of Fire",
+       "item": "Casaco Mata-dragões",
+       "hab": "Asas de Fogo",
        "tipo": "nerf",
        "auto": true,
-       "nota": "Wings of Fire has had a maximum energy cost added, limiting how much energy the ability can consume.",
+       "nota": "A habilidade Asas de Fogo teve um custo máximo de energia adicionado, limitando quanto de energia a habilidade pode Consumir.",
        "linhas": [
         {
-         "r": "Added max. energy cost",
+         "r": "Custo máximo de energia adicionado",
          "de": "0%",
          "para": "10%"
         }
@@ -1463,281 +1463,281 @@
    ],
    "secoes": [
     {
-     "id": "loot-adjustments",
-     "titulo": "Loot Adjustments",
-     "intro": "We have improved the loot for specific Dragonfire features which have been underperforming in terms of loot output:",
+     "id": "ajustes-nos-saques",
+     "titulo": "Ajustes nos Saques",
+     "intro": "Melhoramos os saques para recursos específicos de Fogo de Dragão que estavam apresentando desempenho inferior em termos de produção de saques:",
      "itens": [
       [
        "▲",
-       "Ancient Lands: Medium Ancient Lands have had their non-Drake loot from chests increased by roughly 50%"
+       "Terras Ancestrais: As Terras Ancestrais médias tiveram seus saques não relacionados a Dracos dos baús aumentados em cerca de 50%"
       ],
       [
        "▲",
-       "Ancient Lands: Large Ancient Lands have had their base loot from chests increased by roughly 140%"
+       "Terras Ancestrais: As Grandes Terras Ancestrais tiveram seus saques base dos baús aumentados em aproximadamente 140%"
       ],
       [
        "▲",
-       "Dragon Sanctuary: The chance of finding a Drake Egg in the final chest has been increased by roughly 400%"
+       "Santuário dos Dragões: As chances de encontrar um Ovo de Draco no baú final foram aumentadas em aproximadamente 400%"
       ],
       [
        "▲",
-       "Dragon Sanctuary: Base loot from chests has been increased by 100% on average"
+       "Santuário dos Dragões: Os saques base dos baús foram aumentados em 100% em média"
       ],
       [
        "•",
-       "Outlands Dragon Attacks: Base loot from chests has been approximately doubled"
+       "Ataques de Dragões nas Terras Distantes: Os saques base dos baús foram aproximadamente dobrados"
       ],
       [
        "!",
-       "Outlands Dragon Attacks: Fame is now rewarded as part of the Might payout, instead of non-tradable Tomes of Insight in the chest, to ensure all participants get Fame and not just the player who opens the chest"
+       "Ataques de Dragões nas Terras Distantes: A Fama agora é recompensada como parte do pagamento de Influência, em vez de Tomos da Visão não negociáveis nos baús, para garantir que todos os participantes recebam Fama e não apenas o jogador que abre o baú"
       ],
       [
        "!",
-       "New Dragon item drop chances (e.g. Dragon Armor items) have not been changed, so the value of the new items is maintained"
+       "As chances de drop de novos itens de Dragão (por exemplo, itens de Armadura de Dragão) não foram alteradas, portanto o valor dos novos itens é mantido"
       ]
      ]
     },
     {
-     "id": "ancient-lands-changes",
-     "titulo": "Ancient Lands Changes",
+     "id": "mudan-as-nas-terras-ancestrais",
+     "titulo": "Mudanças nas Terras Ancestrais",
      "itens": [
       [
        "•",
-       "A new feature has been added to orange-zone Ancient Lands: Item Freeze: When entering the portal, all items in a player’s inventory are ‘frozen’"
+       "Uma nova funcionalidade foi adicionada à zona laranja das Terras Ancestrais: Congelamento de Itens: Ao entrar no portal, todos os itens no inventário do jogador são ‘congelados’"
       ],
       [
        "•",
-       "A new feature has been added to orange-zone Ancient Lands: Item Freeze: These items are not dropped on death"
+       "Uma nova funcionalidade foi adicionada à zona laranja das Terras Ancestrais: Congelamento de Itens: Estes itens não são perdidos ao morrer"
       ],
       [
        "•",
-       "A new feature has been added to orange-zone Ancient Lands: Item Freeze: Any items picked up while inside the Ancient Lands are not frozen, however, and will be dropped on death"
+       "Uma nova funcionalidade foi adicionada à zona laranja das Terras Ancestrais: Congelamento de Itens: Quaisquer itens coletados dentro das Terras Ancestrais não ficarão congelados, e poderão ser perdidos ao morrer"
       ],
       [
        "•",
-       "Island chests (excluding the center island) are now unlocked by completing the island quest: This is to prevent players, particularly on the Drake Islands, from sniping the main reward and leaving the quest objective to players attempting to summon the Fire Drake"
+       "Os baús da ilha (excluindo a ilha central) agora são desbloqueados ao completar a missão da ilha: Isto é para impedir que os jogadores, particularmente nas Ilhas Draco, ataquem à distância a recompensa principal e deixem o objetivo da missão para os jogadores que tentam invocar o Draco de Fogo"
       ],
       [
        "▼",
-       "Reduced Giants’ aggro range:: 11m → 8m"
+       "O alcance de agressividade dos Gigantes foi reduzido:: 11m → 8m"
       ],
       [
        "▼",
-       "Reduced Spirit Weaver’s Drowsy Essence sleep duration: 4s → 2s"
+       "A Duração do sono da Essência Sonolenta da Condutora de Espíritos foi reduzida: 4s → 2s"
       ],
       [
        "!",
-       "Added new Bleedout revival animation"
+       "Uma nova animação de reviver com Sangramento foi adicionada"
       ]
      ]
     },
     {
-     "id": "dragon-sanctuary-changes",
-     "titulo": "Dragon Sanctuary Changes",
-     "intro": "Since the Dragonfire launch we’ve been watching and analyzing your Dragon Sanctuary runs, and we love seeing your strategies emerge to beat these bosses! In general we’re satisfied with the overall difficulty, but the Maeve fight in particular has a pretty high variance in how it unfolds. For this reason we have made some changes to Maeve that do not aim to nerf or buff her, but widen mid-fight recovery windows and change her pacing to increase more gradually. Besides that, we’ve started to see some more… cheesy strategies emerge, which we’ve tried to discourage with a few fixes and adjustments. Beyond those changes, there are some other things we may want to look at in future patches – in particular, higher-tier (8.1+) difficulty scaling. This does not necessarily mean that anything will change, but we want to keep an eye on these things. One small change we have made in this patch, though, is to reduce the potency of the Lingering Dragon Spirit.",
+     "id": "altera-es-no-santu-rio-dos-drag-es",
+     "titulo": "Alterações no Santuário dos Dragões",
+     "intro": "Desde o lançamento de Fogo de Dragão, temos observado e analisado suas aventuras no Santuário dos Dragões, e adoramos ver suas estratégias surgirem para derrotar esses chefes! Em geral, estamos satisfeitos com a dificuldade geral, mas a luta contra Maeve, em particular, tem uma variação bem alta na maneira em que acontece. Por essa razão, fizemos algumas mudanças na Maeve que não têm como objetivo nerfar ou dar bônus a ela, mas ampliar as janelas de recuperação durante a luta e alterar seu ritmo para aumentar de forma mais gradual. Além disso, começamos a ver algumas estratégias mais... apelativas surgirem, as quais tentamos desencorajar com algumas correções e ajustes. Além dessas mudanças, existem outras coisas que podemos querer analisar em futuros pacotes de atualizações – em particular, a escalabilidade de dificuldade de grau mais alto (8.1+). Isso não significa necessariamente que algo vai mudar, mas queremos ficar de olho nessas coisas. Uma pequena mudança que fizemos neste pacote de atualizações, no entanto, é reduzir a potência do Espírito de Dragão Remanescente.",
      "itens": []
     },
     {
-     "id": "maeve-changes",
-     "titulo": "Maeve Changes",
+     "id": "mudan-as-na-maeve",
+     "titulo": "Mudanças na Maeve",
      "itens": [
       [
        "▼",
-       "Adjusted fight pacing: Storm Spire appearance threshold: 80% Health → 60% Health"
+       "Ritmo de luta ajustado: Limite de aparição do Pináculo da Tempestade: 80% de Vida → 60% de Vida"
       ],
       [
        "▲",
-       "Adjusted fight pacing: Rock Spike appearance threshold: 60% Health → 80% Health"
+       "Ritmo de luta ajustado: Limite de aparição do Espinho Rochoso: 60% de Vida → 80% de Vida"
       ],
       [
        "•",
-       "Adjusted fight pacing: Double Rock Spike appearance threshold: 40% Health"
+       "Ritmo de luta ajustado: Limite de aparição do Espinho Rochoso duplo: 40% de Vida"
       ],
       [
        "▲",
-       "Realm Rift: Max. stacks: 5 → 15"
+       "Fenda do Reino: Acúmulos máximos: 5 → 15"
       ],
       [
        "•",
-       "Realm Rift: Each stack increases Realm Rift’s damage by an additional 400"
+       "Fenda do Reino: Cada acúmulo aumenta o Dano da Fenda do Reino em 400"
       ],
       [
        "▼",
-       "Realm Rift: Debuff duration: 3000s → 100s"
+       "Fenda do Reino: Duração da desvantagem: 3000s → 100s"
       ],
       [
        "▼",
-       "Boulder Stomp: Reduced shockwave speed by roughly 10%"
+       "Pisoteada Rochosa: Velocidade da onda de choque reduzida em cerca de 10%"
       ],
       [
        "▼",
-       "Boulder Stomp: Reduced initial damage by 20%: 1000 → 800"
+       "Pisoteada Rochosa: Dano inicial reduzido em 20%: 1000 → 800"
       ],
       [
        "!",
-       "Boulder Stomp: Now applies a debuff on hit, increasing damage taken from subsequent stomps by 5% for 75s, stacking up to 10 times"
+       "Pisoteada Rochosa: Agora aplica uma desvantagem ao atingir, aumentando o dano recebido de pisões subsequentes em 5% por 75s, acumulando até 10 vezes"
       ],
       [
        "▼",
-       "Storm Spire: Health reduced by roughly 5%"
+       "Pináculo da Tempestade: Vida reduzida em aproximadamente 5%"
       ],
       [
        "▼",
-       "Primal Dragon Flame: True damage: 1250 → 900"
+       "Chama do Dragão Primitivo: Dano verdadeiro: 1250 → 900"
       ],
       [
        "▲",
-       "Primal Dragon Flame: Normal damage: 750 → 1250"
+       "Chama do Dragão Primitivo: Dano normal: 750 → 1250"
       ],
       [
        "▼",
-       "Rock Spike: Reduced area size slightly to make it a little more forgiving to run close to allies: 3m → 2.75m"
+       "Espinho Rochoso: O tamanho da área foi reduzido ligeiramente para torná-la um pouco mais tolerante ao correr próximo aos aliados: 3m → 2,75m"
       ],
       [
        "▼",
-       "Boulder Charge: Damage: 1000 → 900"
+       "Ímpeto Rochoso: Dano: 1000 → 900"
       ],
       [
        "▼",
-       "Other adjustments: Reduced Maeve’s pursuit range: 50m → 40m"
+       "Outros ajustes: O alcance de perseguição da Maeve foi reduzido: 50m → 40m"
       ],
       [
        "▼",
-       "Fixes: Maeve can no longer be CC’d before the fight starts"
+       "Correções: Maeve não pode mais sofrer CM antes da luta começar"
       ],
       [
        "•",
-       "Fixes: Adjusted her arena to stop her boulders from getting stuck in terrain"
+       "Correções: Sua arena foi ajustada para impedir que suas pedras ficassem presas no terreno"
       ],
       [
        "•",
-       "Fixes: Some of her spells are no longer reflectable"
+       "Correções: Alguns de seus feitiços não podem mais ser refletidos"
       ],
       [
        "•",
-       "Fixes: Fixed a rare issue where Storm Spires could sometimes decide the fight was over and disappear prematurely"
+       "Correções: Problema raro onde os Pináculos da Tempestade às vezes podiam decidir que a luta havia terminado e desaparecer prematuramente foi corrigido"
       ]
      ]
     },
     {
-     "id": "other-dragon-sanctuary-changes-and-fixes",
-     "titulo": "Other Dragon Sanctuary Changes and Fixes",
+     "id": "outras-altera-es-e-corre-es-no-santu-rio-dos-drag-es",
+     "titulo": "Outras Alterações e Correções no Santuário dos Dragões",
      "itens": [
       [
        "▼",
-       "Reduced potency of Lingering Dragon Spirit: Mob damage and defense increase per stack: 33% → 20%"
+       "O Espírito de Dragão Remanescente teve sua potência reduzida: Aumento do dano e da defesa dos monstros por acúmulo: 33% → 20%"
       ],
       [
        "•",
-       "Fixed an issue where Azaryon would sometimes stop using abilities"
+       "Problema onde Azaryon às vezes parava de usar habilidades foi corrigido"
       ],
       [
        "!",
-       "Azaryon now enrages if players cause him to get stuck or repeat certain actions too often"
+       "Azaryon agora fica enfurecido se os jogadores fizerem com que ele fique preso ou repita certas ações com muita frequência"
       ]
      ]
     },
     {
-     "id": "season-33-winner-statues-unveiled",
-     "titulo": "Season 33 Winner Statues Unveiled",
-     "intro": "Statues have been erected in Conqueror’s Hall to mark the winners of Season 33: Upside, Contingent, and I The Flying Dutchman I. Congratulations to the triumphant guilds!",
+     "id": "est-tuas-dos-vencedores-da-temporada-33-reveladas",
+     "titulo": "Estátuas dos Vencedores da Temporada 33 Reveladas",
+     "intro": "Estátuas foram erguidas no Salão dos Conquistadores para marcar os vencedores da Temporada 33: Upside, Contingent, e I The Flying Dutchman I. Parabéns para as guildas triunfantes!",
      "itens": []
     },
     {
-     "id": "other-changes",
-     "titulo": "Other Changes",
+     "id": "outras-mudan-as",
+     "titulo": "Outras Mudanças",
      "itens": [
       [
        "!",
-       "Added button to the Loadouts UI to share Loadouts outside of the game client: In addition, Loadouts can now be created using the ‘Start from clipboard’ option or by pasting text into an existing Loadout"
+       "Um botão foi adicionado à Interface de Carregamento para compartilhar Carregamentos fora do cliente do jogo: Além disso, os Carregamentos agora podem ser criados usando a opção ‘Começar a partir da área de transferência’ ou colando texto em um Carregamento existente"
       ],
       [
        "!",
-       "Leyfin fish can now be given as Laborer Journal rewards"
+       "Peixes Leybatana agora podem ser dados como recompensas do Diário do Trabalhador"
       ],
       [
        "•",
-       "Polished appearance and clarity of Armory metrics section"
+       "Aparência e a clareza da seção de Métricas do Arsenal foi refinada"
       ],
       [
        "•",
-       "Polished appearance of Destiny Board specialization nodes"
+       "A aparência dos nós de especialização do Painel do Destino foi refinada"
       ],
       [
        "•",
-       "Dragons in the open world are taking a minimalist approach to design, and periodically destroy any furniture in their vicinity"
+       "Dragões no mundo aberto estão adotando uma abordagem minimalista ao design e periodicamente destroem qualquer mobília em sua proximidade"
       ],
       [
        "!",
-       "Open-world Dragon Attacks now only show x-rays of the player character and party members to improve visibility"
+       "Ataques de Dragões em Mundo Aberto agora mostram apenas raios-x do personagem do jogador e dos membros do Grupo para melhorar a visibilidade"
       ],
       [
        "!",
-       "When Tracking, a ping now appears on the minimap when in proximity to the target"
+       "Ao usar o Rastreamento, um ping agora aparece no minimapa quando estiver próximo do alvo"
       ]
      ]
     }
    ],
    "fixes": [
     {
-     "grupo": "Spell",
+     "grupo": "Feitiços",
      "itens": [
       {
-       "t": "Reawaken (all Holy Staffs): Fixed issue where the spell could be used on enemy players"
+       "t": "Despertar (todos os Cajados Sagrados): Problema em que o feitiço podia ser usado em jogadores inimigos foi corrigido"
       },
       {
-       "t": "Premonition (Boots of Valor): Fixed issue where the movement speed bonus was not properly removed upon mounting"
+       "t": "Premonição (Botas da Bravura): Problema em que o bônus de velocidade de movimento não era removido corretamente ao montar foi corrigido"
       }
      ]
     },
     {
-     "grupo": "UI",
+     "grupo": "Interface do Usuário",
      "itens": [
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where ‘Close Application’ confirmation popup was missing buttons"
+       "p": "CONTROLE",
+       "t": "Problema em que a janela de confirmação ‘Fechar Aplicativo’ estava sem botões foi corrigido"
       },
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where it was not possible to select a character’s name in the kill message in chat"
+       "p": "CONTROLE",
+       "t": "Problema em que não era possível selecionar o nome de um personagem na mensagem de eliminação no chat foi corrigido"
       },
       {
        "p": "MOBILE",
-       "t": "Fixed issue where damage numbers would not display on some Android devices with resolution set to high"
+       "t": "Problema em que os números de dano não eram exibidos em alguns dispositivos Android com resolução configurada para alta foi corrigido"
       }
      ]
     },
     {
-     "grupo": "Other",
+     "grupo": "Outras Correções",
      "itens": [
       {
-       "t": "Fixed issue where several Dragon attacks could be interrupted by spells or delayed by damage"
+       "t": "Problema em que vários Ataques de Dragões podiam ser interrompidos por feitiços ou atrasados por Dano foi corrigido"
       },
       {
-       "t": "Fixed issue where player kills in the Ancient Lands are registered as both Kills and Knockdowns in the stats UI"
+       "t": "Problema em que as mortes dos jogadores nas Terras Ancestrais eram registradas tanto como Mortes quanto como Nocautes na Interface dos atributos foi corrigido"
       },
       {
-       "t": "Fixed issue where Player Navigation would stop working after visiting the Roads of Avalon"
+       "t": "Problema em que a Navegação do jogador parava de funcionar após visitar as Estradas de Avalon foi corrigido"
       },
       {
-       "t": "Fixed issue where Ancient Lands portals could not be found in deep Roads of Avalon regions"
+       "t": "Problema em que os portais das Terras Ancestrais não podiam ser encontrados em regiões profundas das Estradas de Avalon foi corrigido"
       },
       {
-       "t": "Fixed issue where Mammoth Hunters and Spirit Weavers in the Ancient Lands would regenerate health during combat"
+       "t": "Problema em que os Caçadores de Mamutes e as Condutoras de Espíritos nas Terras Ancestrais regeneravam vida durante o combate foi corrigido"
       },
       {
-       "t": "Fixed issue where Spirit Weavers’ flame summons could appear in unreachable areas"
+       "t": "Problema em que as invocações flamejantes das Condutoras de Espíritos podiam aparecer em áreas inacessíveis foi corrigido"
       },
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where ‘Quickly Navigate Here’ Player Navigation option was not available"
+       "p": "CONTROLE",
+       "t": "Problema em que a opção de “Navegar Rapidamente Até Aqui” para jogadores não estava disponível foi corrigido"
       },
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where notifications would appear offscreen when Controller UI was open"
+       "p": "CONTROLE",
+       "t": "Problema em que as notificações apareciam fora da tela quando a Interface do Usuário do Controle estava aberta foi corrigido"
       },
       {
-       "t": "Various additional controller, graphical, animation, terrain, audio, UI, and localization fixes"
+       "t": "Várias correções adicionais no controle, gráficas, de animação, de terreno, de áudio, da interface e de localização"
       }
      ]
     }
@@ -1747,26 +1747,26 @@
    "id": "dragonfire-patch-1",
    "titulo": "Dragonfire Patch 1",
    "data": "2026-09-08",
-   "idioma": "en",
+   "idioma": "pt",
    "curado": false,
    "links": {
     "oficial": "https://albiononline.com/changelog",
-    "geral": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1842846814455196"
+    "geral": "https://store.steampowered.com/news/app/761890/view/683012290458421141"
    },
-   "resumo": "1 mudanças de combate e 3 atualizações de conteúdo. Texto original em inglês.",
+   "resumo": "1 mudanças de combate e 3 atualizações de conteúdo. Texto oficial em português.",
    "balance": [
     {
-     "cat": "Maces",
+     "cat": "Maças",
      "itens": [
       {
-       "item": "Oathkeepers",
-       "hab": "Blessed Aurora",
+       "item": "Jurador",
+       "hab": "Aurora Abençoada",
        "tipo": "nerf",
        "auto": true,
        "nota": "",
        "linhas": [
         {
-         "r": "Heal on auto-attack",
+         "r": "Cura no ataque automático",
          "de": "66",
          "para": "50"
         }
@@ -1777,157 +1777,151 @@
    ],
    "secoes": [
     {
-     "id": "ancient-lands-changes",
-     "titulo": "Ancient Lands Changes",
-     "intro": "We’ve been closely following feedback around Ancient Lands portal availability and the amount of time players currently spend waiting at portal entrances. These changes are intended to make portals easier to find, reduce unnecessary waiting, and give groups more opportunities to explore the Ancient Lands while the feature is still new. In the longer term, the Ancient Lands are intended to be opportunity-driven content that appears more spontaneously during regular gameplay, rather than something that is always readily available. Portal availability and timings may therefore be adjusted again in future updates as we move closer to that intended balance. Several adjustments have been made to Ancient Lands portals to reduce waiting times and improve entry windows. In addition, changes have been made to mob health in large group variants to speed up progression through larger encounters, and to island quest completion requirements in all forms.",
+     "id": "mudan-as-nas-terras-ancestrais",
+     "titulo": "Mudanças nas Terras Ancestrais",
+     "intro": "Temos acompanhado de perto o feedback sobre a disponibilidade do Portal das Terras Ancestrais e o tempo que os jogadores atualmente passam esperando nas entradas dos Portais. Essas mudanças têm como objetivo tornar os portais mais fáceis de encontrar, reduzir esperas desnecessárias e dar aos Grupos mais oportunidades de explorar as Terras Ancestrais enquanto o recurso ainda é novo. A longo prazo, as Terras Ancestrais destinam-se a ser conteúdos impulsionados por oportunidades que aparecem de forma mais espontânea durante o jogo regular, em vez de algo que esteja sempre prontamente disponível. A disponibilidade e os horários do Portal podem, portanto, ser ajustados novamente em futuras atualizações à medida que nos aproximamos desse equilíbrio pretendido. Vários ajustes foram feitos nos portais das Terras Ancestrais para reduzir os tempos de espera e melhorar as janelas de entrada. Além disso, foram feitas alterações na vida dos mobs nas variantes de Grupo Grande para acelerar a progressão em encontros maiores, e nos requisitos de conclusão de missões da ilha em todas as formas.",
      "itens": [
       [
        "▼",
-       "Small Portals: Lock Time: 30 minutes → 15 minutes"
+       "Pequenos Portais: Tempo de Bloqueio: 30 minutos → 15 minutos"
       ],
       [
        "▲",
-       "Small Portals: Time available to enter after unlocking: 3 minutes → 8 minutes"
+       "Pequenos Portais: Tempo disponível para entrar após desbloquear: 3 minutos → 8 minutos"
       ],
       [
        "▲",
-       "Medium Portals: Time available to enter after unlocking: 3 minutes → 5 minutes"
+       "Portais Médios: Tempo disponível para entrar após desbloquear: 3 minutos → 5 minutos"
       ],
       [
        "▲",
-       "Large Portals: Portal lifetime: 45 minutes → 60 minutes"
+       "Grandes Portais: Tempo de vida do Portal: 45 minutos → 60 minutos"
       ],
       [
        "▲",
-       "Large Portals: Time available to enter after unlocking: 3 minutes → 5 minutes"
+       "Grandes Portais: Tempo disponível para entrar após desbloquear: 3 minutos → 5 minutos"
       ],
       [
        "▼",
-       "Large Portals: Regular enemy Health reduced by 50%"
+       "Grandes Portais: Vida dos inimigos regulares reduzida em 50%"
       ],
       [
        "•",
-       "Large Portals: Drakes are unaffected"
+       "Grandes Portais: Dracos não são afetados"
       ],
       [
        "!",
-       "Portals are now always visible on the World Map, regardless of distance"
+       "Os portais agora estão sempre visíveis no Mapa-múndi, independentemente da distância"
       ],
       [
        "•",
-       "Ancient Lands island quests now require defeating 50% of the mobs on an island instead of earning a set amount of Fame: Marmots do not count toward this requirement"
+       "As missões da ilha Terras Ancestrais agora exigem derrotar 50% dos monstros em uma ilha em vez de ganhar uma quantidade definida de Fama.: Marmotas não contam para este requisito"
       ]
      ]
     },
     {
-     "id": "dragon-sanctuary-changes",
-     "titulo": "Dragon Sanctuary Changes",
-     "intro": "These are some initial adjustments based on the Dragon Sanctuary attempts we've seen so far. We’ll need some time to review combat data, player progression, and feedback, and we’ll likely make further adjustments in future patches. With high-end PvE content like the Dragon Sanctuary, it takes time to distinguish between mechanics that are still unfamiliar to players and those that may genuinely be overtuned, particularly at Tier 8.1 and above. These encounters are intended to be highly challenging, but should feel fair once their mechanics are understood. Please continue to give your feedback, as we're closely following your attempts and progress!",
+     "id": "altera-es-no-santu-rio-dos-drag-es",
+     "titulo": "Alterações no Santuário dos Dragões",
+     "intro": "Estes são alguns ajustes iniciais baseados nas tentativas do Santuário dos Dragões que vimos até agora. Precisaremos de algum tempo para revisar os dados de combate, a progressão dos jogadores e o feedback, e provavelmente faremos mais ajustes em futuros pacotes de atualizações. Com conteúdo PvE de alto nível como o Santuário dos Dragões, leva tempo para distinguir entre mecânicas que ainda são desconhecidas para os jogadores e aquelas que podem realmente estar exageradas, especialmente no Grau 8.1 e acima. Esses encontros são destinados a ser altamente desafiadores, mas devem parecer justos uma vez que suas mecânicas sejam compreendidas. Por favor, continue a dar seu feedback, pois estamos acompanhando de perto suas tentativas e progresso!",
      "itens": [
       [
        "•",
-       "Maeve's Boulders no longer dash during her Primal Dragon Flame ability: This behavior occurred only rarely and should no longer occur"
+       "Os Pedregulhos de Maeve não avançam mais durante sua habilidade Chama do Dragão Primitivo: Esse comportamento ocorreu apenas raramente e não deve mais ocorrer"
       ],
       [
        "•",
-       "Maeve's Rock Spike stacks now clear correctly when the effect ends: This was a visual issue only and did not affect gameplay"
+       "Os acúmulos de Espinho Rochoso de Maeve agora desaparecem corretamente quando o efeito termina: Isto foi apenas um problema visual e não afetou o jogo"
       ],
       [
        "•",
-       "Azaryon’s Inferno, which requires players to hide behind rocks, now deals significantly more damage toward the end of the attack: This does not increase the attack’s intended difficulty, but more strongly punishes ignoring the mechanic entirely"
+       "O Fogaréu de Azaryon, que exige que os jogadores se Pelego atrás das rochas, agora causa significativamente mais Dano no final do ataque: Isso não aumenta a dificuldade pretendida do ataque, mas pune mais severamente quem ignora completamente a mecânica"
       ],
       [
        "•",
-       "Reduced the duration of Lingering Dragon Spirit by approximately 2 hours: This is designed to make it easier for players to follow a consistent weekly raid schedule"
+       "Reduzida a duração do Espírito de Dragão Remanescente em aproximadamente 2 horas: Isto foi projetado para facilitar para os jogadores seguirem um cronograma semanal consistente de raid"
       ]
      ]
     },
     {
-     "id": "other-changes",
-     "titulo": "Other Changes",
+     "id": "outras-mudan-as",
+     "titulo": "Outras Mudanças",
      "itens": [
       [
        "!",
-       "Combined specialization node UIs on the Destiny Board can now be closed by clicking anywhere on the Destiny Board"
+       "As Interfaces dos nós de Especialização combinados no Painel do Destino agora podem ser fechadas clicando em qualquer lugar do Painel do Destino."
       ],
       [
        "•",
-       "Reduced the UI scale of Destiny Board specialization nodes when hovered to prevent overlap with other nodes: Item icons have been enlarged at the same time to improve readability"
+       "Reduziu a escala da Interface dos nós de Especialização do Painel do Destino ao passar o cursor para evitar sobreposição com outros nós"
       ],
       [
-       "▲",
-       "Improved profanity filtering in chat and in player-generated names, including better detection of common variations of blocked terms"
+       "•",
+       "Filtro de palavrões aprimorado no chat e em nomes gerados por jogadores, incluindo melhor detecção de variações comuns de termos bloqueados"
       ]
      ]
     }
    ],
    "fixes": [
     {
-     "grupo": "Ancient Lands",
+     "grupo": "Terras Ancestrais",
      "itens": [
       {
-       "t": "Fixed an issue where Blessings could be removed upon knockdown or death"
+       "t": "Problema em que as Bênçãos podiam ser removidas ao ser nocauteado ou morrer foi corrigido"
       },
       {
-       "t": "Fixed an issue where certain mobs dropped significantly more Silver than intended upon death"
+       "t": "Problema em que derrotar Caçadores de Mamutes não contava para a missão correspondente do Diário de Albion foi corrigido"
       },
       {
-       "t": "Chest loot is unaffected"
-      },
-      {
-       "t": "Fixed issue where defeating Mammoth Hunters did not count toward the corresponding Albion Journal mission"
-      },
-      {
-       "t": "Fixed issue where players defeated by a damage-over-time effect could become invulnerable instead of entering the Bleedout state"
+       "t": "Problema em que os jogadores derrotados por um efeito de dano ao longo do tempo podiam se tornar invulneráveis em vez de entrar no estado de Sangramento foi corrigido"
       }
      ]
     },
     {
-     "grupo": "UI",
+     "grupo": "Interface do Usuário",
      "itens": [
       {
-       "t": "Fixed issue where sent whispers could appear as if they had been received from oneself"
+       "t": "Problema em que sussurros enviados podiam parecer como se tivessem sido recebidos de si mesmo foi corrigido"
       },
       {
-       "t": "Fixed issue where specialization bonus values were cut off in Destiny Board flyouts"
+       "t": "Problema em que os valores do bônus de especialização eram cortados nos painéis do Painel do Destino foi corrigido"
       },
       {
-       "t": "Fixed issue where the ‘Collapse Tracker’ button would be positioned incorrectly when the Combined HUD Tracker was placed on the left side of the screen"
+       "t": "Problema em que o botão ‘Recolher Rastreador’ ficava posicionado incorretamente quando o Rastreador HUD Combinado estava colocado no lado esquerdo da tela foi corrigido"
       },
       {
-       "t": "Fixed issue where Dragon Armor would display the mastery level of the corresponding Avalonian Armor instead of its own"
+       "t": "Problema em que Armadura de Dragão exibia o Nível de Maestria da correspondente Armadura avaloniana em vez do seu próprio foi corrigido"
       },
       {
-       "t": "Fixed issue where the Item Details UI would remain open after clicking the ‘Take’ button"
+       "t": "Problema em que a Interface dos Detalhes do Item permanecia aberta após clicar no botão ‘Pegar’ foi corrigido"
       }
      ]
     },
     {
-     "grupo": "Other",
+     "grupo": "Outras Correções",
      "itens": [
       {
-       "t": "Fixed issue where cleared enemies in the Dragon Sanctuary could respawn after three hours"
+       "t": "Problema em que inimigos eliminados no Santuário dos Dragões podiam reaparecer após três horas foi corrigido"
       },
       {
-       "t": "Fixed issue where Spirit Weavers’ summons would remain active after the Spirit Weaver was defeated"
+       "t": "Problema em que as invocações das Condutoras de Espíritos permaneciam ativas após a Condutora de Espíritos ser derrotada foi corrigido"
       },
       {
-       "t": "Fixed issue where Dragon Attacks could remain active beyond their three-hour duration if no players were nearby when they were due to despawn"
+       "t": "Problema em que os Ataques de Dragões podiam permanecer ativos além da sua Duração de três horas se nenhum jogador estivesse por perto quando deveriam desaparecer foi corrigido"
       },
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where Destiny Board search results could not be scrolled through fully with the right analog stick"
+       "p": "CONTROLE",
+       "t": "Problema em que os resultados da busca no Painel do Destino não podiam ser percorridos completamente com o stick analógico direito foi corrigido"
       },
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where the price slider for Buy and Sell Orders was not set correctly"
+       "p": "CONTROLE",
+       "t": "Problema em que o controle deslizante de preço para Pedidos de Compra e Pedidos de Venda não estava configurado corretamente foi corrigido"
       },
       {
-       "p": "CONTROLLER",
-       "t": "Fixed issue where ‘Cancel Order’ and ‘Apply Market Average’ had overlapping Y-button inputs when editing active Buy Orders"
+       "p": "CONTROLE",
+       "t": "Problema em que os botões ‘Cancelar Pedido’ e ‘Aplicar Média de Mercado’ tinham entradas sobrepostas no botão Y ao editar Pedidos de Compra ativos foi corrigido"
       },
       {
-       "t": "Various additional controller, graphical, animation, terrain, audio, UI, and localization fixes"
+       "t": "Várias correções adicionais no controle, gráficas, de animação, de terreno, de áudio, da interface e de localização"
       }
      ]
     }
