@@ -1540,6 +1540,21 @@ td.wk-act .mn-craft+.mn-craft{margin-left:6px}
 .kx-ov.kx-left{right:calc(100% + 8px)}
 .nb-L .kx-g{padding-left:76px}
 @media (max-width:640px){.kx-g{gap:62px 10px;padding:0 0 56px 52px}.kx-ov.kx-left{right:calc(100% + 6px)}}
+/* criar/editar build: a grade cabe na coluna. A borda esquerda só reserva o espaço das skills da arma
+   e as skills embaixo das outras peças encolhem para caber na casa (peito de placa tem 3). */
+/* a caixa da grade usa a classe .nb-vg (a mesma das vagas do editor de composição): aqui ela só envolve a grade */
+.nb-L>.nb-vg,.nb-L .nb-vg:has(>.nb-kg){display:block;cursor:auto;height:auto}
+.nb-L .kx-g{box-sizing:border-box;width:100%;max-width:100%;padding:4px 10px 80px 56px;gap:74px 12px}
+.nb-L .kx-ov.kx-left{right:calc(100% + 6px)}
+.nb-L .kx-ov.kx-left img.kx-sm,.nb-L .kx-ov.kx-left .nb-spph{width:44px;height:44px;flex:none}
+.nb-L .kx-ov:not(.kx-left){left:-6px;right:-6px;gap:4px;flex-wrap:nowrap;justify-content:center}
+.nb-L .kx-ov:not(.kx-left) img.kx-sm,.nb-L .kx-ov:not(.kx-left) .nb-spph{flex:0 1 48px;width:auto;min-width:0;height:auto;aspect-ratio:1;margin:0}
+@media (max-width:640px){
+  .nb-L .kx-g{padding:4px 10px 68px 40px;gap:58px 8px}
+  .nb-L .kx-ov.kx-left{right:calc(100% + 4px)}
+  .nb-L .kx-ov.kx-left img.kx-sm,.nb-L .kx-ov.kx-left .nb-spph{width:32px;height:32px;font-size:18px}
+  .nb-L .kx-ov:not(.kx-left) .nb-spph{font-size:18px}
+}
 /* criar build: ícone à esquerda; nome, qualidade e encantamento um abaixo do outro, alinhados na mesma coluna */
 .nb-qr{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}
 .nb-qr img.nb-qi{grid-column:1;grid-row:1/4;align-self:start}

@@ -326,12 +326,15 @@ function kxItem(id,skills,b,slot){
 /* ---- quadro de habilidades no estilo do quadro de equipamento do jogo ----
    A arma tem Q, W, E e passiva; elmo/peito/botas têm a ativa da peça e a passiva. */
 const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Peito",s:"Botas",c:"Capa",p:"Poção",f:"Comida",gb:"Bolsa",m:"Montaria"};
-const skLab=(k,i,n)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`; return i===(n||2)-1?"Passiva":({h:"D",a:"R",s:"F"}[k]||"Ativa"); };
+/* rótulo da habilidade: pelo id quando dá (armadura de placa tem 3: R, Passiva e a passiva própria de placa) */
+const skLab=(k,i,n,id)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`;
+  if(id&&/^PASSIVE_PLATEARMOR_/.test(id)) return "Passiva de placa"; if(id&&/^PASSIVE_/.test(id)) return "Passiva";
+  if(id) return {h:"D",a:"R",s:"F"}[k]||"Ativa"; return i===(n||2)-1?"Passiva":({h:"D",a:"R",s:"F"}[k]||"Ativa"); };
 function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return s[k]||[]; const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
 function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),spellLabel(id)); return c; }
 function skillGrid(ids,k,sug){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-sug":""),role:"list"}), n=ids.length;
   if(!n&&!sug) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."}));
-  else (n?ids:Array(k==="w"?4:2).fill(null)).forEach((x,i)=>{ const lab=skLab(k,i,n||(k==="w"?4:2));
+  else (n?ids:Array(k==="w"?4:2).fill(null)).forEach((x,i)=>{ const lab=skLab(k,i,n||(k==="w"?4:2),x);
     if(x) g.append(skillCell(x,lab));
     else if(sug){ const c=el("div",{class:"kx-sk kx-sk-q",role:"listitem",title:"O killboard não informa as habilidades usadas; não há sugestão para esta posição."}); c.append(el("span",{class:"kx-sk-qi",text:"?"}),el("small",{text:lab})); g.append(c); }
   }); return g; }

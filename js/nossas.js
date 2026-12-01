@@ -81,6 +81,7 @@ function nbVoteBtn(b){
 /* ---- edição do que já foi publicado ----
    Sem login no site: ao publicar, este navegador gera uma "chave de edição" e guarda só para si (nb:chaves);
    o banco guarda apenas o hash dela. Editar = rpc nb_editar(id, chave, data), que só altera se a chave bater. */
+const NB_PLACA=/^PASSIVE_PLATEARMOR_/;   // passiva própria da armadura de placa (3ª habilidade do peito)
 const nbChaves=()=>{ try{ return JSON.parse(store.get("nb:chaves")||"{}")||{}; }catch(e){ return {}; } };
 const nbGuardaChave=(id,k)=>{ const c=nbChaves(); c[id]=k; try{ store.set("nb:chaves",JSON.stringify(c)); }catch(e){} };
 const nbNovaChave=()=>{ const a=new Uint8Array(24); crypto.getRandomValues(a); return [...a].map(x=>x.toString(16).padStart(2,"0")).join(""); };
@@ -99,7 +100,9 @@ function nbPreDeBuild(b){
   for(const [x] of NB_SLOTS){ if(x==="w"){ if(b.w) sel.w=b.w; if(b.w2) sel2.w=b.w2; continue; } const a=arr(b[x]); if(a[0]) sel[x]=a[0]; if(a[1]) sel2[x]=a[1]; }
   for(const [x] of NB_EXTRAS){ const v=b.x&&b.x[x]; if(v) sel[x]=v; }
   const s=b.sk||{}; if(Array.isArray(s.w)) sk1.w=[...s.w];
-  for(const x of ["h","a","s"]){ const l=s[x]; if(!Array.isArray(l)) continue; const lists=l.map(arr); if(lists[0]) sk1[x]=[...lists[0]]; if(lists[1]) sk2[x]=[...lists[1]]; }
+  /* cada habilidade volta para a posição certa pelo tipo: ativa, passiva comum, passiva de placa */
+  const posicoes=l=>{ const p=[]; for(const v of arr(l)){ if(!v) continue; const i=NB_PLACA.test(v)?2:/^PASSIVE_/.test(v)?1:0; if(!p[i]) p[i]=v; } return p; };
+  for(const x of ["h","a","s"]){ const l=s[x]; if(!Array.isArray(l)) continue; const lists=l.map(arr); if(lists[0]) sk1[x]=posicoes(lists[0]); if(lists[1]) sk2[x]=posicoes(lists[1]); }
   return {edit:b,t:b.t||"",sel,sel2,sk1,sk2,q:{...(b.q||{})},au:b.au||"",ks:nbConts(b).filter(Boolean),tg:[...(b.tg||[])],desc:b.desc||""};
 }
 async function nbPublicar(b,bt){
@@ -362,8 +365,13 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   let sk=SETS[0].sk; const setBar=el("div",{class:"seg nb-sets",role:"group","aria-label":"Set"}); const wrap=el("div",{class:"nb-vg"}); const grid=el("div",{class:"kx-g nb-kg"}); const pick=el("div",{class:"nb-pick"}); const exBox=el("div",{class:"nb-ex"}); wrap.append(grid); const qBox=el("section",{class:"nb-q"}); const QS={}; if(pre&&pre.q) Object.assign(QS,pre.q); body.append(setBar,wrap,qBox,exBox,pick);
   const code=id=>String(id||"").replace(/^T\d+_/,"").replace(/@\d$/,"");
   /* todas as habilidades que a peça realmente tem no jogo (data/skills.json, gerado do ao-bin-dumps) */
-  const spellOpts=(s,id)=>{ const o=(SKD.i||{})[code(id)]; return o||[]; };
-  const POS={w:["Q","W","E","Passiva"]}; const posLab=(s,i)=>s==="w"?POS.w[i]:(i?"Passiva":"Habilidade");
+  /* armadura de placa tem 3 habilidades no jogo: a ativa, a passiva comum e a passiva própria de placa
+     (Instinto Protetor / Esmagamento de Espírito), que vira um grupo separado */
+  const spellOpts=(s,id)=>{ const o=(SKD.i||{})[code(id)]; if(!o) return [];
+    if(s==="a"&&(o[1]||[]).some(v=>NB_PLACA.test(v))) return [o[0]||[],o[1].filter(v=>!NB_PLACA.test(v)),o[1].filter(v=>NB_PLACA.test(v))];
+    return o; };
+  const nSk=s=>s==="w"?4:(s==="a"&&spellOpts(s,sel[s]).length>2?3:2);
+  const POS={w:["Q","W","E","Passiva"]}; const posLab=(s,i)=>s==="w"?POS.w[i]:(i===2?"Passiva de placa":i?"Passiva":"Habilidade");
   const is2h=()=>/^T\d+_2H_/.test(SETS[0].sel.w||"");   // a arma é sempre a do Set 1
   const drawSets=()=>{ segButtons(setBar,SETS.map((st,i)=>{ const n=Object.keys(st.sel).length; return [i,i?`Set 2 (outra secundária)${n?" · "+n:""}`:`Set 1 (recomendado)${n?" · "+n:""}`]; }),cs,i=>{ cs=i; sel=SETS[i].sel; sk=SETS[i].sk; curPick=null; pick.textContent=""; draw(); drawSets(); });
     if(cs===1) setBar.append(el("span",{class:"muted small nb-sethint",text:"No Set 2 as peças são iguais às do Set 1; só a mão secundária pode mudar (e a ferramenta, se a arma do Set 1 for de coleta)."})); };
@@ -378,7 +386,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       if(sel[s]){ const im=fullImg(sel[s],"nico kx-big"); if(im) cell.append(im);
         const auto=!!CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"");
         if(auto){ const ov=el("div",{class:"kx-ov"}), bdg=consImg(sel[s],"kx-sm nb-consi"); if(bdg){ ov.append(bdg); cell.append(ov); } }
-        else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=s==="w"?4:2, ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm")); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
+        else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=nSk(s), ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm")); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
       else cell.append(el("span",{class:"nb-plus",text:"+"}),el("small",{text:lab}));
       if(sel[s]){ const x=el("span",{class:"nb-x",role:"button",tabindex:"0",title:"Remover "+lab.toLowerCase(),"aria-label":"Remover "+lab.toLowerCase(),text:"✕"});
         const rm=ev=>{ ev.stopPropagation(); ev.preventDefault(); delete sel[s]; delete sk[s]; if(cs===0&&s==="w") delete SETS[1].sel.w; if(curPick&&curPick[0]===s){ curPick=null; pick.textContent=""; } draw(); };
@@ -445,7 +453,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     /* Set 1 = recomendado, Set 2 = alternativa (peças, e habilidades de arma/elmo/peito/botas) */
     const S1=SETS[0], S2=SETS[1], K2={};
     for(const [x] of NB_SLOTS){ const ids=[S1.sel[x],S2.sel[x]].filter(Boolean); if(!ids.length) continue; if(x==="w"){ b.w=S1.sel.w; if(S2.sel.w&&/_TOOL_/.test(S1.sel.w)) b.w2=S2.sel.w; } else b[x]=ids; }
-    const skl=(st,x)=>{ const l=st.sk[x]||[], n=x==="w"?4:2; if(!st.sel[x]||!l.some(Boolean)) return null; const a=Array.from({length:n},(_,i)=>l[i]||"").filter(Boolean); return a; };
+    const skl=(st,x)=>{ const l=st.sk[x]||[], n=x==="w"?4:3; if(!st.sel[x]||!l.some(Boolean)) return null; const a=Array.from({length:n},(_,i)=>l[i]||"").filter(Boolean); return a; };
     for(const x of ["w","h","a","s"]){ if(x==="w"){ const a=skl(S1,"w"); if(a) K2.w=a;  } else { const a=[S1,S2].filter(st=>st.sel[x]).map(st=>skl(st,x)||[]); if(a.some(l=>l.length)) K2[x]=a; } }
     if(Object.keys(K2).length) b.sk=K2;
     { const Q={}; for(const k in QS) if(S1.sel[k]&&QS[k]>1&&!(k==="o"&&is2h())) Q[k]=QS[k]; if(Object.keys(Q).length) b.q=Q; }
