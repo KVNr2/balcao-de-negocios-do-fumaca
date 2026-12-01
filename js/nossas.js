@@ -1,5 +1,5 @@
 /* ================= Builds: "Builds da comunidade" x "Nossas builds" (pasta builds/) ================= */
-let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null, nbSubVaga=null;
+let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null, nbSubVaga=null, nbSubBuild=null;
 /* Builds consulta a origem para não repetir a vista da comunidade dentro de Nossas */
 window.nbOrigem = () => nbSrc;
 try{ nbView=store.get("nb:view")==="comp"?"comp":"build"; }catch(e){}
@@ -171,20 +171,23 @@ function nbVagaTile(v){
   if(v.b.length>1){ t.classList.add("nb-stack"); t.title=v.b.map(m=>(nbResolve(m)||{}).t||"").join(" · "); }
   return t;
 }
-/* card de build dentro da composição: mesmo visual fechado das builds; o clique abre a build com "Voltar para a composição" */
-function nbBuildMini(m,c,tags,vaga){
+/* card de build dentro da composição: o detalhe abre aqui mesmo, sem sair da visão Composições */
+function nbBuildMini(m,c,tags,vaga,voltar){
   const b=nbResolve(m); const {card,top,mid,meta,act}=cardShell("nb-cp-b",false,null,"article","bcard",true);
   if(!b){ mid.append(el("h4",{text:vaga||"Build que saiu da lista"})); top.append(mid); act.textContent=""; return card; }
   top.append(gbShow(b,fullImg(b.w,"nico zbig")));
-  /* dentro da composição o título é a vaga ("1. 🛡️ Tank"), igual ao card de vaga com opções; o nome da build vem logo abaixo */
-  if(vaga){ mid.append(el("h4",{text:vaga}),el("b",{class:"nb-cp-bnome",text:b.t||b.nome||""})); }
+  /* dentro da composição o título é a vaga ("1. 🛡️ Tank"); o nome da build aparece uma vez só, em .bc-wname */
+  if(vaga){ mid.append(el("h4",{text:vaga})); }
   else mid.append(el("h4",{text:b.t||b.nome||""}));
   const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
   (tags||[]).forEach(t=>meta.append(el("span",{class:"tag"+(t==="Padrão"?" nb-pad":""),text:t})));
   meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")})); mid.append(meta); top.append(mid);
   card.append(gbStrip(b));
   act.textContent=""; const ver=el("button",{type:"button",class:"bc-more bc-tog",text:"Ver detalhes ▾"}); act.append(ver); card.append(act);
-  const abrir=()=>nbVerBuild(m,c&&c.id); ver.addEventListener("click",e=>{ e.stopPropagation(); abrir(); }); gbCardClick(card,abrir);
+  /* mantém nbView="comp": o detalhe entra no próprio card da composição, com trilha para voltar */
+  const abrir=()=>{ nbSubBuild={c:c&&c.id,m,i:voltar}; nbSubVaga=null; nbRender();
+    setTimeout(()=>{ const d=document.querySelector("#nbBox .bcard.nb-comp.open"); if(d) d.scrollIntoView({behavior:"smooth",block:"start"}); },60); };
+  ver.addEventListener("click",e=>{ e.stopPropagation(); abrir(); }); gbCardClick(card,abrir);
   return card;
 }
 /* card de uma vaga com várias opções: abre a "composição dentro da composição" */
@@ -202,7 +205,7 @@ function nbGrupoCard(v,i,c){
 }
 function nbCompCard(c){
   const open=nbOpen===c.id;
-  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("nb-comp",open,()=>{ nbOpen=open?null:c.id; nbSubVaga=null; nbRender(); });
+  const {card,top,mid,meta,right:rt,act,more:btn}=cardShell("nb-comp",open,()=>{ nbOpen=open?null:c.id; nbSubVaga=null; nbSubBuild=null; nbRender(); });
   const vs=nbVagas(c);
   /* sem ícone de capa: a arma da 1ª vaga parecia uma build solta repetida; as vagas abaixo já mostram tudo */
   card.classList.add("nb-sem-capa");
@@ -223,18 +226,27 @@ function nbCompCard(c){
   const cp=el("button",{type:"button",class:"bc-more",text:"Copiar para a party"});
   cp.addEventListener("click",async e=>{ e.stopPropagation(); try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(er){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
   act.append(cp);
-  if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbSubVaga=null; nbRender(); });
+  if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbSubVaga=null; nbSubBuild=null; nbRender(); });
   if((c.local&&!NB_CLOUD)||nbPodeEditar(c)){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar",title:c.cloud?"Você publicou esta composição neste navegador":""}); ed.addEventListener("click",e=>{ e.stopPropagation(); nbFormComp(c); }); act.append(ed); }
   nbAcoesLocais(c,act); card.append(act);
   if(open){ const det=el("div",{class:"nb-cp-det"});
+    const subB=nbSubBuild&&nbSubBuild.c===c.id?nbResolve(nbSubBuild.m):null;
     const sub=nbSubVaga&&nbSubVaga.c===c.id?vs[nbSubVaga.i]:null;
-    if(sub){
+    if(subB){
+      /* detalhe da build dentro da composição: mesma navegação da comunidade, sem trocar de aba */
+      const head=el("div",{class:"nb-cp-trilha"}); const back=el("button",{type:"button",class:"cc-back",text:`← ${c.t}`});
+      back.addEventListener("click",e=>{ e.stopPropagation();
+        nbSubVaga=+nbSubBuild.i===nbSubBuild.i?{c:c.id,i:nbSubBuild.i}:null; nbSubBuild=null; nbRender();
+        setTimeout(()=>{ const d=document.querySelector("#nbBox .bcard.nb-comp.open"); if(d) d.scrollIntoView({behavior:"smooth",block:"start"}); },60); });
+      head.append(back,el("span",{class:"muted",text:"/"}),el("b",{text:subB.t||subB.nome||"Detalhes da build"}));
+      det.append(head,el("p",{class:"small muted",text:"Detalhes da build sem sair da composição."}),kbPanel(subB));
+    } else if(sub){
       /* composição dentro da composição: as opções de uma vaga, com o caminho de volta */
       const head=el("div",{class:"nb-cp-trilha"}); const back=el("button",{type:"button",class:"cc-back",text:`← ${c.t}`});
       back.addEventListener("click",e=>{ e.stopPropagation(); nbSubVaga=null; nbRender(); });
       head.append(back,el("span",{class:"muted",text:"/"}),el("b",{text:`${sub.e?sub.e+" ":""}${nbVagaNome(sub)}`}));
       det.append(head,el("p",{class:"small muted",text:`${sub.b.length} opções para ${sub.n>1?sub.n+" jogadores":"1 jogador"}. A primeira é a padrão; qualquer uma serve.`}));
-      const l=el("div",{class:"blist ccd-list"}); sub.b.forEach((m,j)=>l.append(nbBuildMini(m,c,[j?"Alternativa":"Padrão"]))); det.append(l);
+      const l=el("div",{class:"blist ccd-list"}); sub.b.forEach((m,j)=>l.append(nbBuildMini(m,c,[j?"Alternativa":"Padrão"],null,j))); det.append(l);
     } else {
       const grupo=(tit,lista,ini,dica)=>{ if(!lista.length) return; const s=el("section",{class:"nb-cp-gr"}); s.append(el("h5",{text:tit}),el("small",{class:"muted",text:dica}));
         const l=el("div",{class:"blist ccd-list"}); lista.forEach((v,k)=>{ const i=ini+k;
@@ -289,7 +301,7 @@ function nbRender(){
   const box=$("nbBox"); if(!box) return; box.textContent=""; if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); } nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});
   const view=el("div",{class:"seg nb-src nb-view",role:"group","aria-label":"O que mostrar"});
-  segButtons(view,[["build","Individuais"],["comp","Composições"]],nbView,v=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbRender(); });
+  segButtons(view,[["build","Individuais"],["comp","Composições"]],nbView,v=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbSubVaga=null; nbSubBuild=null; nbRender(); });
   const mk=el("button",{type:"button",class:"bc-more"+(nbView==="build"?" nb-new":""),text:"+ Criar build"}); mk.addEventListener("click",()=>{ nbBackComp=null; nbForm(); });
   const mc=el("button",{type:"button",class:"bc-more"+(nbView==="comp"?" nb-new":""),text:"+ Criar composição"}); mc.addEventListener("click",()=>{ nbBackComp=null; nbFormComp(); });
   const sort=el("select",{"aria-label":"Ordem"}); [["votos","Mais votadas"],["novas","Mais novas"]].forEach(([v,t])=>sort.append(el("option",{value:v,text:t}))); sort.value=nbSort; sort.addEventListener("change",()=>{ nbSort=sort.value; nbRender(); });
@@ -607,7 +619,7 @@ async function nbFormComp(pre){
       p:v.filter(x=>x.g==="p").flatMap(x=>Array(x.n).fill(x.b[0])),o:v.filter(x=>x.g==="o").flatMap(x=>Array(x.n).fill(x.b[0]))};
     delete c.local; delete c.repo; delete c.cloud; delete c._qs; delete c._qi; delete c._refresh;
     try{ store.set("nbAuthor",au.value.trim()); }catch(e){}
-    const fim=()=>{ nbView="comp"; nbSubVaga=null; try{ store.set("nb:view",nbView); }catch(e){} nbOpen=c.id; nbRender(); setTimeout(()=>{ const card=document.querySelector("#nbBox .bcard.open"); if(card) card.scrollIntoView({behavior:"smooth",block:"center"}); },100); };
+    const fim=()=>{ nbView="comp"; nbSubVaga=null; nbSubBuild=null; try{ store.set("nb:view",nbView); }catch(e){} nbOpen=c.id; nbRender(); setTimeout(()=>{ const card=document.querySelector("#nbBox .bcard.open"); if(card) card.scrollIntoView({behavior:"smooth",block:"center"}); },100); };
     const editarPublicada=!!(pre&&pre.cloud&&nbPodeEditar(pre));
     if(NB_CLOUD){ save.disabled=true; save.textContent=editarPublicada?"Salvando…":"Publicando…"; const o2={...c}; delete o2.id; delete o2.votos;
       if(editarPublicada){ nbEnviar(c.id,o2,true).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ err.hidden=false; err.textContent="Não consegui salvar a edição agora. Tente de novo em instantes."; save.disabled=false; save.textContent="Salvar alterações"; }); return; }

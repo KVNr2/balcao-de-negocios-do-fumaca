@@ -1223,8 +1223,7 @@ img.nb-xi{width:52px;height:52px}
 .nb-vg-lista .nb-vg{justify-content:stretch;margin:0}
 .nb-vg-lista .nb-vg-cab{grid-template-columns:24px 74px minmax(0,1fr) auto auto auto}
 /* composição sem ícone de capa: o título sobe para a 1ª linha, ao lado do voto */
-#nbBox .bcard.nb-sem-capa .bc-top .bc-mid{grid-column:1;grid-row:1}
-.nb-cp-b .nb-cp-bnome{display:block;margin:2px 0 4px;font:600 14px var(--f-body);color:var(--parch)}
+#nbBox .bcard.nb-sem-capa>.bc-top>.bc-mid{grid-column:1;grid-row:1}
 .nb-emo{position:relative;min-width:0}
 .nb-vg-lista .nb-vg-emoji{display:flex;align-items:center;justify-content:space-between;gap:4px;width:74px;height:calc(var(--ctl-h) - 4px);padding:0 8px 0 12px;border:1px solid var(--line-soft);border-radius:8px;background:var(--night-2);color:var(--parch-2);cursor:pointer}
 .nb-vg-lista .nb-vg-emoji:hover,.nb-vg-lista .nb-vg-emoji[aria-expanded=true]{border-color:var(--brass)}

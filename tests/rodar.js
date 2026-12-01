@@ -677,27 +677,58 @@ async function simular(p) {
     const aberto = !!cartao && !!cartao.querySelector(".nb-cp-det");
     const ver = cartao && cartao.querySelector(".nb-cp-b .bc-act button");
     if (ver) ver.click();
-    for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.open:not(.nb-comp)"); i++) await esp(100);
-    const sozinha = !!document.querySelector("#nbBox .bcard.open:not(.nb-comp)");
-    const volta = [...document.querySelectorAll("#nbBox button")].find(b => /Voltar para a composição/.test(b.textContent));
-    if (volta) volta.click();
-    for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.nb-comp.open"); i++) await esp(100);
+    for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.nb-comp.open .kx"); i++) await esp(100);
+    const detalheDentro = !!document.querySelector("#nbBox .bcard.nb-comp.open .kx");
+    const manteveComposicoes = nbView === "comp" && !!document.querySelector("#nbBox .bcard.nb-comp.open") &&
+      document.querySelectorAll("#nbBox .bcard.open:not(.nb-comp)").length === 0;
+    const trilha = [...document.querySelectorAll("#nbBox .bcard.nb-comp.open .cc-back")].find(b => /Composição de teste/.test(b.textContent));
+    if (trilha) trilha.click();
+    for (let i = 0; i < 60 && !document.querySelector("#nbBox .bcard.nb-comp.open .nb-cp-b"); i++) await esp(100);
+    const voltou = !!document.querySelector("#nbBox .bcard.nb-comp.open .nb-cp-b") && !document.querySelector("#nbBox .bcard.nb-comp.open .kx");
     const resultado = {
       tipo: salvo.tipo, p: salvo.p && salvo.p.length, o: salvo.o && salvo.o.length, min: salvo.min, max: salvo.max,
       vagas: (salvo.v || []).map(v => v.b.length).join(","), resumoVagas,
       grupo: !!cartao && !!cartao.querySelector(".nb-cp-grupo") && !!cartao.querySelector(".btile.nb-stack"),
-      cartao: !!cartao, aberto, sozinha, volta: !!document.querySelector("#nbBox .bcard.nb-comp.open"),
+      cartao: !!cartao, aberto, detalheDentro, manteveComposicoes, trilha: !!trilha, voltou,
       texto: cartao ? /Composição de teste/.test(cartao.textContent) : false,
       padraoFechado, votoCompacto, view: nbView, viewBotoes, origemNossas, semComunidade, cardsComunidadeVisiveis,
       compsEscondido, cardsCompComunidadeVisiveis, switchPadrao
     };
     return resultado;
   });
-  conf("Nossas builds: composição agrupa builds e alterna entre build sozinha e composição",
+  conf("Nossas builds: composição abre os detalhes da build dentro dela e volta à lista",
     nc.tipo === "comp" && nc.p === 2 && nc.o === 1 && nc.min === 2 && nc.max === 3 && nc.vagas === "1,2,1" && nc.grupo &&
-    /Principais 2/.test(nc.resumoVagas) && nc.cartao && nc.aberto && nc.sozinha && nc.volta && nc.texto &&
+    /Principais 2/.test(nc.resumoVagas) && nc.cartao && nc.aberto && nc.detalheDentro && nc.manteveComposicoes &&
+    nc.trilha && nc.voltou && nc.texto &&
     nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Individuais|Composições" &&
     nc.origemNossas && nc.semComunidade && nc.compsEscondido && !nc.cardsCompComunidadeVisiveis && nc.switchPadrao, nc);
+
+  /* 8b-1. A regra do cartão sem capa não pode alcançar os cards das vagas: o nome deles tem que ficar abaixo dos ícones. */
+  const ncLayout = await p.evaluate(() => {
+    const r = el => el ? el.getBoundingClientRect() : null;
+    const colide = (a, b) => !!a && !!b &&
+      Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+      Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) > 4;
+    const comp = document.querySelector("#nbBox .bcard.nb-comp.nb-sem-capa");
+    const tituloComp = comp && comp.querySelector(":scope > .bc-top > .bc-mid");
+    const cartoes = [...(comp ? comp.querySelectorAll(".nb-cp-b") : [])];
+    const pares = cartoes.map(b => ({
+      show: r(b.querySelector(".bc-show")), mid: r(b.querySelector(".bc-mid")),
+      linha: b.querySelector(".bc-mid") ? getComputedStyle(b.querySelector(".bc-mid")).gridRowStart : ""
+    }));
+    /* o nome da build não pode aparecer duas vezes (negrito + .bc-wlabel) no mesmo card */
+    const repeticoes = cartoes.filter(b => {
+      const nome = b.querySelector(".bc-wlabel")?.textContent?.trim();
+      return !!nome && [...b.querySelectorAll(".bc-mid *")].filter(x => !x.children.length && x.textContent.trim() === nome).length > 1;
+    }).length;
+    return { vagas: pares.length, colisoes: pares.filter(x => colide(x.show, x.mid)).length,
+      abaixo: pares.filter(x => x.show && x.mid && x.mid.top >= x.show.bottom - 1).length,
+      linhas: [...new Set(pares.map(x => x.linha))].join(","), repeticoes,
+      tituloCompLinha: tituloComp ? getComputedStyle(tituloComp).gridRowStart : "" };
+  });
+  conf("Composição sem capa: título sobe, nomes das vagas ficam abaixo dos ícones e não repetem",
+    ncLayout.vagas > 0 && ncLayout.colisoes === 0 && ncLayout.abaixo === ncLayout.vagas &&
+    ncLayout.linhas === "2" && ncLayout.repeticoes === 0 && ncLayout.tituloCompLinha === "1", ncLayout);
   await p.setViewportSize({ width: 390, height: 844 });
   const ncEstreito = await p.evaluate(() => {
     nbView = "comp"; nbRender();
