@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-01T14:25:03Z",
+   "titulo": "Composições mais limpas: nomes sem sobreposição e detalhes da build dentro da página",
+   "itens": [
+    "Nossas \u003e Composições: nome da vaga fica abaixo dos ícones e o nome da build não aparece duas vezes",
+    "Nossas \u003e Composições: Ver detalhes abre o painel dentro da composição, com trilha para voltar"
+   ]
+  },
+  {
    "t": "2026-11-30T15:23:13Z",
    "titulo": "Nossas e ícones de habilidades sem erros no console",
    "itens": [
