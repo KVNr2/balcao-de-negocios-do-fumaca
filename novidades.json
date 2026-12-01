@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-01T19:33:55Z",
+   "titulo": "Builds: novo tipo Caçada nos filtros e formulários",
+   "itens": [
+    "Filtro e formulário de tipo das builds e composições agora têm Caçada",
+    "O tipo Outro continua na lista, para builds sem classificação"
+   ]
+  },
+  {
    "t": "2026-12-01T14:25:03Z",
    "titulo": "Composições mais limpas: nomes sem sobreposição e detalhes da build dentro da página",
    "itens": [
