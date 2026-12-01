@@ -78,10 +78,34 @@ function nbVoteBtn(b){
     else nbRender(); });
   return vb;
 }
+/* ---- edição do que já foi publicado ----
+   Sem login no site: ao publicar, este navegador gera uma "chave de edição" e guarda só para si (nb:chaves);
+   o banco guarda apenas o hash dela. Editar = rpc nb_editar(id, chave, data), que só altera se a chave bater. */
+const nbChaves=()=>{ try{ return JSON.parse(store.get("nb:chaves")||"{}")||{}; }catch(e){ return {}; } };
+const nbGuardaChave=(id,k)=>{ const c=nbChaves(); c[id]=k; try{ store.set("nb:chaves",JSON.stringify(c)); }catch(e){} };
+const nbNovaChave=()=>{ const a=new Uint8Array(24); crypto.getRandomValues(a); return [...a].map(x=>x.toString(16).padStart(2,"0")).join(""); };
+const nbHash=async k=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const nbPodeEditar=b=>!!(NB_CLOUD&&b&&b.cloud&&b.id&&nbChaves()[b.id]);
+/* publica (POST com o hash de uma chave nova) ou, com editar=true, altera o publicado; devolve true/false */
+async function nbEnviar(id,data,editar){
+  if(editar){ const k=nbChaves()[id]; if(!k) return false;
+    const r=await nbApi("rpc/nb_editar",{method:"POST",body:JSON.stringify({p_id:id,p_chave:k,p_data:data})}); return r.ok&&(await r.json())===true; }
+  const k=nbNovaChave(); const r=await nbApi("nb_builds",{method:"POST",body:JSON.stringify({id,data,chave_hash:await nbHash(k)}),headers:{Prefer:"return=minimal"}});
+  if(r.ok) nbGuardaChave(id,k); return r.ok;
+}
+/* build publicada -> dados iniciais do formulário de build (Set 1 / Set 2, skills, qualidade, extras) */
+function nbPreDeBuild(b){
+  const sel={}, sel2={}, sk1={}, sk2={}, arr=v=>Array.isArray(v)?v:(v?[v]:[]);
+  for(const [x] of NB_SLOTS){ if(x==="w"){ if(b.w) sel.w=b.w; if(b.w2) sel2.w=b.w2; continue; } const a=arr(b[x]); if(a[0]) sel[x]=a[0]; if(a[1]) sel2[x]=a[1]; }
+  for(const [x] of NB_EXTRAS){ const v=b.x&&b.x[x]; if(v) sel[x]=v; }
+  const s=b.sk||{}; if(Array.isArray(s.w)) sk1.w=[...s.w];
+  for(const x of ["h","a","s"]){ const l=s[x]; if(!Array.isArray(l)) continue; const lists=l.map(arr); if(lists[0]) sk1[x]=[...lists[0]]; if(lists[1]) sk2[x]=[...lists[1]]; }
+  return {edit:b,t:b.t||"",sel,sel2,sk1,sk2,q:{...(b.q||{})},au:b.au||"",ks:nbConts(b).filter(Boolean),tg:[...(b.tg||[])],desc:b.desc||""};
+}
 async function nbPublicar(b,bt){
   bt.disabled=true; bt.textContent="Publicando…";
-  try{ const o=JSON.parse(nbJson(b)); const r=await nbApi("nb_builds",{method:"POST",body:JSON.stringify({id:b.id,data:o}),headers:{Prefer:"return=minimal"}});
-    if(!r.ok) throw 0; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); NB_REPO=null; await nbLoad(); nbRender(); }
+  try{ const o=JSON.parse(nbJson(b)); delete o.id;
+    if(!(await nbEnviar(b.id,o,false))) throw 0; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); NB_REPO=null; await nbLoad(); nbRender(); }
   catch(e){ bt.disabled=false; bt.textContent="Falhou, tentar de novo"; }
 }
 function nbAcoesLocais(b,act){
@@ -107,7 +131,9 @@ function nbCard(b){
   card.append(gbStrip(b));
   act.append(albionBar(b,ib,"n:"+b.id,{costHost:card}));
   if(nbBackComp&&nbOpen===b.id){ const vb=el("button",{type:"button",class:"bc-more",text:"← Voltar para a composição"}); vb.addEventListener("click",nbVoltarComp); act.append(vb); }
-  nbAcoesLocais(b,act); act.append(ib);
+  nbAcoesLocais(b,act);
+  if(nbPodeEditar(b)){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar",title:"Você publicou esta build neste navegador"}); ed.addEventListener("click",e=>{ e.stopPropagation(); nbForm(nbPreDeBuild(b)); }); act.append(ed); }
+  act.append(ib);
   card.append(act); if(!open) gbCardClick(card,()=>{ nbOpen=b.id; nbRender(); });
   if(open){ card.append(kbPanel(b)); qMoveTop(card); } return card;
 }
@@ -195,7 +221,7 @@ function nbCompCard(c){
   cp.addEventListener("click",async e=>{ e.stopPropagation(); try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(er){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
   act.append(cp);
   if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbSubVaga=null; nbRender(); });
-  if(c.local&&!NB_CLOUD){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar"}); ed.addEventListener("click",()=>nbFormComp(c)); act.append(ed); }
+  if((c.local&&!NB_CLOUD)||nbPodeEditar(c)){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar",title:c.cloud?"Você publicou esta composição neste navegador":""}); ed.addEventListener("click",e=>{ e.stopPropagation(); nbFormComp(c); }); act.append(ed); }
   nbAcoesLocais(c,act); card.append(act);
   if(open){ const det=el("div",{class:"nb-cp-det"});
     const sub=nbSubVaga&&nbSubVaga.c===c.id?vs[nbSubVaga.i]:null;
@@ -303,14 +329,18 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   const host=$("nbBox"); host.textContent=""; const dlg={close:()=>{ nbRender(); const a=$("p-builds"); if(a) a.scrollIntoView({block:"start"}); }};
   const body=el("div",{class:"nb-form"}); host.append(body);
   const back=el("button",{type:"button",class:"bc-more nb-back",text:"← Voltar para as builds"}); back.addEventListener("click",()=>dlg.close());
-  body.append(back,el("h3",{class:"orn",text:"Criar build"})); window.scrollTo({top:0,behavior:"smooth"});
+  const editando=!!(pre&&pre.edit);
+  body.append(back,el("h3",{class:"orn",text:editando?"Editar build":"Criar build"})); window.scrollTo({top:0,behavior:"smooth"});
   if(!NB_CAT){ body.append(el("p",{class:"muted small",text:"Abrindo o catálogo de itens…"})); try{ NB_CAT=await need("catalog"); await catLoad(); }catch(e){ body.textContent="Não consegui abrir o catálogo."; return; } body.lastChild.remove(); }
   let curPick=null; const SETS=[{sel:{},sk:{}},{sel:{},sk:{}}]; let cs=0, sel=SETS[0].sel; const fld=(lab,node)=>{ const l=el("label",{class:"nb-f"}); l.append(el("span",{text:lab}),node); return l; };
   if(pre) Object.assign(SETS[0].sel,pre.sel);
-  const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Lamina Aclarada para Fame Farm"}), au=el("input",{type:"text",maxlength:"40",placeholder:"Seu nome"}); try{ au.value=store.get("nbAuthor")||""; }catch(e){} if(pre&&pre.t) nome.value=pre.t;
+  if(pre&&pre.sel2) Object.assign(SETS[1].sel,pre.sel2);
+  if(pre&&pre.sk1) Object.assign(SETS[0].sk,pre.sk1);
+  if(pre&&pre.sk2) Object.assign(SETS[1].sk,pre.sk2);
+  const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Lamina Aclarada para Fame Farm"}), au=el("input",{type:"text",maxlength:"40",placeholder:"Seu nome"}); try{ au.value=store.get("nbAuthor")||""; }catch(e){} if(pre&&pre.t) nome.value=pre.t; if(pre&&pre.au) au.value=pre.au;
   /* conteúdo: várias opções; características: etiquetas que aparecem no cartão */
   /* caixa de seleção múltipla (estilo SelectCheckboxMenu): botão com resumo, painel com marcar todos, filtro e lista de caixas */
-  const msel=(opts,{max,ph})=>{ const st=new Set(), box=el("div",{class:"ms"}), tr=el("button",{type:"button",class:"ms-tr","aria-haspopup":"listbox","aria-expanded":"false"}), val=el("span",{class:"ms-val"}); tr.append(val,el("span",{class:"ms-ar",text:"▾","aria-hidden":"true"}));
+  const msel=(opts,{max,ph,ini})=>{ const st=new Set((ini||[]).filter(v=>opts.some(o=>o[0]===v)).slice(0,max||99)), box=el("div",{class:"ms"}), tr=el("button",{type:"button",class:"ms-tr","aria-haspopup":"listbox","aria-expanded":"false"}), val=el("span",{class:"ms-val"}); tr.append(val,el("span",{class:"ms-ar",text:"▾","aria-hidden":"true"}));
     const pn=el("div",{class:"ms-pn",hidden:true}), hd=el("div",{class:"ms-hd"}), all=el("input",{type:"checkbox","aria-label":"Selecionar todos",title:"Selecionar todos"}), q=el("input",{type:"search",placeholder:"Filtrar…","aria-label":"Filtrar"}), x=el("button",{type:"button",class:"ms-x","aria-label":"Fechar",text:"✕"}), ul=el("div",{class:"ms-ul",role:"listbox"});
     if(max) all.hidden=true; hd.append(all,q,x); pn.append(hd,ul); box.append(tr,pn);
     const lab=v=>(opts.find(o=>o[0]===v)||[0,v])[1];
@@ -324,8 +354,8 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     document.addEventListener("click",ev=>{ if(!box.isConnected||pn.hidden||box.contains(ev.target)) return; open(false); });
     box.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!pn.hidden){ ev.stopPropagation(); open(false); tr.focus(); } });
     paint(); return {st,box}; };
-  const K=msel(NB_TIPOS,{ph:"Selecione um ou mais tipos (os mesmos do bot da guilda)…"}), T=msel(["PvE","PvP","Solo","Grupo","Fame Farm","Tank","Healer","DPS","Suporte","Mobilidade"].map(x=>[x,x]),{max:6,ph:"Selecione até 6 características…"});
-  const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"});
+  const K=msel(NB_TIPOS,{ph:"Selecione um ou mais tipos (os mesmos do bot da guilda)…",ini:pre&&pre.ks}), T=msel(["PvE","PvP","Solo","Grupo","Fame Farm","Tank","Healer","DPS","Suporte","Mobilidade"].map(x=>[x,x]),{max:6,ph:"Selecione até 6 características…",ini:pre&&pre.tg});
+  const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"}); if(pre&&pre.desc) ds.value=pre.desc;
   const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da build",nome),fld("Autor",au),); body.append(g1); { const l1=el("div",{class:"nb-f nb-wide"}); l1.append(el("span",{text:"Tipo (escolha um ou mais)"}),K.box); const l2=el("div",{class:"nb-f nb-wide"}); l2.append(el("span",{text:"Características (opcional, aparecem como etiquetas no cartão)"}),T.box); body.append(l1,l2); } body.append(fld("Descrição",ds));
   body.append(el("h4",{text:"Peças e habilidades"}),el("p",{class:"muted small",text:"Clique em uma casa para escolher a peça e as habilidades dela. Use Set 1 / Set 2 para montar uma alternativa (no Set 2 só a mão secundária muda)."}));
   let SKD={i:{},s:{}}; try{ SKD=await skLoad()||SKD; }catch(e){}
@@ -409,9 +439,9 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete sk[s]; sel[s]=nid; if(cs===0&&s==="w"&&!/_TOOL_/.test(nid)) delete SETS[1].sel.w; if(s==="w"&&/^T\d+_2H_/.test(nid)){ SETS.forEach(st=>{ delete st.sel.o; delete st.sk.o; }); } draw(); drawSk(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
     [q,t,e].forEach(n=>n.addEventListener("input",show)); show(); q.focus({preventScroll:true}); };
   draw(); drawSets(); NB_REFRESH=()=>{ draw(); if(curPick) openPick(curPick[0],curPick[1]); };
-  const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:"Salvar build"});
+  const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:editando?"Salvar alterações":"Salvar build"});
   save.addEventListener("click",()=>{ if(!nome.value.trim()||!SETS[0].sel.w){ err.hidden=false; err.textContent="Dê um nome à build e escolha pelo menos a arma."; return; }
-    const b={id:nbId(nome.value),t:nome.value.trim(),au:au.value.trim()||"Visitante",ks:[...K.st],k:[...K.st][0]||"",tg:[...T.st],desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:0};
+    const b={id:editando?pre.edit.id:nbId(nome.value),t:nome.value.trim(),au:au.value.trim()||"Visitante",ks:[...K.st],k:[...K.st][0]||"",tg:[...T.st],desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:editando?(+pre.edit.votos||0):0};
     /* Set 1 = recomendado, Set 2 = alternativa (peças, e habilidades de arma/elmo/peito/botas) */
     const S1=SETS[0], S2=SETS[1], K2={};
     for(const [x] of NB_SLOTS){ const ids=[S1.sel[x],S2.sel[x]].filter(Boolean); if(!ids.length) continue; if(x==="w"){ b.w=S1.sel.w; if(S2.sel.w&&/_TOOL_/.test(S1.sel.w)) b.w2=S2.sel.w; } else b[x]=ids; }
@@ -421,7 +451,9 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     { const Q={}; for(const k in QS) if(S1.sel[k]&&QS[k]>1&&!(k==="o"&&is2h())) Q[k]=QS[k]; if(Object.keys(Q).length) b.q=Q; }
     { const X={}; for(const [x] of NB_EXTRAS) if(S1.sel[x]) X[x]=S1.sel[x]; if(Object.keys(X).length) b.x=X; }
     try{ store.set("nbAuthor",au.value.trim()); }catch(e){} const fim=()=>{ nbOpen=b.id; nbRender(); setTimeout(()=>{ const c=document.querySelector("#nbBox .bcard.open"); if(c) c.scrollIntoView({block:"center",behavior:"smooth"}); },100); };
-    if(NB_CLOUD){ save.disabled=true; save.textContent="Publicando…"; const o={...b}; delete o.id; delete o.votos; nbApi("nb_builds",{method:"POST",body:JSON.stringify({id:b.id,data:o}),headers:{Prefer:"return=minimal"}}).then(async r=>{ if(!r.ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine(); a.unshift(b); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a build ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent="Salvar build"; nbRender(); }); return; }
+    if(NB_CLOUD){ save.disabled=true; save.textContent=editando?"Salvando…":"Publicando…"; const o={...b}; delete o.id; delete o.votos;
+      if(editando){ nbEnviar(b.id,o,true).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ err.hidden=false; err.textContent="Não consegui salvar a edição agora. Tente de novo em instantes."; save.disabled=false; save.textContent="Salvar alterações"; }); return; }
+      nbEnviar(b.id,o,false).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine(); a.unshift(b); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a build ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent="Salvar build"; nbRender(); }); return; }
     const a=nbMine(); a.unshift(b); nbSaveMine(a); fim(); });
   const cancel=el("button",{type:"button",class:"bc-more",text:"Cancelar"}); cancel.addEventListener("click",()=>dlg.close());
   body.append(err,el("div",{class:"nb-act nb-btns"}),save,cancel);
@@ -568,8 +600,10 @@ async function nbFormComp(pre){
     delete c.local; delete c.repo; delete c.cloud; delete c._qs; delete c._qi; delete c._refresh;
     try{ store.set("nbAuthor",au.value.trim()); }catch(e){}
     const fim=()=>{ nbView="comp"; nbSubVaga=null; try{ store.set("nb:view",nbView); }catch(e){} nbOpen=c.id; nbRender(); setTimeout(()=>{ const card=document.querySelector("#nbBox .bcard.open"); if(card) card.scrollIntoView({behavior:"smooth",block:"center"}); },100); };
-    if(NB_CLOUD){ save.disabled=true; save.textContent="Publicando…"; const o2={...c}; delete o2.id; delete o2.votos;
-      nbApi("nb_builds",{method:"POST",body:JSON.stringify({id:c.id,data:o2}),headers:{Prefer:"return=minimal"}}).then(async r=>{ if(!r.ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a composição ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent=pre?"Salvar alterações":"Salvar composição"; }); return; }
+    const editarPublicada=!!(pre&&pre.cloud&&nbPodeEditar(pre));
+    if(NB_CLOUD){ save.disabled=true; save.textContent=editarPublicada?"Salvando…":"Publicando…"; const o2={...c}; delete o2.id; delete o2.votos;
+      if(editarPublicada){ nbEnviar(c.id,o2,true).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ err.hidden=false; err.textContent="Não consegui salvar a edição agora. Tente de novo em instantes."; save.disabled=false; save.textContent="Salvar alterações"; }); return; }
+      nbEnviar(c.id,o2,false).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a composição ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent=pre?"Salvar alterações":"Salvar composição"; }); return; }
     const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); fim(); });
   const cancel=el("button",{type:"button",class:"bc-more",text:"Cancelar"}); cancel.addEventListener("click",()=>dlg.close());
   const acts=el("div",{class:"nb-act nb-cp-act"}); acts.append(save,cancel); body.append(err,acts);
