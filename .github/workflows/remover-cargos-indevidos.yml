@@ -1,0 +1,42 @@
+name: Remover cargos indevidos [KT]
+# Todo dia compara os registrados ativos (fb_usuario) com a guilda KILLER TEAM na Albion
+# e tira o cargo de verificado de quem saiu.
+#
+# Conexão direta ao Postgres (sem API REST e sem Edge Function), para não gastar o
+# log/rest do plano free do Supabase. Segredos necessários em
+# Settings > Secrets and variables > Actions: DATABASE_URL e DISCORD_TOKEN.
+on:
+  schedule:
+    - cron: "0 9 * * *" # 06:00 em Brasília (UTC-3)
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: "Remover os cargos de verdade (desmarcado = só simula)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: remover-cargos-kt
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Cliente do Postgres
+        run: npm install --no-save --no-package-lock postgres@3.4.5
+      - name: Verificar a guilda na Albion
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.aplicar }}" = "true" ]; then
+            node scripts/remover_cargos_kt.mjs --aplicar
+          else
+            node scripts/remover_cargos_kt.mjs
+          fi

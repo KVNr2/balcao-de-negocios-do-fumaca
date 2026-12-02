@@ -2,5 +2,6 @@ dados/
 tools/_pesca_tmp/
 .privado/
 /tools/
+/node_modules/
 /catalogo-jogo/
 /builds/supabase.sql
