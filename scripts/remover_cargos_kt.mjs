@@ -20,7 +20,7 @@ import postgres from "postgres";
 const DB_URL = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "";
 const BOT = process.env.DISCORD_TOKEN ?? "";
 const GUILD_ID = process.env.DISCORD_GUILD_ID ?? "1058384924807270451";
-const CANAL_AVISO = process.env.CANAL_AVISO ?? "1058388850973606058";
+const CANAL_AVISO = process.env.CANAL_AVISO ?? "1576839778446344212";
 const ALBION_GUILD_ID = process.env.ALBION_GUILD_ID ?? "dM-Tk9nnS7SdOPVhEOg5rA";
 const ALBION = "https://gameinfo.albiononline.com/api/gameinfo";
 const APLICAR = process.argv.includes("--aplicar");
@@ -151,6 +151,7 @@ async function postarAviso(titulo, descricao, cor) {
           title: titulo,
           description: descricao.slice(0, 3900),
           color: cor,
+          timestamp: new Date().toISOString(),
           footer: { text: "fumaça-bot · verificação diária" },
         },
       ],
@@ -261,10 +262,12 @@ async function principal() {
   }
 
   const linhas = [];
-  linhas.push(
-    `**${APLICAR ? "Cargo removido" : "Removeria o cargo"} (${removidos.length}):**` +
-      (removidos.length ? "\n" + removidos.map((c) => `• **${c.ign}** — ${c.guilda}`).join("\n") : " ninguém"),
-  );
+  if (removidos.length)
+    linhas.push(
+      `**${APLICAR ? "Cargo removido" : "Removeria o cargo"} (${removidos.length}):**\n` +
+        removidos.map((c) => `• **${c.ign}** — ${c.guilda}`).join("\n"),
+    );
+  else linhas.push(APLICAR ? "**Nada a remover hoje.**" : "**Nada seria removido hoje.**");
   if (conferir.length)
     linhas.push(
       `**Conferir manualmente (${conferir.length}):**\n` +
@@ -278,13 +281,12 @@ async function principal() {
     );
   linhas.push(`Membros na guilda na Albion: **${naGuilda ? naGuilda.size : "lista indisponível"}** · registrados ativos: **${regs.length}**.`);
 
-  if (removidos.length || conferir.length || !APLICAR) {
-    await postarAviso(
-      APLICAR ? "🧹 Verificação diária da guilda" : "🧪 Simulação da verificação diária",
-      linhas.join("\n\n"),
-      APLICAR ? 15105570 : 9807270,
-    );
-  }
+  // O relatório vai sempre para a moderação, mesmo quando não há nada a fazer.
+  await postarAviso(
+    APLICAR ? "🧹 Verificação diária da guilda" : "🧪 Simulação da verificação diária",
+    linhas.join("\n\n"),
+    APLICAR ? 15105570 : 9807270,
+  );
 
   return {
     ok: true,
