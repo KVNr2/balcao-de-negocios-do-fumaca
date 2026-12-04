@@ -139,7 +139,6 @@ document.querySelectorAll(".tbl table[id]").forEach(skinTable);
 /* ================= ligar a paginação às listas ================= */
 document.querySelectorAll(".tbl table[id]").forEach(tb=>{ if(tb.classList.contains("heat")) return; const w=tb.closest(".tbl")||tb; pgBind(tb,tb.id,()=>pgTableGroups(tb),w); });
 { const of=$("ofTable"); if(of) pgBind(of,"ofTable",()=>[...of.children].filter(c=>c.classList.contains("of-item")).map(c=>[c]),of.closest(".tbl")||of); }
-{ const zl=$("zList"); if(zl) pgBind(zl,"zList",()=>[...zl.children].filter(c=>c.classList.contains("zcard")).map(c=>[c]),zl); }
 
 /* ================= botão "Limpar filtros" (igual em todas as abas com busca) =================
    defs: [id, padrão] na ordem em que devem ser desfeitos (o padrão pode ser função). Só conta/zera o que difere do padrão.

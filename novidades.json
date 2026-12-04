@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-04T20:10:05Z",
+   "titulo": "Build ZvZ: builds de cada arma no formato da aba Builds e composições por aliança",
+   "itens": [
+    "Filtros da Build ZvZ no mesmo bloco das abas Builds e PVP: lista, função, aliança e atualizar preços.",
+    "Clique numa arma para ver as builds dela: cada conjunto visto nas lutas vira um card igual ao da aba Builds, com peças, IP pela sua ficha, custo, favorito e Copiar para o Albion.",
+    "Ver detalhes abre o loadout completo, as habilidades sugeridas, o custo por cidade e o IP que os jogadores tinham na luta.",
+    "Nova lista Composições: como todas as lutas, quem venceu e cada aliança dividem os jogadores por função e quais armas usam; clique numa arma para abrir as builds dela."
+   ]
+  },
+  {
    "t": "2026-12-01T19:33:55Z",
    "titulo": "Builds: novo tipo Caçada nos filtros e formulários",
    "itens": [
@@ -12,8 +22,8 @@
    "t": "2026-12-01T14:25:03Z",
    "titulo": "Composições mais limpas: nomes sem sobreposição e detalhes da build dentro da página",
    "itens": [
-    "Nossas \u003e Composições: nome da vaga fica abaixo dos ícones e o nome da build não aparece duas vezes",
-    "Nossas \u003e Composições: Ver detalhes abre o painel dentro da composição, com trilha para voltar"
+    "Nossas > Composições: nome da vaga fica abaixo dos ícones e o nome da build não aparece duas vezes",
+    "Nossas > Composições: Ver detalhes abre o painel dentro da composição, com trilha para voltar"
    ]
   },
   {
@@ -31,7 +41,7 @@
    "itens": [
     "Builds salvas no formato antigo sao lidas sem erro",
     "O filtro de Arma volta a mostrar martelo, arco e as demais builds",
-    "Vale para Builds \u003e Builds \u003e Nossas \u003e Individuais"
+    "Vale para Builds > Builds > Nossas > Individuais"
    ]
   },
   {
@@ -40,7 +50,7 @@
    "itens": [
     "O botao de limpar do dropbox de Arma volta a mostrar todas as builds",
     "Marcar armas so aplica ao clicar em Pronto, sem fechar a lista no meio",
-    "Vale para Builds \u003e Builds \u003e Nossas \u003e Individuais"
+    "Vale para Builds > Builds > Nossas > Individuais"
    ]
   },
   {
@@ -56,7 +66,7 @@
    "t": "2026-11-30T02:58:54Z",
    "titulo": "Builds: nomes mais claros e favoritos organizados",
    "itens": [
-    "Builds \u003e Pela comunidade ou Nossas \u003e Individuais ou Composições",
+    "Builds > Pela comunidade ou Nossas > Individuais ou Composições",
     "Estrela e Só favoritos nas builds e no card da composição",
     "Sem estrela nas builds dentro da composição"
    ]

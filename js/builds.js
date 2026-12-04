@@ -735,7 +735,7 @@ let GB_DATE = "";
    Antes cada cartão repetia a sua barra (20 a 30 cópias por página); agora ela só aparece dentro do cartão aberto, para mudar só aquela build. ================= */
 const BLD_GERAIS=new Map();
 function bldBarraGeral(){
-  for(const id of ["bList","pvList"]){ const host=$(id); if(!host) continue;
+  for(const id of ["bList","pvList","zList"]){ const host=$(id); if(!host) continue;
     /* a barra pode estar temporariamente dentro do cartão aberto: traga de volta antes de a lista ser limpa */
     const ant=BLD_GERAIS.get(id); if(ant&&ant.isConnected){ if(ant.nextElementSibling!==host) host.before(ant); continue; }
     const box=el("div",{class:"bld-geral",role:"group","aria-label":"Custo das builds"});

@@ -734,6 +734,7 @@ button.dz-av{padding:0;font:700 16px var(--f-body);cursor:pointer}
    arma grande, peças em miniatura e só o botão de abrir no rodapé */
 #bList>.bcard:not(.open) .bgear,#bList>.bcard:not(.open) .kx-alb,#bList>.bcard:not(.open)>.bld-cost,#bList>.bcard:not(.open)>.bld-geral,
 #pvList>.bcard:not(.open) .bgear,#pvList>.bcard:not(.open) .kx-alb,#pvList>.bcard:not(.open)>.bld-cost,#pvList>.bcard:not(.open)>.bld-geral,
+.zc-builds>.bcard:not(.open) .bgear,.zc-builds>.bcard:not(.open) .kx-alb,.zc-builds>.bcard:not(.open)>.bld-cost,.zc-builds>.bcard:not(.open)>.bld-geral,
 #nbBox .bcard:not(.open) .bgear,#nbBox .bcard:not(.open) .kx-alb,#nbBox .bcard:not(.open)>.bld-cost,#nbBox .bcard:not(.open)>.bld-geral,
 #nbBox .bcard:not(.open) .nb-desc,#nbBox .bcard:not(.open) .bc-act .bc-more:not(.bc-tog){display:none!important}
 :is(.blist>.bcard,#nbBox .bcard) .bc-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0}
