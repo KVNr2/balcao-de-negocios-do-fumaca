@@ -17,14 +17,14 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
-  var MAX = 6, POLL = 1500;
+  var MAX = 6, POLL = 700;
   var cfg = null, falhas = 0;
   var RN_URL = ((document.currentScript && document.currentScript.src) || "js/voz.js").replace(/voz\.js.*$/, "rnnoise/rnnoise-worklet.js"), rnOk = null;
-  var eu = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, usadoT = 0, privadaNova = false;
+  var eu = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, usadoT = 0, privadaNova = false, syncando = false;
   var mic = null, micOn = true, somOn = true, volGeral = 1;
   var pessoas = [], conns = {}, ctx = null, medidor = 0, loc = null;
   var tela = null, vt = {}, canais = [], pretoT = 0, avEnviado = null;
-  var presencaPronta = false, sonsTocados = [], sonsUri = {};
+  var presencaPronta = false, sonsTocados = [], sonsUri = {}, saidasTocadas = {}, ultimoSairT = 0;
   function meuAv(){ var v = ls("lv:avatar"); return typeof v === "string" ? v : ""; }
 
   function ls(k, v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} return null; }
@@ -81,6 +81,8 @@
   }
   function avisarPresenca(antesIds, depoisIds){
     eventosPresenca(antesIds, depoisIds, eu).forEach(function(tipo, i){
+      if(tipo === "sair" && Date.now() - ultimoSairT < 1200) return; // ja avisou pela queda da conexao
+      if(tipo === "sair") ultimoSairT = Date.now();
       setTimeout(function(){ tocarSom(tipo); }, i * 260);
     });
   }
@@ -296,12 +298,16 @@
     Object.keys(conns).forEach(function(k){ var c = conns[k]; if(c.audio){ c.audio.muted = !somOn || c.mudo; c.audio.volume = volumeDe(c); } });
     var v = $("vzVideo"); if(v){ var preview = !!tela; v.muted = preview || !somOn; v.volume = Math.min(1, Math.max(0, volGeral)); }
   }
-  function fecharConn(id){
+  function fecharConn(id, motivo){
     var c = conns[id]; if(!c) return;
     clearTimeout(c.tm); try{ c.pc.close(); }catch(e){}
     if(c.audio){ try{ c.audio.srcObject = null; c.audio.remove(); }catch(e){} }
     if(c.src){ try{ c.src.disconnect(); }catch(e){} }
     delete conns[id];
+    if(motivo === "saiu" && dentro && somOn && presencaPronta && c.ok){
+      var agora = Date.now(), ainda = pessoas.some(function(p){ return p.eu === id; });
+      if(!ainda && (agora - (saidasTocadas[id] || 0)) > 4000 && (agora - ultimoSairT) > 1500){ saidasTocadas[id] = agora; ultimoSairT = agora; tocarSom("sair"); }
+    }
   }
   function novaConn(id, quem){
     fecharConn(id);
@@ -321,8 +327,8 @@
     pc.onconnectionstatechange = function(){
       if(conns[id] !== c) return;
       if(pc.connectionState === "connected"){ c.ok = true; clearTimeout(c.tm); limitarAudio(pc, 96000); desenharGente(); }
-      if(pc.connectionState === "failed" || pc.connectionState === "closed"){ fecharConn(id); }
-      if(pc.connectionState === "disconnected"){ clearTimeout(c.tm); c.tm = setTimeout(function(){ if(conns[id] === c && pc.connectionState !== "connected") fecharConn(id); }, 8000); }
+      if(pc.connectionState === "failed" || pc.connectionState === "closed"){ fecharConn(id, "saiu"); }
+      if(pc.connectionState === "disconnected"){ clearTimeout(c.tm); c.tm = setTimeout(function(){ if(conns[id] === c && pc.connectionState !== "connected") fecharConn(id, "saiu"); }, 8000); }
     };
     return c;
   }
@@ -348,18 +354,59 @@
   /* ---- tela: ligação separada, sempre iniciada por quem transmite ---- */
   function iniciarTela(){
     if(tela || !dentro) return;
-    if(!navigator.mediaDevices.getDisplayMedia){ erro("Este navegador não permite transmitir a tela. Use o Chrome ou o Edge, no computador."); return; }
+    if(!navigator.mediaDevices.getDisplayMedia){ erro("Este navegador nao permite transmitir a tela. Use o Chrome ou o Edge, no computador."); return; }
     erro("");
-    // som da tela SEM o processamento de voz do navegador (eco/ruído/ganho estragam música e efeitos); restrictOwnAudio tira o som desta aba da captura
-    var audio = $("vzTelaSom").checked ? { restrictOwnAudio: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false;
+    // som da tela SEM o processamento de voz do navegador (eco/ruido/ganho estragam musica e efeitos); restrictOwnAudio tira o som desta aba da captura.
+    // o audio e pedido sempre: a propria janela do navegador ja deixa escolher compartilhar o som do sistema ou nao.
+    var audio = { restrictOwnAudio: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     navigator.mediaDevices.getDisplayMedia({ selfBrowserSurface: "exclude", surfaceSwitching: "include", systemAudio: "include", video: { frameRate: { ideal: 30, max: 30 }, width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 } }, audio: audio }).then(function(ms){
       if(!dentro){ ms.getTracks().forEach(function(t){ t.stop(); }); return; }
       tela = { stream: ms, pcs: {} };
       ms.getVideoTracks().forEach(function(t){ try{ t.contentHint = "motion"; }catch(e){} t.addEventListener("ended", function(){ if(tela && tela.stream === ms) pararTela(); }); });
       ms.getAudioTracks().forEach(function(t){ try{ t.contentHint = "music"; }catch(e){} });
       $("vzVideo").srcObject = ms; $("vzVideo").play().catch(function(){}); aplicarVolumes(); atualizarTelaUi(); vigiarPreto(ms);
-      clearTimeout(timer); sync(gen); // avisa já que estou transmitindo
-    }).catch(function(e){ if(!e || e.name !== "NotAllowedError") erro("Não consegui capturar a tela."); });
+      clearTimeout(timer); sync(gen); // avisa ja que estou transmitindo
+    }).catch(function(e){ if(!e || e.name !== "NotAllowedError") erro("Nao consegui capturar a tela."); });
+  }
+  function trocarTela(){
+    if(!tela || !dentro) return;
+    if(!navigator.mediaDevices.getDisplayMedia){ erro("Este navegador nao permite transmitir a tela. Use o Chrome ou o Edge, no computador."); return; }
+    erro("");
+    var audio = { restrictOwnAudio: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    navigator.mediaDevices.getDisplayMedia({ selfBrowserSurface: "exclude", surfaceSwitching: "include", systemAudio: "include", video: { frameRate: { ideal: 30, max: 30 }, width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 } }, audio: audio }).then(function(ms){
+      if(!dentro || !tela){ ms.getTracks().forEach(function(t){ t.stop(); }); return; }
+      var velha = tela.stream;
+      var novoVideo = ms.getVideoTracks()[0];
+      var novoAudio = ms.getAudioTracks()[0];
+      if(!novoVideo){ ms.getTracks().forEach(function(t){ t.stop(); }); return; }
+      try{ novoVideo.contentHint = "motion"; }catch(e){}
+      novoVideo.addEventListener("ended", function(){ if(tela && tela.stream === ms) pararTela(); });
+      if(novoAudio){ try{ novoAudio.contentHint = "music"; }catch(e){} }
+      var tinhaAudio = !!velha.getAudioTracks().length;
+      var temAudio = !!novoAudio;
+      if(tinhaAudio !== temAudio){
+        // mudou a presenca da trilha de audio: precisa renegociar as conexoes da tela
+        Object.keys(tela.pcs).forEach(function(k){ try{ tela.pcs[k].close(); }catch(e){} });
+        tela.pcs = {};
+        tela.stream = ms;
+        velha.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+        $("vzVideo").srcObject = ms; $("vzVideo").play().catch(function(){}); aplicarVolumes(); vigiarPreto(ms);
+        pessoas.forEach(function(p){ if(p.eu !== eu) ofertarTela(p, gen); });
+      } else {
+        // troca as trilhas nos senders existentes (sem renegociar)
+        Object.keys(tela.pcs).forEach(function(k){
+          var pc = tela.pcs[k];
+          pc.getSenders().forEach(function(sd){
+            if(!sd.track) return;
+            if(sd.track.kind === "video" && novoVideo) sd.replaceTrack(novoVideo).catch(function(){});
+            if(sd.track.kind === "audio" && temAudio) sd.replaceTrack(novoAudio).catch(function(){});
+          });
+        });
+        tela.stream = ms;
+        velha.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+        $("vzVideo").srcObject = ms; $("vzVideo").play().catch(function(){}); aplicarVolumes(); vigiarPreto(ms);
+      }
+    }).catch(function(e){ if(!e || e.name !== "NotAllowedError") erro("Nao consegui capturar a tela."); });
   }
   function pararTela(){
     clearInterval(pretoT);
@@ -374,11 +421,11 @@
   function mostraTela(){ return !!tela || pessoas.some(function(p){ return p.tela && p.eu !== eu; }); }
   function atualizarTelaUi(){
     var quem = pessoas.filter(function(p){ return p.tela && p.eu !== eu; })[0];
-    var b = $("vzTela"); b.querySelector(".tx").textContent = tela ? "Parar transmissão" : "Transmitir tela"; b.classList.toggle("on", !!tela); $("vzPalco").classList.toggle("com-tela", mostraTela()); b.disabled = !tela && !!quem;
-    b.title = !tela && quem ? quem.nome + " já está transmitindo" : "";
-    $("vzTelaSom").disabled = !!tela;
+    var b = $("vzTela"); b.querySelector(".tx").textContent = tela ? "Parar transmissao" : "Transmitir tela"; b.classList.toggle("on", !!tela); $("vzPalco").classList.toggle("com-tela", mostraTela()); b.disabled = !tela && !!quem;
+    b.title = !tela && quem ? quem.nome + " ja esta transmitindo" : (tela ? "Parar a transmissao" : "Transmitir a tela para a sala");
+    var bt = $("vzTrocarTela"); if(bt) bt.hidden = !tela;
     var mostra = !!tela || !!quem; $("vzStage").hidden = !mostra; $("vzStage").classList.toggle("eu", !!tela); $("vzFull").hidden = !!tela; $("vzDicaTela").hidden = !tela;
-    $("vzBadge").textContent = tela ? "TRANSMITINDO" : (quem ? "AO VIVO · " + quem.nome : "AO VIVO");
+    $("vzBadge").textContent = tela ? "TRANSMITINDO" : (quem ? "AO VIVO - " + quem.nome : "AO VIVO");
     aplicarVolumes();
   }
   function ofertarTela(p, g){
@@ -438,14 +485,21 @@
     }, 1000);
   }
 
-  /* ---- ciclo de presença ---- */
-  function sync(g){
+  /* ---- ciclo de presenca ---- */
+  function agendarSync(g, demora){
     if(g !== gen || !dentro) return;
+    var espera = Math.max(150, POLL - (demora || 0));
+    timer = setTimeout(function(){ sync(g); }, espera);
+  }
+  function sync(g){
+    if(g !== gen || !dentro || syncando) return;
+    syncando = true;
+    var t0 = Date.now();
     var avM = meuAv(), avArgs = { p_sala: sala, p_eu: eu, p_nome: nome, p_tela: !!tela }; if(avM !== avEnviado) avArgs.p_avatar = avM;
     rpc("voz_sync", avArgs).then(function(r){ if(r && r.ok) avEnviado = avM;
       if(g !== gen || !dentro) return;
       falhas = 0;
-      if(!r || !r.ok){ sair(r && r.err === "cheia" ? "A sala está cheia (máximo de " + MAX + " pessoas)." : ((r && r.err) || "Perdi a conexão com a sala.")); return; }
+      if(!r || !r.ok){ sair(r && r.err === "cheia" ? "A sala esta cheia (maximo de " + MAX + " pessoas)." : ((r && r.err) || "Perdi a conexao com a sala.")); return; }
       var antesIds = pessoas.map(function(p){ return p.eu; });
       var antes = pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join(); pessoas = r.pessoas || [];
       var depoisIds = pessoas.map(function(p){ return p.eu; });
@@ -460,16 +514,16 @@
       pessoas.forEach(function(p){
         if(p.eu === eu) return;
         var c = conns[p.eu];
-        if(c){ c.nome = p.nome; if(!c.ok && Date.now() - c.t0 > 25000) fecharConn(p.eu); } // não fechou a ligação: tenta de novo
+        if(c){ c.nome = p.nome; if(!c.ok && Date.now() - c.t0 > 25000) fecharConn(p.eu); } // nao fechou a ligacao: tenta de novo
         if(!conns[p.eu] && souIniciador(p)) ofertar(p, g);
       });
       gerirTela(g, ids);
-      if(presencaPronta) avisarPresenca(antesIds, depoisIds); // a primeira resposta só monta a sala; não toca para quem já estava
+      if(presencaPronta) avisarPresenca(antesIds, depoisIds); // a primeira resposta so monta a sala; nao toca para quem ja estava
       presencaPronta = true;
       if(antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join()){ desenharGente(); desenharCanais(); }
       $("vzSt").textContent = pessoas.length + (pessoas.length === 1 ? " pessoa na sala" : " pessoas na sala"); $("vzSt").classList.add("on");
       if(Date.now() - usadoT > 300000){ usadoT = Date.now(); rpc("voz_usar", { p_sala: sala, p_eu: eu, p_privada: privadaNova }).then(listarCanais).catch(function(){}); }
-    }).catch(function(e){ if(g === gen && dentro && ++falhas >= 4){ sair("Não consegui falar com o servidor das salas (" + ((e && e.message) || "erro") + "). Tente de novo em instantes."); } }).then(function(){ if(g === gen && dentro) timer = setTimeout(function(){ sync(g); }, POLL); });
+    }).catch(function(e){ if(g === gen && dentro && ++falhas >= 4){ sair("Nao consegui falar com o servidor das salas (" + ((e && e.message) || "erro") + "). Tente de novo em instantes."); } }).then(function(){ syncando = false; if(g === gen && dentro) agendarSync(g, Date.now() - t0); });
   }
 
   /* ---- tela (interface) ---- */
@@ -557,9 +611,9 @@
     });
   }
   function sair(texto){
-    var era = dentro; dentro = false; entrando = false; presencaPronta = false; $("vzCriar").disabled = false; gen++; clearTimeout(timer); clearInterval(medidor); medidor = 0;
+    var era = dentro; dentro = false; entrando = false; presencaPronta = false; syncando = false; $("vzCriar").disabled = false; gen++; clearTimeout(timer); clearInterval(medidor); medidor = 0;
     pararTela(); Object.keys(vt).forEach(fecharVt);
-    Object.keys(conns).forEach(fecharConn); fecharMic(); loc = null; pessoas = [];
+    Object.keys(conns).forEach(function(k){ fecharConn(k); }); fecharMic(); loc = null; pessoas = [];
     var v = $("vzVideo"); if(v) v.srcObject = null; $("vzStage").hidden = true;
     if(era && sala && eu) rpc("voz_sair", { p_sala: sala, p_eu: eu }).catch(function(){});
     modo(false); $("vzSt").classList.remove("on"); $("vzSt").textContent = "fora da sala"; $("vzGente").textContent = "";
@@ -637,6 +691,7 @@
     vd.addEventListener("dblclick", function(){ if(!tela) $("vzFull").click(); });
     $("vzSair").addEventListener("click", function(){ sair(""); });
     $("vzTela").addEventListener("click", function(){ if(tela) pararTela(); else iniciarTela(); });
+    var _vt = $("vzTrocarTela"); if(_vt) _vt.addEventListener("click", function(){ trocarTela(); });
     $("vzFull").addEventListener("click", function(){ var el = $("vzStage"); if(document.fullscreenElement){ document.exitFullscreen(); return; } (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el); });
     $("vzMic").addEventListener("click", function(){ if(!mic) return; micOn = !micOn; aplicarMicOn(); });
     $("vzSom").addEventListener("click", function(){
@@ -651,6 +706,11 @@
       Object.keys(conns).forEach(function(k){ var a = conns[k].audio; if(a && a.setSinkId) a.setSinkId(s).catch(function(){}); });
     });
     window.addEventListener("pagehide", function(){ if(dentro && sala && eu) rpc("voz_sair", { p_sala: sala, p_eu: eu }).catch(function(){}); });
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden) return;
+      if(dentro && !syncando){ clearTimeout(timer); sync(gen); }
+      listarCanais();
+    });
     var antigo = window.renderLive; window.renderLive = function(){ if(antigo) antigo(); listarCanais(); }; // ao abrir a aba, já mostra as salas
     listarCanais(); setInterval(listarCanais, 8000);
   }
