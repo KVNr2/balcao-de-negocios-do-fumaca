@@ -186,7 +186,10 @@ function migrate(p){
   for(const k of ["cozinha","alquimia"]){ const lv=(p[k]||{}).lv||0; const [m,sv]=ms[lv]; q[k]={m,s:{},all:sv}; }
   return toV3(q);
 }
-const OLERAN = () => { const p=EMPTY(); p.nome="Oleran";
+const OLERAN = () => { const p=EMPTY();
+  /* Exemplo: se a ficha real estiver carregada em js/exemplo-ficha.js, usa ela (pedido do dono do site). */
+  if(window.EXEMPLO_FUMA){ Object.assign(p, window.EXEMPLO_FUMA); p.v=3; return toV3(p); }
+  p.nome="Oleran";
   for(const [k] of LINES) p.armas[k]=30; Object.assign(p.armas,{martelo:100,maca:100,besta:100,lanca:100,arcano:100,espada:0,adaga:0,sagrado:0,natureza:0});
   p.armaduras={placa:70,couro:70,pano:70};
   p.coleta={minerio:{s:{2:100,3:100,4:100,5:100,6:100,7:100,8:100}},pesca:{s:{2:100,3:100,4:100,5:100,6:100,7:100,8:100}}};
@@ -923,9 +926,9 @@ function renderHero(){
   if(!best){ ans.textContent=`${who}, nenhum refino ou craft da sua ficha dá lucro seguro com os preços de agora.`; $("heroOthers").textContent=""; return; }
   const x=best.x, b=el("b");
   const n=el("span",{class:"num",text:sgn(x.m.p1)});
-  if(best.kind==="ref"){ const R=RES[x.res]; b.textContent=`${R.refName.toLowerCase()} T${x.t}.${x.e}`; ans.append(`${who} o seu foco rende mais refinando `,b,` em ${R.city}: `,n,` por ${R.u}, uns ${fmtS(x.day)} com 10K de foco.`); }
-  else if(best.kind==="cook"){ b.textContent=x.name; ans.append(`${who} o seu foco rende mais ${x.kind==="f"?"cozinhando":"preparando"} `,b,` em ${COOK_CITY[x.kind]}: `,n,` por fornada, uns ${fmtS(x.day)} com 10K de foco.`); }
-  else{ b.textContent=`${gearName(x.slot,x.mat,x.s)} T${x.t}.${x.e}`; ans.append(`${who} o seu foco rende mais fabricando `,b,` em ${CRAFT_CITY[x.slot+"_"+x.mat]}: `,n,` por peça, uns ${fmtS(x.day)} com 10K de foco.`); }
+  if(best.kind==="ref"){ const R=RES[x.res]; b.textContent=`${R.refName.toLowerCase()} T${x.t}.${x.e}`; ans.append(`${who} o seu foco rende mais refinando `,b,` em ${R.city}: `,n,` por ${R.u}, uns ${fmtS(x.day)} por dia com 10K de foco.`); }
+  else if(best.kind==="cook"){ b.textContent=x.name; ans.append(`${who} o seu foco rende mais ${x.kind==="f"?"cozinhando":"preparando"} `,b,` em ${COOK_CITY[x.kind]}: `,n,` por fornada, uns ${fmtS(x.day)} por dia com 10K de foco.`); }
+  else{ b.textContent=`${gearName(x.slot,x.mat,x.s)} T${x.t}.${x.e}`; ans.append(`${who} o seu foco rende mais fabricando `,b,` em ${CRAFT_CITY[x.slot+"_"+x.mat]}: `,n,` por peça, uns ${fmtS(x.day)} por dia com 10K de foco.`); }
   { const hid=best.kind==="ref"?idOf(x.t,RES[x.res].ref,x.e):best.kind==="cook"?x.m.id:gearId(x.t,x.slot,x.mat,x.s,x.e), box=ans.parentNode;
     for(const o of box.querySelectorAll(".hero-ic,.ledger")) o.remove();
     // livro-caixa ao lado da frase: ícone, nome, cidade e as contas em linhas com pontilhado
@@ -971,9 +974,374 @@ function spNode(nome,ic,getSum,build){ const d=el("details",{class:"spg"}), sm=e
 /* resumo de cada seção da árvore da ficha: quantos nós têm spec */
 const SEC_BOX = {"Combate":"pfCombat","Craft":"pfCraftAll","Coleta":"pfGather","Refino":"pfRefine","Cozinha e alquimia":"pfCook","Fazenda":"pfFarm"};
 function refreshSec(){ clearTimeout(refreshSec._a); refreshSec._a=setTimeout(()=>{ try{ renderArvore(); renderCaca(); }catch(e){} },120); const TOT={on:0,all:0}; for(const [n,id] of Object.entries(SEC_BOX)){ const box=$(id), out=document.querySelector(`.secsum[data-sec="${n}"]`); if(!box||!out) continue; const all=box.querySelectorAll("details.spg"), on=box.querySelectorAll("details.spg .sps.on"); out.textContent=all.length?(on.length?`${on.length} de ${all.length} com spec`:"sem spec"):""; out.classList.toggle("on",on.length>0); out.style.setProperty("--p",(all.length?Math.round(on.length/all.length*100):0)+"%"); TOT.on+=on.length; TOT.all+=all.length; }
-  const pct=TOT.all?Math.round(TOT.on/TOT.all*100):0, pb=$("pfProgBar"); if(pb){ pb.style.width=pct+"%"; $("pfProgTxt").textContent=`${TOT.on} de ${TOT.all} itens com spec (${pct}%)`; $("pfProg").setAttribute("aria-valuenow",String(pct)); $("pfProgHint").textContent=pct===0?"Comece por Combate e Craft: é de lá que saem a maioria das recomendações.":pct<60?"Quanto mais itens você preencher, mais certeiras ficam as recomendações e o custo de foco.":"Ficha bem preenchida. O que faltar, é só deixar em branco."; } }
+  const pct=TOT.all?Math.round(TOT.on/TOT.all*100):0, pb=$("pfProgBar"); if(pb){ pb.style.width=pct+"%"; $("pfProgTxt").textContent=`${TOT.on} de ${TOT.all} itens com spec (${pct}%)`; $("pfProg").setAttribute("aria-valuenow",String(pct)); $("pfProgHint").textContent=pct===0?"Comece por Combate e Craft: é de lá que saem a maioria das recomendações.":pct<60?"Quanto mais itens você preencher, mais certeiras ficam as recomendações e o custo de foco.":"Ficha bem preenchida. O que faltar, é só deixar em branco."; }
+  try{ renderPlanoEvo(); }catch(e){} }
+/* ================= Plano de evolução (IP) ================= */
+const EVO_ARMOR = {
+  plate:  {nome:"Placa",  grupos:["c:HEAD_PLATE","c:ARMOR_PLATE","c:SHOES_PLATE"]},
+  leather:{nome:"Couro",  grupos:["c:HEAD_LEATHER","c:ARMOR_LEATHER","c:SHOES_LEATHER"]},
+  cloth:  {nome:"Pano",   grupos:["c:HEAD_CLOTH","c:ARMOR_CLOTH","c:SHOES_CLOTH"]},
+};
+const EVO_SLOT = {"HEAD":"Cabeça","ARMOR":"Peito","SHOES":"Botas","2H":"Arma 2M","MAIN":"Arma 1M","OFF":"Mão sec."};
+function evoSlotNome(code){ const p=code.split("_"); const k=p[0]==="2H"?"2H":p[0]; return EVO_SLOT[k]||p[0]; }
+function evoKind(code){ if(/_CRYSTAL$/.test(code)) return "cristal"; if(/_(MORGANA|HELL|UNDEAD|KEEPER|FEY|AVALON|ROYAL)$/.test(code)) return "artefato"; return "normal"; }
+function evoIpPorNivel(code){ const ownCr=/_CRYSTAL$/.test(code); const arte=/_(MORGANA|HELL|UNDEAD|KEEPER|FEY|AVALON|ROYAL)$/.test(code); return (2 + (ownCr?0:(arte?0.1:0.2))) * 1.2; } // T8 mod 20%, ganho no próprio item
+/* Fama real por nível de spec (Destiny Board): custo para chegar ao nível N (0→100 ≈ 33,9M, metade no 78).
+   Os níveis 101–120 são estimados pela própria curva (~+2,95% por nível). */
+const EVO_FAME_LV = "57861,59565,61323,63130,64991,66907,68880,70911,73002,75155,77370,79651,82000,84419,86908,89470,92108,94822,97619,100496,103461,106511,109650,112884,116212,119639,123167,126799,130537,134384,138347,142428,146625,150949,155400,159981,164698,169554,174554,179701,184998,190454,196068,201850,207800,213928,220237,226729,233413,240297,247381,254674,262184,269914,277872,286065,294501,303184,312122,321326,330800,340552,350594,360930,371572,382529,393806,405419,417372,429677,442345,455389,468816,482639,496869,511518,526601,542126,558111,574565,591507,608948,626902,645385,664415,684004,704173,724935,746309,768313,790965,814287,838295,863013,888458,914653,941622,969383,997965,1027392".split(",").map(Number);
+const EVO_FAME_MAX = 120;
+const EVO_FAME = (()=>{ const c=[0]; let acc=0;
+  for(let i=0;i<EVO_FAME_LV.length;i++){ acc+=EVO_FAME_LV[i]; c[i+1]=acc; }
+  const r=1.029487; let cost=EVO_FAME_LV[EVO_FAME_LV.length-1];
+  for(let i=EVO_FAME_LV.length+1;i<=EVO_FAME_MAX;i++){ cost*=r; acc+=cost; c[i]=acc; }
+  return c; })();
+function evoFameTo(lv){ lv=Math.max(0,Math.min(EVO_FAME_MAX,Math.round(+lv||0))); return EVO_FAME[lv]||0; }
+function evoFameStep(cur){ return Math.max(0, evoFameTo(cur+1)-evoFameTo(cur)); }
+function evoFameBetween(cur,to){ return Math.max(0, evoFameTo(to)-evoFameTo(cur)); }
+function evoPeso(code){ return /^2H_/.test(code||"")?2:1; } // arma de duas mãos conta nas duas posições do IP médio
+function evoEficiencia(r){ const f=evoFameStep(r.cur); return f>0 ? (r.gain*(r.wei||evoPeso(r.code))/6)/(f/1e6) : 0; } // IP médio por 1M de fama no próximo nível
+const evoIpFmt = v => (+v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+/* ================= builds da comunidade (PvP/PvE) =================
+   Lê data/builds-grind.json uma vez e conta, por linha de arma, quantas builds usam o mesmo
+   tipo de set (Placa/Couro/Pano) e quantas são PvP/PvE. Serve para ordenar as recomendações. */
+let EVO_META = null, EVO_META_REQ = 0, EVO_FOCUS = "all";
+function evoMetaLoad(){
+  if(EVO_META) return EVO_META;
+  if(EVO_META_REQ) return null;
+  EVO_META_REQ = 1;
+  fetch("data/builds-grind.json",{cache:"force-cache"}).then(r=>r.ok?r.json():null).then(j=>{
+    EVO_META = evoMetaIndex(j&&j.builds); EVO_META_REQ = 2;
+    try{ renderPlanoEvo(); }catch(e){}
+  }).catch(()=>{ EVO_META_REQ = 2; });
+  return null;
+}
+function evoMetaIndex(builds){
+  if(!Array.isArray(builds)||!builds.length||!SPECS) return null;
+  const c2g={}; for(const g of SPECS.g){ if(!g.k.startsWith("c:")) continue; for(const it of g.it) c2g[it[0]]=g; }
+  const idx={byLine:{},byCode:{},total:0};
+  const key=t=>String(t||"").toLowerCase();
+  for(const b of builds){
+    const code=String(b.w||"").replace(/^T[0-9]_/,""); const g=c2g[code]; if(!g) continue;
+    const tg=(b.tg||[]).map(key), pvp=tg.includes("pvp")?1:0, pve=tg.includes("pve")?1:0;
+    const cnt={plate:0,leather:0,cloth:0};
+    for(const id of [...(b.h||[]),...(b.a||[]),...(b.s||[])]){
+      if(/_PLATE/.test(id)) cnt.plate++; else if(/_LEATHER/.test(id)) cnt.leather++; else if(/_CLOTH/.test(id)) cnt.cloth++;
+    }
+    const top=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0];
+    const cls=(top&&top[1]>=2)?top[0]:""; // set só conta com 2+ peças do mesmo tipo
+    const L=idx.byLine[g.k]||(idx.byLine[g.k]={k:g.k,nome:g.nome,all:0,pvp:0,pve:0,cl:{plate:0,leather:0,cloth:0},pvpCl:{plate:0,leather:0,cloth:0},pveCl:{plate:0,leather:0,cloth:0},dom:{plate:{},leather:{},cloth:{}}});
+    const C=idx.byCode[code]||(idx.byCode[code]={code,nome:(g.it.find(x=>x[0]===code)||[])[1]||code,gk:g.k,all:0,pvp:0,pve:0,cl:{plate:0,leather:0,cloth:0},pvpCl:{plate:0,leather:0,cloth:0},pveCl:{plate:0,leather:0,cloth:0}});
+    for(const o of [L,C]){ o.all++; o.pvp+=pvp; o.pve+=pve; if(cls){ o.cl[cls]++; if(pvp)o.pvpCl[cls]++; if(pve)o.pveCl[cls]++; } }
+    if(cls){ L.dom[cls][code]=(L.dom[cls][code]||0)+1; }
+    idx.total++;
+  }
+  return idx;
+}
+function evoMetaLine(k){ return EVO_META && EVO_META.byLine[k] || null; }
+function evoMetaVariant(code){ return EVO_META && EVO_META.byCode[code] || null; }
+function evoWpnFit(l,setKey){
+  const m=evoMetaLine(l.k), all=m?(m.cl[setKey]||0):0, pvp=m?(m.pvpCl[setKey]||0):0, pve=m?(m.pveCl[setKey]||0):0;
+  return {all,pvp,pve, score: all*2 + pvp + pve + Math.min(100,l.mastery)*0.3};
+}
+function evoSetAuto(){
+  let best=null;
+  for(const [k,conf] of Object.entries(EVO_ARMOR)){
+    let worst=Infinity, sum=0, n=0;
+    for(const gk of conf.grupos){ const g=SPECS.g.find(x=>x.k===gk); if(!g) continue;
+      for(const it of g.it){ const v=evoSpItem(gk,it[0]); worst=Math.min(worst,v); sum+=v; n++; } }
+    const score=(isFinite(worst)?worst:-1) + (n?sum/n:0)/100; // pior peça pesa mais; média desempata
+    if(!best||score>best.score) best={k,score};
+  }
+  return best?best.k:"plate";
+}
+function evoSpItem(gk, code){ const sp=(PF.sp&&PF.sp[gk]&&PF.sp[gk].s)||{}; return +sp[code]||0; }
+function evoWpnLines(){
+  if(!SPECS) return [];
+  const armas=(PF&&PF.armas)||{};
+  return SPECS.g.filter(g=>g.k.startsWith("c:") && Object.prototype.hasOwnProperty.call(armas,g.k.slice(2)))
+    .map(g=>{ const line=g.k.slice(2); const vals=g.it.map(([c])=>evoSpItem(g.k,c)); const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0; const zeros=vals.filter(v=>v===0).length; return {k:g.k,line,nome:g.nome,avg,zeros,mastery:+armas[line]||0}; })
+    .sort((a,b)=>b.mastery-a.mastery || a.avg-b.avg || a.nome.localeCompare(b.nome));
+}
+function evoEnsureSet(){
+  const sel=$("pfEvoSet"); if(!sel||!SPECS||!PF||sel._user) return;
+  const k=evoSetAuto(); if(k && sel.value!==k) sel.value=k;
+}
+function evoEnsureWpn(){
+  const sel=$("pfEvoWpn"); if(!sel || !SPECS) return;
+  const setKey=($("pfEvoSet")&&$("pfEvoSet").value)||"plate";
+  const nomeSet=(EVO_ARMOR[setKey]||EVO_ARMOR.plate).nome;
+  const cur=sel.value; const lines=evoWpnLines();
+  const ordered=lines.slice().sort((a,b)=> EVO_META
+    ? (evoWpnFit(b,setKey).score-evoWpnFit(a,setKey).score || b.mastery-a.mastery || a.avg-b.avg)
+    : (b.mastery-a.mastery || a.avg-b.avg || a.nome.localeCompare(b.nome)));
+  sel.innerHTML = '<option value="">(escolha uma arma)</option>' + ordered.map(l=>{
+    const f=EVO_META?evoWpnFit(l,setKey):null;
+    const tag = l.zeros?` · ${l.zeros} sem spec` : ` · média ${Math.round(l.avg)}`;
+    const meta = f ? (f.all?` · ${f.all} c/ ${nomeSet}`:` · sem builds c/ ${nomeSet}`) : "";
+    return `<option value="${l.k}">${l.nome}${tag}${meta}</option>`;
+  }).join("");
+  if(sel._user){ sel.value=cur||""; return; }
+  if(cur && cur!==sel._auto){ sel.value=cur; sel._user=true; return; }
+  const pick=ordered[0];
+  sel.value=pick?pick.k:""; sel._auto=sel.value;
+}
+function evoItemIcon(code, slot){
+  // ícone igual ao da ficha: mesmo id de item (T8) e as mesmas fontes locais/render/remote do site
+  const id = `T8_${code}`;
+  const fontes = [ICON_LOCAL(id,1), ICON_RENDER(id,1), ICON_REMOTE(id)].filter(Boolean);
+  const src = fontes[0] || "";
+  const onerror = fontes.length > 1
+    ? `this.onerror=null; this.src='${fontes[1]}'; this.onerror=()=>{this.onerror=null;${fontes[2] ? `this.src='${fontes[2]}'; this.onerror=()=>this.style.display='none'` : `this.style.display='none'`}}`
+    : "this.style.display='none'";
+  return `<img class="pfevo-ic" src="${src}" alt="" loading="lazy" width="64" height="64" referrerpolicy="no-referrer" onerror="${onerror}">`;
+}
+function renderPlanoEvo(){
+  const out=$("pfEvoOut"), sum=$("pfEvoSum"); if(!out||!SPECS||!PF) return;
+  evoMetaLoad(); evoEnsureSet();
+  const setKey=($("pfEvoSet")&&$("pfEvoSet").value)||"plate";
+  evoEnsureWpn();
+  const wpnKey=($("pfEvoWpn")&&$("pfEvoWpn").value)||"";
+  const meta=Math.max(1, Math.min(120, +(($("pfEvoMeta")&&$("pfEvoMeta").value)||100)));
+  const conf=EVO_ARMOR[setKey]||EVO_ARMOR.plate;
+
+  function row(code, gk, nomeGrupo){
+    const cur=evoSpItem(gk,code); const falta=Math.max(0, meta-cur); const kind=evoKind(code);
+    const gain=evoIpPorNivel(code);
+    return {code,gk,cur,falta,kind,gain,nomeGrupo,slot:evoSlotNome(code)};
+  }
+
+  const armorRows=[];
+  for(const gk of conf.grupos){ const g=SPECS.g.find(x=>x.k===gk); if(!g) continue;
+    for(const [code,pt] of g.it) armorRows.push(Object.assign(row(code,gk,g.nome),{pt, code}));
+  }
+  const armorGaps=armorRows.filter(r=>r.falta>0).sort((a,b)=>evoEficiencia(b)-evoEficiencia(a) || a.cur-b.cur || a.pt.localeCompare(b.pt));
+  const armorDone=armorRows.length-armorGaps.length;
+
+  let wpnRows=[], wpnName="", wpnMastery=0, wpnGaps=[], wpnDone=0;
+  if(wpnKey){ const g=SPECS.g.find(x=>x.k===wpnKey); if(g){
+    wpnName=g.nome; wpnMastery=+((PF.armas||{})[g.k.slice(2)]||0);
+    for(const [code,pt] of g.it) wpnRows.push(Object.assign(row(code,g.k,g.nome),{pt, code}));
+    wpnGaps=wpnRows.filter(r=>r.falta>0).sort((a,b)=>evoEficiencia(b)-evoEficiencia(a) || a.cur-b.cur || a.pt.localeCompare(b.pt));
+    wpnDone=wpnRows.length-wpnGaps.length;
+  }}
+
+  const totalGaps=armorGaps.length+wpnGaps.length;
+  const avgCur = (rows)=> rows.length ? Math.round(rows.reduce((a,r)=>a+r.cur,0)/rows.length) : 0;
+  if(sum){ sum.textContent = totalGaps?`${totalGaps} item(ns) abaixo de ${meta}`:`Tudo em ${meta}+`; sum.classList.toggle("on", totalGaps===0); }
+
+  // Plano priorizado por retorno: IP médio ganho por fama gasta.
+  // Primeiro o set (a peça de melhor retorno em cada slot), depois a arma preferida — como pedido.
+  const plan = [], armPlan = [];
+  for(const sk of ["HEAD","ARMOR","SHOES"]){
+    const cands = armorRows.filter(r=>r.code.startsWith(sk+"_") && r.falta>0)
+      .map(r=>Object.assign({},r,{tipo:"set",group:conf.nome,slotNome:EVO_SLOT[sk]||sk,icon:r.code,name:r.pt}));
+    if(!cands.length) continue;
+    cands.sort((a,b)=>evoEficiencia(b)-evoEficiencia(a) || a.cur-b.cur);
+    armPlan.push(cands[0]);
+  }
+  armPlan.sort((a,b)=>evoEficiencia(b)-evoEficiencia(a) || a.cur-b.cur);
+  armPlan.forEach(r=>{ r.slot=r.slotNome; plan.push(r); });
+  if(wpnKey && wpnRows.length){
+    const cands = wpnRows.filter(r=>r.falta>0)
+      .map(r=>Object.assign({},r,{tipo:"arma",group:wpnName,slotNome:"Arma",icon:r.code,name:r.pt}));
+    cands.sort((a,b)=>evoEficiencia(b)-evoEficiencia(a) || a.cur-b.cur);
+    cands.slice(0,1).forEach((r,i)=>{ r.wi=i; r.slot=r.slotNome; plan.push(r); });
+  }
+  plan.forEach((p,i)=>p.prio=i+1);
+  const planFame = plan.reduce((a,r)=>a+evoFameBetween(r.cur,meta),0);
+
+  function fameLine(r){
+    const nextF=evoFameStep(r.cur), famaMeta=evoFameBetween(r.cur,meta);
+    return `<div class="pfevo-fame"><span>próximo nível: <b>${fmt(nextF)}</b> fama</span><span>até a meta: <b>${fmt(famaMeta)}</b> fama</span><span>+${evoIpFmt(r.falta*r.gain)} IP no item</span></div>`;
+  }
+  function renderPlan(){
+    if(!plan.length) return `<p class="tiny muted pfevo-ok">Tudo no alvo na meta ${meta}. Aumente a meta para 100/120 para ver o próximo passo.</p>`;
+    return `<ol class="pfevo-plan">` + plan.map(p=>{
+      const pct=Math.max(0,Math.min(100,Math.round(p.cur/meta*100)));
+      const eff=evoEficiencia(p);
+      let note;
+      if(p.tipo==="set") note=`Spec mais baixa de ${p.slot.toLowerCase()} — o passo mais barato para subir o IP do set.`;
+      else {
+        const ml=evoMetaLine(wpnKey);
+        if(!ml) note=`Variante mais barata da linha ${wpnName}. O ganho cheio é se for a que você usa.`;
+        else {
+          const nSet=ml.cl[setKey]||0, pvp=ml.pvpCl[setKey]||0, pve=ml.pveCl[setKey]||0;
+          const vN=(evoMetaVariant(p.code)||{cl:{}}).cl[setKey]||0;
+          note = `${nSet} build(s) da comunidade usam ${wpnName} com ${conf.nome} (${pvp} PvP / ${pve} PvE). ` + (vN?`Esta variante aparece em ${vN}.`:`Esta variante ainda não aparece.`);
+        }
+      }
+      return `<li class="pfevo-step">
+        <span class="pfevo-step-n">${p.prio}</span>
+        ${evoItemIcon(p.icon,p.slot)}
+        <div class="pfevo-step-b">
+          <div class="pfevo-step-t"><b>${p.slot} — ${p.name}</b><span class="pfevo-kind ${p.kind}">${p.group}</span></div>
+          <div class="pfevo-meta"><span class="pfevo-val">${p.cur} / ${meta}</span><span class="pfevo-falta">faltam ${p.falta}</span><span class="pfevo-gain">+${evoIpFmt(p.gain)} IP/nível (T8)</span><span class="pfevo-eff">${dec(eff)} IP médio/1M</span></div>
+          <div class="pfevo-bar" aria-label="Progresso"><i style="width:${pct}%"></i></div>
+          ${fameLine(p)}
+          <div class="pfevo-tipline">${note}</div>
+        </div>
+      </li>`;
+    }).join("") + `</ol>`;
+  }
+
+  function renderRows(rows, emptyMsg, withMeta){
+    if(!rows.length) return `<p class="tiny muted pfevo-ok">${emptyMsg}</p>`;
+    return `<div class="pfevo-list">` + rows.map((r,i)=>{
+      const pct=Math.max(0, Math.min(100, Math.round(r.cur/meta*100)));
+      const prio = i===0 ? "prio" : (r.cur===0?"prio0":"");
+      let why = r.cur===0 ? "sem spec" : (r.cur < meta*0.3 ? "muito baixo" : "quase lá");
+      if(withMeta && EVO_META){ const mv=evoMetaVariant(r.code); const mn=mv?(mv.cl[setKey]||0):0; why = mn?`${mn} em builds`:`sem builds`; }
+      const eff=evoEficiencia(r);
+      return `<div class="pfevo-row ${prio}">
+        ${evoItemIcon(r.code, r.slot)}
+        <div class="pfevo-row-b">
+          <div class="pfevo-main">
+            <span class="pfevo-slot">${r.slot}</span>
+            <span class="pfevo-name">${r.pt}</span>
+            <span class="pfevo-kind ${r.kind}">${r.kind}</span>
+          </div>
+          <div class="pfevo-bar" aria-label="Progresso"><i style="width:${pct}%"></i></div>
+          <div class="pfevo-meta">
+            <span class="pfevo-val">${r.cur} / ${meta}</span>
+            <span class="pfevo-falta">faltam ${r.falta}</span>
+            <span class="pfevo-gain">+${evoIpFmt(r.gain)} IP/nível (T8)</span>
+            <span class="pfevo-eff">${dec(eff)} IP médio/1M</span>
+            <span class="pfevo-why">${why}</span>
+          </div>
+          ${fameLine(r)}
+        </div>
+      </div>`;
+    }).join("") + `</div>`;
+  }
+
+  const armorHint = `Média do set: <b>${avgCur(armorRows)}</b>. A ordem é por retorno: spec mais baixa e variante mais barata de subir.`;
+  const wpnHint = wpnKey ? `Média da linha: <b>${avgCur(wpnRows)}</b> · Maestria: <b>${wpnMastery}</b>/100. A spec própria vale +2,64/nível; nas outras variantes da linha, só +0,24. A etiqueta mostra em quantas builds com ${conf.nome} a variante aparece.` : `Escolha uma arma para ver a ordem.`;
+
+  const focus = EVO_FOCUS==="pvp"||EVO_FOCUS==="pve" ? EVO_FOCUS : "all";
+  const focusChips = `<div class="pfevo-focus" role="group" aria-label="Foco das builds">`+
+    [["all","Tudo"],["pvp","PvP"],["pve","PvE"]].map(([k,t])=>`<button type="button" data-focus="${k}" aria-pressed="${focus===k}">${t}</button>`).join("")+`</div>`;
+  function renderCommunity(){
+    if(!EVO_META) return `<p class="tiny muted pfevo-ok">Carregando as builds da comunidade…</p>`;
+    const lines=evoWpnLines();
+    const rows=Object.values(EVO_META.byLine).map(l=>{
+      const all=l.cl[setKey]||0, pvp=l.pvpCl[setKey]||0, pve=l.pveCl[setKey]||0;
+      const n = focus==="pvp"?pvp : focus==="pve"?pve : all;
+      const me=lines.find(x=>x.k===l.k)||{mastery:0,avg:0};
+      return {k:l.k,nome:l.nome,all,pvp,pve,n,mastery:me.mastery,avg:me.avg,dom:l.dom[setKey]||{}};
+    }).filter(x=>x.all>0 && x.n>0).sort((a,b)=>b.n-a.n || b.all-a.all || a.nome.localeCompare(b.nome)).slice(0,10);
+    if(!rows.length) return `<p class="tiny muted pfevo-ok">Nenhuma build da comunidade com ${conf.nome} nesse foco.</p>`;
+    return `<div class="pfevo-mlist">` + rows.map(r=>{
+      const dom=Object.entries(r.dom).sort((a,b)=>b[1]-a[1])[0];
+      const g=SPECS.g.find(x=>x.k===r.k);
+      const icon=dom?dom[0]:(g&&g.it[0]&&g.it[0][0])||"MAIN_SWORD";
+      const on=r.k===wpnKey;
+      return `<div class="pfevo-mrow${on?" on":""}">
+        ${evoItemIcon(icon,"Arma")}
+        <div class="pfevo-mrow-b">
+          <div class="pfevo-main"><span class="pfevo-name">${r.nome}</span></div>
+          <div class="pfevo-mrow-meta">${r.all} build(s) com ${conf.nome} · <b>${r.pvp}</b> PvP · <b>${r.pve}</b> PvE</div>
+          <div class="pfevo-mrow-me">Sua linha: maestria ${r.mastery}/100 · média ${Math.round(r.avg)}</div>
+        </div>
+        ${on?`<span class="pfevo-use off">em uso</span>`:`<button type="button" class="pfevo-use" data-line="${r.k}">Usar no plano</button>`}
+      </div>`;
+    }).join("") + `</div>`;
+  }
+
+  out.innerHTML = `
+    <div class="pfevo-block pfevo-norte">
+      <div class="pfevo-head"><h4>Norte: mais IP com menos fama</h4><span class="pfevo-count">${plan.length?`${plan.length} passo(s) · ${fmt(planFame)} de fama`:"ok"}</span></div>
+      <ul class="pfevo-tips">
+        <li><b>Spec mais baixa primeiro.</b> Todo nível dá o mesmo IP, mas a fama do próximo nível sobe ~3% a cada nível: do 0 ao 25 custa ~2,1M; do 75 ao 100 custa ~18,5M.</li>
+        <li><b>Suba o que você veste.</b> A spec do próprio item vale ~11× a de outra variante da mesma linha (+2,64 contra +0,24 no T8).</li>
+        <li><b>Arma de duas mãos pesa 2×</b> no IP médio, porque ocupa arma e mão secundária.</li>
+        <li><b>Set primeiro, arma depois</b>; a maestria da linha (+0,24/nível) é o último recurso.</li>
+      </ul>
+    </div>
+    <div class="pfevo-block">
+      <div class="pfevo-head"><h4>Ordem recomendada (IP geral)</h4><span class="pfevo-count">${totalGaps?`${totalGaps} pendente(s)`:`ok`}</span></div>
+      <p class="tiny muted">Cada passo mostra a fama real do próximo nível e o retorno em IP. O plano segue sua prioridade: <b>set</b> e depois <b>arma</b>, escolhendo a arma pelo uso nas builds da comunidade com o seu set.</p>
+      ${renderPlan()}
+    </div>
+    <div class="pfevo-block">
+      <div class="pfevo-head"><h4>1. Set (${conf.nome})</h4><span class="pfevo-count">${armorDone}/${armorRows.length} em ${meta}+</span></div>
+      <p class="tiny muted">${armorHint}</p>
+      ${renderRows(armorGaps, `Set ${conf.nome} completo na meta ${meta}.`)}
+    </div>
+    <div class="pfevo-block">
+      <div class="pfevo-head"><h4>2. Arma${wpnName?` (${wpnName})`:""}</h4><span class="pfevo-count">${wpnKey?`${wpnDone}/${wpnRows.length} em ${meta}+`:""}</span></div>
+      <p class="tiny muted">${wpnHint}</p>
+      ${wpnKey ? renderRows(wpnGaps, `${wpnName} completo na meta ${meta}.`, true) : `<p class="tiny muted">Escolha uma arma para ver a ordem.</p>`}
+    </div>
+    <div class="pfevo-block">
+      <div class="pfevo-head"><h4>3. Armas da comunidade (com ${conf.nome})</h4><span class="pfevo-count">${EVO_META?`${Object.values(EVO_META.byLine).filter(l=>(l.cl[setKey]||0)>0).length} linhas`:""}</span></div>
+      <p class="tiny muted">Armas que as builds da comunidade usam com o seu set, ordenadas por PvP e PvE. Clique em <b>Usar no plano</b> para trocar a linha da arma.</p>
+      ${focusChips}
+      ${renderCommunity()}
+    </div>
+    <p class="tiny muted pfevo-foot">Fama por nível: tabela do Destiny Board (0→100 ≈ 33,9M; metade da fama só no nível 78). Níveis 101–120 são estimados pela curva. IP no T8: spec própria +2,64/nível (normal) / +2,52 (artefato) / +2,40 (cristal); bônus de categoria +0,24/+0,12; maestria +0,24. O IP médio soma elmo, peito, botas, capa, arma e mão secundária e divide por 6.</p>`;
+
+  out.querySelectorAll(".pfevo-focus button").forEach(b=>b.addEventListener("click",()=>{
+    EVO_FOCUS=b.getAttribute("data-focus")||"all"; try{ renderPlanoEvo(); }catch(e){}
+  }));
+  // retorna a classe de armadura mais usada com uma linha de arma (plate/leather/cloth)
+  function evoBestArmorForLine(lineKey){
+    const m=EVO_META && EVO_META.byLine[lineKey];
+    if(!m) return null;
+    const entries=Object.entries(m.cl||{}).filter(([,v])=>v>0);
+    if(!entries.length) return null;
+    entries.sort((a,b)=>b[1]-a[1]);
+    return entries[0][0]; // "plate" | "leather" | "cloth"
+  }
+
+  out.querySelectorAll(".pfevo-use[data-line]").forEach(b=>b.addEventListener("click",()=>{
+    const lineKey=b.getAttribute("data-line");
+    const selWpn=$("pfEvoWpn");
+    if(selWpn){ selWpn.value=lineKey; selWpn._user=true; }
+    // troca o set para o mais usado com essa arma
+    const bestArmor=evoBestArmorForLine(lineKey);
+    const selSet=$("pfEvoSet");
+    if(bestArmor && selSet && selSet.value!==bestArmor){
+      selSet.value=bestArmor;
+      selSet.dispatchEvent(new Event("change"));
+    }
+    try{ renderPlanoEvo(); }catch(e){}
+  }));
+}
+
+let PF_VIEW = "ficha";
+function applyPfView(v){
+  PF_VIEW = v==="evo" ? "evo" : "ficha";
+  const ficha=$("pfViewFicha"), evo=$("pfViewEvo"), seg=$("pfView");
+  if(ficha) ficha.hidden = PF_VIEW!=="ficha";
+  if(evo) evo.hidden = PF_VIEW!=="evo";
+  if(seg) seg.querySelectorAll("button[data-pfv]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.pfv===PF_VIEW)));
+  if(PF_VIEW==="evo"){ try{ renderPlanoEvo(); }catch(e){} }
+}
+function bindPlanoEvo(){
+  const seg=document.getElementById("pfView");
+  if(seg && !seg._evo){
+    seg._evo=true;
+    seg.addEventListener("click", e=>{
+      const b=e.target && e.target.closest ? e.target.closest("button[data-pfv]") : null;
+      if(!b) return;
+      e.preventDefault();
+      applyPfView(b.getAttribute("data-pfv")||"ficha");
+    });
+  }
+  if(seg){
+    seg.querySelectorAll("button[data-pfv]").forEach(btn=>{
+      if(btn._evoBound) return; btn._evoBound=true;
+      btn.addEventListener("click", (e)=>{ e.preventDefault(); applyPfView(btn.getAttribute("data-pfv")||"ficha"); });
+    });
+  }
+  ["pfEvoSet","pfEvoWpn","pfEvoMeta"].forEach(id=>{ const el=document.getElementById(id); if(el && !el._evo){ el._evo=true; el.addEventListener("change", ()=>{ if(id!=="pfEvoMeta") el._user=true; try{ renderPlanoEvo(); }catch(e){} }); } });
+  applyPfView(PF_VIEW);
+}
+if(!window._pfEvoDocBound){ window._pfEvoDocBound=true; document.addEventListener("click", function(e){ const b=e.target && e.target.closest ? e.target.closest("#pfView button[data-pfv]") : null; if(!b) return; e.preventDefault(); try{ applyPfView(b.getAttribute("data-pfv")||"ficha"); }catch(_e){} }); }
+
 function renderProfile(){
   $("pfName").value=PF.nome||"";
+  try{ bindPlanoEvo(); }catch(e){}
   const g=$("pfGather"); g.textContent=""; const gg=el("div",{class:"spgroups"}); g.append(gg);
   for(const [k,n,base] of GATHER){ const cur=PF.coleta[k]||(PF.coleta[k]={s:{}}); cur.s=cur.s||{};
     const code=base||"FISH_FRESHWATER_ALL_COMMON", tiers=t=>tierOrder(t);
@@ -1044,7 +1412,7 @@ function renderSpecs(){
     refreshSubs(); } }
 const MEAL_PT = {SOUP:"Sopa",SALAD:"Salada",SEAWEEDSALAD:"Salada de algas",PIE:"Torta",OMELETTE:"Omelete",STEW:"Guisado",SANDWICH:"Sanduíche",ROAST:"Assado",GRILLEDFISH:"Peixe grelhado"};
 function cookTypes(kind){ const m={}; for(const id in COOK.r){ const r=COOK.r[id]; if(r[1]!==kind||!r[3]) continue; const tp=cookType(id); if(!m[tp]) m[tp]= MEAL_PT[tp] || r[0].replace(/^Poção\s+((de|da|do)\s+)?/i,"").replace(/\s+(Menor|Maior)$/,""); } return m; }
-/* ícones da cozinha e da alquimia: começa pelo T4 e, se o prato não existe nele (omelete, por exemplo, é T3, T5 e T7), pega o mais próximo que existe;
+/* ícones da cozinha e da alquimia: começa pelo T4 e, se o prato não existe nele (Omelete, por exemplo, é T3, T5 e T7), pega o mais próximo que existe;
    peixe grelhado e salada de algas só existem no T1. O tipo "MOB" é a poção calmante (código POTION_MOB_RESET). */
 /* os nós do jogo (Especialização de Mestre-cuca e de Alquimista), na ordem do jogo: [tipo, nome, item do ícone]. A ficha guarda o nível por tipo. */
 const COOK_NODES = {
@@ -1058,7 +1426,7 @@ function renderCookProfile(){ const c=$("pfCook"); c.textContent=""; const cg=el
       const save=()=>{ saveProfile(); upd(); retier(); };
       body.append(tagIn("Maestria",numIn(cur.m||0,100,`Maestria de ${n}`,x=>{ cur.m=x; save(); }),ic()));
       for(const [tp,label] of Object.entries(types)) body.append(tagIn(label,numIn(cur.s[tp]??cur.all??0,100,`${n}: ${label}`,x=>{ cur.s[tp]=x; save(); }),mk(iconeDe[tp]))); })); } }
-function renderWho(){ $("who").textContent = IS_EXAMPLE ? "Ficha de exemplo: Oleran" : (PF.nome ? `Ficha: ${PF.nome}` : "Ficha sem nome"); $("exampleBanner").hidden=!IS_EXAMPLE; }
+function renderWho(){ $("who").textContent = IS_EXAMPLE ? `Ficha de exemplo: ${PF.nome||"exemplo"}` : (PF.nome ? `Ficha: ${PF.nome}` : "Ficha sem nome"); $("exampleBanner").hidden=!IS_EXAMPLE; }
 $("pfName").addEventListener("change",()=>{ PF.nome=$("pfName").value.trim().slice(0,40); saveProfile(); });
 $("pfCopy").addEventListener("click",()=>{ const code=btoa(unescape(encodeURIComponent(JSON.stringify(PF)))); const done=()=>$("pfStatus").textContent="Código da ficha copiado. Cole em outro navegador em Colar ficha.";
   try{ navigator.clipboard.writeText(code).then(done,()=>{ $("pfPasteBox").hidden=false; $("pfPaste").value=code; $("pfPaste").select(); $("pfStatus").textContent="Copie o código selecionado abaixo."; }); }catch(e){ $("pfPasteBox").hidden=false; $("pfPaste").value=code; } });

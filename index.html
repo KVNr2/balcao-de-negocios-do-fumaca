@@ -1,1079 +1,2193 @@
 <!doctype html>
+
 <html lang="pt-BR" data-v="df44a79a">
+
 <head>
+
 <script>/* se o navegador guardou um index.html velho, compara com versao.txt (sem cache) e recarrega uma vez */(function(){try{var v=document.documentElement.dataset.v;fetch("versao.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=t.trim();if(t&&v&&t!==v&&sessionStorage.getItem("rl")!==t){sessionStorage.setItem("rl",t);fetch(location.pathname,{cache:"reload"}).catch(function(){}).then(function(){location.reload()})}}).catch(function(){})}catch(e){}})()</script>
+
 <meta charset="utf-8">
+
 <script>/* aberto dentro do Albion Overlay (?overlay=1): sem cabeçalho nem menu lateral, só a página pedida (o overlay tem o próprio menu) */if(/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("em-overlay");if(/[?&]atual=1\b/.test(location.search))document.documentElement.classList.add("em-atual");</script>
+
 <style>
+
 html.em-overlay .vip-top,html.em-overlay .ledger-book,html.em-overlay .vip-top::after,html.em-overlay .nav-toggle{display:none!important}
+
 html.em-overlay .wrap.app,html.em-overlay .wrap.app.rail{display:block;min-height:0;grid-template-columns:none}
+
 html.em-overlay .main{padding-left:clamp(10px,2vw,22px);padding-right:clamp(10px,2vw,22px);max-width:none}
+
 html.em-overlay .pagehead{padding-top:12px}
+
 html.em-overlay body{overflow-x:hidden}
+
 #avAtual{display:none}
+
 html.em-atual .wrap.app{display:none!important}
+
 html.em-atual #avAtual{display:block;padding:0}
+
 html.em-atual body{background:transparent;overflow:hidden}
+
 html.em-atual .av-card{margin:0}
+
 </style>
 
+
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
 <title>Balcão de Negócios do Fumaça</title>
+
 <meta name="description" content="O balcão clandestino do Fumaça: prata, refino, craft, cozinha, pesca, mapas e builds no Albion Online (Américas), com preços ao vivo e recomendações pela ficha de cada jogador.">
+
 <meta name="theme-color" content="#15100f">
+
 <meta name="robots" content="noindex, nofollow">
+
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10 10 4-10 4-4 10-4-10-10-4 10-4z' fill='%23e8ab45'/%3E%3C/svg%3E">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
+
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+
 <link rel="stylesheet" href="css/balcao.css?v=df44a79a">
-<link rel="stylesheet" href="css/vip.css?v=df44a79a">
+
+<link rel="stylesheet" href="css/vip.css?v=evo83">
+
 <link rel="stylesheet" href="css/avicons.css?v=df44a79a">
+
 <link rel="stylesheet" href="css/souk.css?v=df44a79a">
+
 </head>
+
 <body>
+
 <div class="wrap app">
+
 <header class="vip-top" role="banner">
+
   <a class="brand" href="#" aria-label="Balcão de Negócios do Fumaça">
+
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lt-metal" d="M13 4h6l2.4 3.6H10.6z"/><circle cx="16" cy="3" r="1.4" fill="none" stroke="var(--brass)" stroke-width="1"/><path class="lt-body" d="M10.6 7.6h10.8l2 8.4-2.4 8.8h-9.6L9 16z"/><path class="lt-pane" d="M12.6 10h6.8l1.3 6-1.6 6.6h-6.2L11.3 16z"/><path d="M16 11.4l1.2 3.6 3 1-3 1-1.2 3.6-1.2-3.6-3-1 3-1z" fill="#3a2614" opacity=".75"/><path class="lt-metal" d="M11 24.8h10l-2.4 3h-5.2z"/></svg>
+
     <span class="wisps" aria-hidden="true"><i></i><i></i><i></i></span>
+
     <span class="bn"><small>Balcão de Negócios do</small><b id="bigTitle">Fumaça</b></span>
+
   </a>
+
   <span class="status" id="whenBox" title="Quando os preços foram lidos"><i class="pulse" aria-hidden="true"></i><span class="fl">Preços</span> <strong id="when">carregando…</strong></span>
+
   <div class="facts" aria-label="Situação do mercado">
+
     <span class="gold" id="goldBox" title="Quanto custa 1 ouro em prata"><span class="fl">Ouro</span> <strong class="num" id="goldV">8382</strong> <svg id="goldSpark" viewBox="0 0 96 22" aria-hidden="true"></svg></span>
+
     <span title="Premium de 30 dias (3750 ouro) em prata"><span class="fl">Premium</span> <strong class="num" id="premV">31,4M</strong></span>
+
     <span class="patchchip"><span class="fl">Patch</span> <strong>Dragonfire 4</strong></span>
+
     <button type="button" id="reload" class="linkbtn" title="Buscar os preços de novo agora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Atualizar preços</span></button>
+
   </div>
+
   <button type="button" id="olhoBtn" class="olho-chip" hidden title="Itens de olho: avisa quando o preço cai até o alvo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="olho-n">0</span></button>
+
   <button type="button" class="who-chip" data-goto="t-ficha" title="Abrir Minha ficha"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg><span id="who"></span></button>
+
 </header>
+
 <aside class="ledger-book" aria-label="Menu">
+
     <button type="button" id="navToggle" class="nav-toggle" aria-label="Recolher o menu" aria-expanded="true" title="Recolher / expandir o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+
     <div class="lb-head"><span class="lb-k">Livro de negócios</span><span class="lb-t">do Fumaça</span></div>
+
     <div class="lang" role="group" aria-label="Nomes dos itens"><span>Nomes</span><button type="button" data-lang="pt" aria-pressed="true">PT</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+
     <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Páginas"><span class="lamp" id="tabLamp" aria-hidden="true"></span>
+
       <span class="grp" aria-hidden="true">Livro-caixa</span>
+
       <button role="tab" id="t-voce" aria-controls="p-voce" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span class="tl">Para você</span><em class="fl">fl. 1</em></button>
+
       <button role="tab" id="t-plano" aria-controls="p-plano" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9h16"/><path d="M8 13.5l2 2 4-4"/></svg><span class="tl">Plano do dia</span><em class="fl">Hoje</em></button>
+
       <button role="tab" id="t-ficha" aria-controls="p-ficha" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10v13a3 3 0 0 1-3 3H7"/><path d="M8 4a2 2 0 0 0-2 2v12a2 2 0 1 0 4 0v-1h8"/><path d="M11 8h4M11 11h4"/></svg><span class="tl">Minha ficha</span><em class="fl">fl. 2</em></button>
+
       <button role="tab" id="t-mapas" aria-controls="p-mapas" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span class="tl">Mapas</span><em class="fl">fl. 12</em></button>
+
       <span class="grp" aria-hidden="true">Ofícios</span>
+
       <button role="tab" id="t-refino" aria-controls="p-refino" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.5 3 5 5.2 5 10a5 5 0 0 1-10 0c0-2.6 1.4-4 2.2-6 .8 1.2 1.6 1.9 2.6 2.2C12.3 7.4 12 5 12 3z"/></svg><span class="tl">Refino</span><em class="fl">fl. 3</em></button>
+
       <button role="tab" id="t-craft" aria-controls="p-craft" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4.5l5.5 5.5-2.5 2.5L10.5 7z"/><path d="M12 9.5l-7.5 7.5a1.8 1.8 0 0 0 2.5 2.5l7.5-7.5"/></svg><span class="tl">Craft</span><em class="fl">fl. 4</em></button>
+
       <button role="tab" id="t-rot" aria-controls="p-rot" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M9 12l2 2 4-4"/></svg><span class="tl">Rotação de craft</span><em class="fl">Cidades</em></button>
+
       <button role="tab" id="t-encantar" aria-controls="p-encantar" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 9-7 9-7-9z"/><path d="M12 8v8M9 11l3-3 3 3"/></svg><span class="tl">Encantar</span><em class="fl">fl. 5</em></button>
+
       <button role="tab" id="t-cozinha" aria-controls="p-cozinha" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10h17"/><path d="M5 10l1 6a4 4 0 0 0 4 3.5h4a4 4 0 0 0 4-3.5l1-6"/><path d="M9.5 7c-.6-1 .6-1.8 0-3M14.5 7c-.6-1 .6-1.8 0-3"/></svg><span class="tl">Cozinha e alquimia</span><em class="fl">fl. 6</em></button>
+
       <button role="tab" id="t-fazenda" aria-controls="p-fazenda" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 8 9 6 5 6c0 4 3 6 7 6z"/><path d="M12 14c0-3.5 2.5-5.5 7-5.5 0 3.5-2.5 5.5-7 5.5z"/><path d="M7 21h10"/></svg><span class="tl">Ilha e fazenda</span><em class="fl">fl. 7</em></button>
+
       <button role="tab" id="t-pesca" aria-controls="p-pesca" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-4 7-5.5 11-5.5 2.5 0 4.5 1.5 6 3.5-1.5 2-3.5 3.5-6 3.5-4 0-8-1.5-11-5.5z" transform="translate(0 2.5)"/><path d="M3 9.5l-1 2.5 1 2.5"/><circle cx="16.5" cy="11.5" r=".8"/></svg><span class="tl">Pesca</span><em class="fl">Peixes</em></button>
+
       <button role="tab" id="t-trab" aria-controls="p-trab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5C6.5 6 12.5 3.8 17.5 5.2"/><path d="M14.5 3.5l5 5"/><path d="M16.2 6.8L5.5 19.8"/></svg><span class="tl">Trabalhadores</span><em class="fl">fl. 8</em></button>
+
       <span class="grp" aria-hidden="true">Mercadorias</span>
+
       <button role="tab" id="t-mk" aria-controls="p-mk" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5-4.5h-13z"/><path d="M5 9v10h14V9"/><path d="M9 19v-6h6v6"/></svg><span class="tl">Mercado</span><em class="fl">fl. 9</em></button>
+
       <button role="tab" id="t-mercado" aria-controls="p-mercado" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M7 20h10M5 7.5h14"/><path d="M5 7.5L2.5 13a2.6 2.6 0 0 0 5 0zM19 7.5L16.5 13a2.6 2.6 0 0 0 5 0z"/></svg><span class="tl">Mercado Negro</span><em class="fl">fl. 10</em></button>
+
       <button role="tab" id="t-transp" aria-controls="p-transp" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="tl">Transporte</span><em class="fl">Rotas</em></button>
+
       <button role="tab" id="t-compras" aria-controls="p-compras" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M9 9h6M9 13h6M9 17h4"/><path d="M8 4V2.5M16 4V2.5"/></svg><span class="tl">Lista de compras</span><em class="fl">vazia</em></button>
+
       <button role="tab" id="t-prata" aria-controls="p-prata" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1.6 3.2c3.6 1.6 5.6 4.8 5.6 7.8a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5c0-3 2-6.2 5.6-7.8z"/><path d="M12 11v5M10.5 12.3h2.3a1 1 0 0 1 0 2h-1.6a1 1 0 0 0 0 2h2.3"/></svg><span class="tl">Onde está a prata</span><em class="fl">fl. 11</em></button>
+
       <span class="grp" aria-hidden="true">Estrada</span>
+
       <button role="tab" id="t-avalon" aria-controls="p-avalon" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v5.5M12 15v5.5M3.5 12H9M15 12h5.5"/></svg><span class="tl">Avalon</span><em class="fl">Estradas</em></button>
+
       <button role="tab" id="t-portais" aria-controls="p-portais" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="6" ry="8.5"/><path d="M12 7.5c1.8 1.2 2.5 2.8 2.5 4.5S13.8 15.3 12 16.5"/><path d="M4 20.5h16"/></svg><span class="tl">Portais</span><em class="fl">Terras Ancestrais</em></button>
+
       <span class="grp" aria-hidden="true">Combate</span>
+
       <button role="tab" id="t-builds" aria-controls="p-builds" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5H20v5.5L9.5 19.5l-5-5z"/><path d="M6 13l5 5M3.5 20.5L6 18"/></svg><span class="tl">Builds</span><em class="fl">fl. 13</em></button>
+
       <button role="tab" id="t-zvz" aria-controls="p-zvz" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="tl">Build ZvZ</span></button>
+
       <button role="tab" id="t-pvp" aria-controls="p-pvp" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l7 7M19 4l-7 7"/><path d="M12 11l-5 8M12 11l5 8"/><circle cx="7" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span class="tl">PVP</span></button>
+
       <button role="tab" id="t-matchup" aria-controls="p-matchup" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15"/><path d="M13 17l4-4M11 17l-4-4M5.5 18.5l-2 2M18.5 18.5l2 2"/></svg><span class="tl">Matchups</span><em class="fl">fl. 15</em></button>
+
       <span class="grp" aria-hidden="true">Transmissão</span>
+
       <button role="tab" id="t-live" aria-controls="p-live" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span class="tl">Live</span><em class="fl">fl. 19</em></button>
+
       <span class="grp" aria-hidden="true">Arquivo</span>
+
       <button role="tab" id="t-patch" aria-controls="p-patch" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9.5l4.5 4.5v12.5H5z"/><path d="M14.5 3.5V8H19M8.5 12h7M8.5 15.5h5"/></svg><span class="tl">Patch</span><em class="fl">fl. 16</em></button>
+
       <button role="tab" id="t-fontes" aria-controls="p-fontes" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5V5.5M9 7.5h6"/></svg><span class="tl">Fontes</span><em class="fl">fl. 17</em></button>
+
       <button role="tab" id="t-versao" aria-controls="p-versao" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg><span class="tl">Versão</span><em class="fl">fl. 18</em></button>
+
     </nav>
+
   </aside>
+
 <div class="main">
 
+
+
   <div class="pagehead" id="pagehead"><span class="ph-k" id="phKick">Livro-caixa, folha 1</span><h1 class="ph-t" id="phTitle">Para você</h1><p class="ph-d" id="phDesc"></p></div>
+
 <div class="leaves">
 
+
+
   <!-- PARA VOCÊ -->
+
   <section class="panel" id="p-voce" role="tabpanel" aria-labelledby="t-voce">
+
     
-    <div class="banner big" id="exampleBanner" hidden><b>Você está vendo a ficha de exemplo do Oleran.</b> Para as recomendações serem suas: abra <button type="button" class="linkbtn" data-goto="t-ficha">Minha ficha</button>, escreva o nome do personagem e coloque o nível das suas specs. Leva uns 5 minutos e fica salvo neste navegador.</div>
+
+    <div class="banner big" id="exampleBanner" hidden><b>Você está vendo a ficha de exemplo do FumaHeLL.</b> Para as recomendações serem suas: abra <button type="button" class="linkbtn" data-goto="t-ficha">Minha ficha</button>, escreva o nome do personagem e coloque o nível das suas specs. Leva uns 5 minutos e fica salvo neste navegador.</div>
+
     <div class="deal sheet" aria-live="polite">
+
     <span class="tag">Mercadoria do dia</span>
+
     <p class="answer" id="heroAnswer">Calculando o melhor uso do seu foco hoje…</p>
+
     <div class="others" id="heroOthers"></div>
+
     
+
   </div>
+
     <div class="cols">
+
       <div class="block">
+
         <h2>Refino com o seu foco</h2>
+
         <ol class="recs" id="recRefino"></ol>
+
       </div>
+
       <div class="block">
+
         <h2>Craft com o seu foco</h2>
+
         <ol class="recs" id="recCraft"></ol>
+
       </div>
+
     </div>
+
     <div class="cols">
+
       <div class="block">
+
         <h2>Cozinha e alquimia</h2>
+
         <ol class="recs" id="recCook"></ol>
+
       </div>
+
       <div class="block">
+
         <h2>Aonde ir hoje</h2>
+
         <ol class="recs" id="recGo"></ol>
+
       </div>
+
     </div>
+
     <div class="cols">
+
       <div class="block">
+
         <h2>Builds para as Brumas</h2>
+
         <ol class="recs" id="recBrumas"></ol>
+
       </div>
+
       <div class="block">
+
         <h2>Builds para as Corrompidas</h2>
+
         <ol class="recs" id="recCorr"></ol>
+
       </div>
+
     </div>
+
     <div class="block">
+
       <h2>Coleta</h2>
+
       <div class="tbl"><table id="recColeta"></table></div>
+
       <p class="tiny muted">Preço típico de venda da matéria-prima no seu tier mais alto. O quanto cada nó rende depende da sua spec e do encantamento do mapa.</p>
+
     </div>
+
     <div class="block" id="fishBlock" hidden>
+
       <h2>Pesca</h2>
+
       <div class="tbl"><table id="recPesca"></table></div>
+
       <p class="tiny muted">Peixe em qualidade normal, mediana das cidades reais. Os raros saem do bioma indicado e valem mais; o peixe também pode virar Chopped Fish para comida.</p>
+
     </div>
+
   </section>
+
+
 
   <section class="panel" id="p-plano" role="tabpanel" aria-labelledby="t-plano" hidden>
+
     <p class="aside">O que fazer hoje com o seu foco, o seu dinheiro e os lotes da ilha. Preencha, clique em Montar plano e veja a lista na ordem.</p>
+
     <div class="row-ctl src-ctl pp-ctl">
+
       <label class="f">Foco<input type="number" id="ppFoc" min="500" max="30000" step="500" style="width:110px"><small class="f-hint">Quanto foco você quer gastar hoje (30K é a reserva cheia do Premium). Vale para o plano e para a ilha.</small></label>
+
       <label class="f" title="Cada lote é uma fazenda de 9 sementes, um pasto de 9 animais ou um canil de 4 montarias raras. O mesmo número vale na Cozinha e na Ilha e fazenda.">Lotes na ilha<input type="number" id="plLotes" min="0" max="999" placeholder="0" style="width:100px"></label>
+
       <label class="f">Dinheiro para investir<input type="number" id="ppCap" min="0" step="1000000" placeholder="sem limite" style="width:140px"><small class="f-hint">Quanta prata você topa empatar em materiais e taxas. Vazio = sem limite.</small></label>
+
       <label class="f">Vender em até (dias)<input type="number" id="ppDias" min="1" max="30" step="1" style="width:90px"><small class="f-hint">Em quantos dias você quer ter vendido tudo. Menos dias, listas menores e mais seguras.</small></label>
+
       <label class="f">Sua parte das vendas (%)<input type="number" id="ppParte" min="5" max="100" step="5" style="width:90px"><small class="f-hint">Quanto do que o mercado vende por dia você espera vender. 80% se o seu anúncio estiver entre os mais baratos.</small></label>
+
       <label class="chk pp-chk"><input type="checkbox" id="ppSpec"> <span>Só o que tenho spec<small class="f-hint">Deixa de fora itens sem spec na sua ficha (ex.: roupas de pano para quem só tem spec em placas).</small></span></label>
+
       <div class="src-g pp-cats"><span class="of-ct">O que entra</span>
+
         <label class="chk"><input type="checkbox" data-ppc="equip"> Equipamentos</label>
+
         <label class="chk"><input type="checkbox" data-ppc="cons"> Comidas e poções</label>
+
         <label class="chk"><input type="checkbox" data-ppc="ref"> Refino</label>
+
         <label class="chk"><input type="checkbox" data-ppc="rega"> Regar plantas da ilha</label></div>
+
       <button type="button" class="btn" id="ppGo">Montar plano</button>
+
     </div>
+
     <p class="small muted" id="plNote"></p>
+
     <div id="plProd"></div>
+
     <h2 class="pc-h">Da ilha até a venda</h2>
+
     <div id="plIlha"></div>
+
   </section>
+
+
 
   <!-- FICHA -->
+
   <section class="panel" id="p-ficha" role="tabpanel" aria-labelledby="t-ficha" hidden>
+
     <div class="block">
+
       <section class="primeira ovbox" id="pfOverlay" aria-label="O que é o Albion Overlay">
+
         <h3>Albion Overlay: o programa que liga o site ao seu jogo</h3>
+
         <p>O <b>Albion Overlay</b> é um programa gratuito para <b>Windows</b>. Ele abre este site em uma janela por cima do Albion (atalho <kbd data-atalho>F8</kbd>) e faz duas coisas que o navegador sozinho não consegue:</p>
+
         <ul class="ovlist">
+
           <li><b>Sincronizar a ficha.</b> Quando o personagem entra no jogo, ele lê o seu Destiny Board (maestria e spec) e preenche esta página sem você digitar nada. A ficha é a mesma no site e no overlay.</li>
+
           <li><b>Coletar preços.</b> Enquanto você olha o mercado no jogo, ele envia ao nosso banco só os preços que aparecem na tela (item, cidade, qualidade, preço e quantidade). Assim todos do grupo veem preços mais novos. Nada do personagem vai junto, e dá para desligar nos Ajustes do overlay.</li>
+
           <li><b>Mapas de Avalon e atalhos.</b> Mostra o mapa em que você está e deixa abrir cada aba do site por atalho, sem sair do jogo.</li>
+
         </ul>
+
         <p class="tiny muted">Precisa baixar uma vez (cerca de 7 MB, sem instalador e sem cadastro). Depois ele se atualiza sozinho. <a href="programa/leia-me.html">Guia completo, perguntas e como desinstalar</a>.</p>
+
         <div class="btnrow"><button type="button" class="btn" id="pfBaixar">Baixar o Albion Overlay</button></div>
+
       </section>
+
       <ol class="steps" id="pfSteps">
+
         <li><b>Baixe o Albion Overlay (só na primeira vez).</b> Clique em <i>Sincronizar</i> ou em <i>Baixar o Albion Overlay</i>: o download começa e a página explica cada passo. Quem já tem o AlbionSpecs não precisa baixar de novo: ele vira Albion Overlay sozinho ao clicar em Sincronizar.</li>
+
         <li><b>Clique em Sincronizar.</b> O overlay abre na aba Minha ficha.</li>
+
         <li><b>Entre com o seu personagem no Albion.</b> Se o jogo já estiver aberto, saia para a seleção de personagem e entre de novo: a leitura acontece no login. Esta página recebe os níveis sozinha.</li>
+
         <li><b>Pronto.</b> Site e overlay usam a mesma ficha: edite onde preferir. Ela fica só no seu PC e neste navegador; cada amigo usa o próprio programa e a própria ficha.</li>
+
       </ol>
+
       <div class="semsync" id="pfSemSync" hidden role="note"><b id="pfSemTit"></b><p id="pfSemTxt"></p></div>
+
       <div class="row-ctl">
-        <label class="f" style="max-width:280px">Nome do personagem<input id="pfName" type="text" maxlength="40" placeholder="Ex.: Oleran"></label>
+
+        <label class="f" style="max-width:280px">Nome do personagem<input id="pfName" type="text" maxlength="40" placeholder="Ex.: seu personagem"></label>
+
         <div class="btnrow">
+
           <a class="btn" id="pfAlbion" href="albion-ficha://iniciar" title="Abre o Albion Overlay no seu PC, espera você entrar no jogo e traz os níveis do Destiny Board para cá">Sincronizar</a>
+
           <button type="button" class="btn ghost" id="pfClear">Limpar ficha</button>
+
         </div>
+
         <p class="tiny muted" id="pfDica" style="margin:.5rem 0 0">Primeira vez? É só clicar em <b>Sincronizar</b>: o site baixa o Albion Overlay e explica cada passo. <a href="programa/leia-me.html">Como funciona</a>.</p>
+
         <details class="tiny muted" style="margin-top:.6rem">
+
           <summary>Mais opções (outro aparelho, colar código, exemplo)</summary>
+
           <div class="btnrow" style="margin-top:.5rem">
+
             <button type="button" class="btn ghost" id="pfLink">Copiar link da minha ficha</button>
+
             <button type="button" class="btn ghost" id="pfCopy">Copiar código</button>
+
             <button type="button" class="btn ghost" id="pfPasteBtn">Colar ficha</button>
-            <button type="button" class="btn ghost" id="pfExample">Carregar exemplo do Oleran</button>
+
+            <button type="button" class="btn ghost" id="pfExample">Carregar ficha de exemplo</button>
+
           </div>
+
         </details>
+
       </div>
-      <div class="pf-prog" id="pfProg" role="progressbar" aria-label="Quanto da ficha está preenchido" aria-valuemin="0" aria-valuemax="100"><div class="pf-prog-t"><b>Sua ficha</b><span id="pfProgTxt"></span></div><div class="pf-bar"><i id="pfProgBar"></i></div><p class="tiny muted" id="pfProgHint"></p></div>
+
+            <div class="seg big pf-view" id="pfView" role="group" aria-label="Modo da ficha">
+        <button type="button" data-pfv="ficha" aria-pressed="true">Minha ficha</button>
+        <button type="button" data-pfv="evo" aria-pressed="false">Plano de evolu&#231;&#227;o</button>
+      </div>
+
+      <div id="pfViewFicha">
+      <div class="pf-prog" id="pfProg" role="progressbar" aria-label="Quanto da ficha est&#225; preenchido" aria-valuemin="0" aria-valuemax="100"><div class="pf-prog-t"><b>Sua ficha</b><span id="pfProgTxt"></span></div><div class="pf-bar"><i id="pfProgBar"></i></div><p class="tiny muted" id="pfProgHint"></p></div>
+
       <div id="pfPasteBox" hidden class="pastebox">
-        <label class="f">Cole aqui o código da ficha<textarea id="pfPaste" rows="3"></textarea></label>
+
+        <label class="f">Cole aqui o c&#243;digo da ficha<textarea id="pfPaste" rows="3"></textarea></label>
+
         <div class="btnrow"><button type="button" class="btn" id="pfPasteApply">Usar esta ficha</button><span class="tiny muted" id="pfPasteMsg"></span></div>
+
       </div>
+
       <div id="pfPrimeira" class="primeira" hidden role="region" aria-label="Primeira vez: o que vai acontecer">
+
         <h3>Primeira vez? Veja exatamente o que vai acontecer</h3>
+
         <p>O download do <b>AlbionOverlay.exe</b> começou. Ele é um programa pequeno que mostra este site por cima do Albion, lê o seu <b>Destiny Board</b> (os níveis de maestria e spec) e coleta os preços do mercado que aparecem enquanto você joga.</p>
+
         <ol>
+
           <li><b>Abra o arquivo baixado</b> (dois cliques). Ele se copia para a pasta <code>%LOCALAPPDATA%\FichaAlbion</code>, liga o botão Sincronizar e abre o overlay. Não tem instalador, não pede cadastro e você pode apagar o arquivo baixado depois.</li>
+
           <li><b>O Windows pode avisar "editor desconhecido"</b> (SmartScreen), porque o programa não tem assinatura paga. Clique em <i>Mais informações</i> e depois em <i>Executar assim mesmo</i>.</li>
+
           <li><b>Aceite o pedido de Administrador.</b> Ele é necessário para ouvir a rede do jogo, do mesmo jeito que o Albion Data Client faz. Sem isso o programa não consegue ler a ficha nem os preços.</li>
+
           <li><b>Volte aqui e clique em Sincronizar.</b> O overlay abre na aba Minha ficha e espera o personagem entrar no jogo.</li>
+
           <li><b>Entre no personagem.</b> A leitura acontece no login; se o jogo já estiver aberto, deslogue e logue de novo.</li>
+
           <li><b>Use o <kbd data-atalho>F8</kbd></b> para mostrar ou esconder o overlay. Ao fechar a janela (X) ele pergunta se deve continuar na bandeja do Windows (ao lado do relógio) ou encerrar.</li>
+
         </ol>
+
         <p class="tiny"><b>O que ele faz:</b> ouve só o tráfego local do Albion para ler o Destiny Board e os preços do mercado, e mostra este site numa janela. <b>O que ele não faz:</b> não altera o jogo, não aperta teclas por você, não lê senhas e não mexe em outros arquivos. A <b>ficha fica só no seu PC</b> e neste navegador, nada dela vai para a internet. Os <b>preços</b> são a única coisa enviada (item, cidade, qualidade, preço e quantidade), sem nome de personagem; dá para desligar em Ajustes.</p>
+
         <p class="tiny muted">Quer conferir? Impressão digital (SHA-256) do arquivo: <code id="pfSha">carregando…</code> (versão <span id="pfVer">…</span>). No PowerShell: <code>Get-FileHash AlbionOverlay.exe</code>. <a href="programa/leia-me.html">Como funciona</a>.</p>
+
         <div class="btnrow">
+
           <a class="btn ghost" href="programa/AlbionOverlay.exe" download="AlbionOverlay.exe">Baixar de novo</a>
+
           <button type="button" class="btn ghost" id="pfJaTenho">Já tenho o programa</button>
+
           <button type="button" class="btn ghost" id="pfFechaPrim">Fechar</button>
+
         </div>
+
       </div>
+
       <p class="tiny" id="pfStatus" aria-live="polite"></p>
+      </div>
+
+      <div id="pfViewEvo" class="pfevo" hidden>
+        <div class="pfevo-top">
+          <p class="tiny muted pfevo-lead">Escolha o set e a arma: a ordem abaixo mostra o que rende <b>mais IP por fama</b>, primeiro o <b>set</b> e depois a <b>arma</b>. Cada passo traz a fama real do próximo nível e o IP que ganha.</p>
+          <div class="pfevo-ctl">
+            <label class="f pfevo-field"><span class="of-ct">Set</span>
+              <select id="pfEvoSet">
+                <option value="plate">Placa</option>
+                <option value="leather">Couro</option>
+                <option value="cloth">Pano</option>
+              </select>
+            </label>
+            <label class="f pfevo-field"><span class="of-ct">Arma</span>
+              <select id="pfEvoWpn"></select>
+            </label>
+            <label class="f pfevo-field"><span class="of-ct">Meta por item</span>
+              <select id="pfEvoMeta">
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="75">75</option>
+                <option value="100" selected>100</option>
+                <option value="120">120</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="pfEvoOut" class="pfevo-out"></div>
+      </div>
     </div>
-    <details class="sheet secnode"><summary><h3 class="orn">Combate</h3><span class="secsum" data-sec="Combate"></span></summary><div class="secbody">
+
+        <details class="sheet secnode"><summary><h3 class="orn">Combate</h3><span class="secsum" data-sec="Combate"></span></summary><div class="secbody">
+
       <p class="tiny muted">Como no Destiny Board: a maestria da linha (por exemplo, Lutador de Martelo, até 100) e o nível de cada arma, armadura e mão secundária (até 120). Clique numa linha para abrir. O site usa o maior número de cada linha para saber quais armas e armaduras você usa.</p>
+
       <div id="pfCombat" class="spsec"></div>
+
     </div></details>
+
     <details class="sheet secnode"><summary><h3 class="orn">Craft</h3><span class="secsum" data-sec="Craft"></span></summary><div class="secbody">
+
       <p class="tiny muted">Maestria de cada oficina e o nível de cada item. A conta do foco segue o jogo: 250 por nível do próprio item, 15 por nível dos outros itens da mesma linha e 30 por nível de maestria. Nas armaduras dá para digitar o custo de foco que o jogo mostra para uma peça T6.0 do primeiro conjunto: ele passa a valer.</p>
+
       <div id="pfCraftAll" class="spsec"></div>
+
     </div></details>
+
     <details class="sheet secnode"><summary><h3 class="orn">Coleta</h3><span class="secsum" data-sec="Coleta"></span></summary><div class="secbody">
+
         <p class="tiny muted">O nível de cada tier, de T2 a T8. O site entende que você coleta até o tier seguinte ao último que chegou a 100.</p>
+
         <div class="spsec" id="pfGather"></div>
+
       </div></details>
+
       <details class="sheet secnode"><summary><h3 class="orn">Refino</h3><span class="secsum" data-sec="Refino"></span></summary><div class="secbody">
+
         <p class="tiny muted">Maestria e o nível de cada tier (T2 a T8). Se preferir, digite o custo de foco que o jogo mostra para um item T6.0 (barra, tecido ou couro): ele passa a valer.</p>
+
         <div class="spsec" id="pfRefine"></div>
+
       </div></details>
+
     <div hidden aria-hidden="true">
+
       <div class="spsec" id="pfCook"></div>
+
       <div id="pfFarm" class="spsec"></div>
+
     </div>
+
     <details class="sheet secnode"><summary><h3 class="orn">Árvore da fazenda e da cozinha</h3><span class="secsum" id="arvSum"></span></summary><div class="secbody">
+
       <p class="tiny muted">Fazenda, cozinha e alquimia na ordem da árvore do jogo: cada nó libera o de baixo. Digite a maestria e o nível de cada especialização, ou toque em 0/1 para marcar Sous Chef e Ceifeiro. Ícone em cinza ainda não dá para fazer.</p>
+
       <div id="pfArvore" class="arv"></div>
+
     </div></details>
+
     <details class="sheet secnode"><summary><h3 class="orn">Caçada</h3><span class="secsum" id="cacaSum"></span></summary><div class="secbody">
+
       <p class="tiny muted">Rastreamento no jogo: Rastreador aprendiz, Rastreador experiente e as 8 especializações de criaturas. Digite o nível de cada uma.</p>
+
       <div id="pfCaca" class="arv"></div>
+
     </div></details>
+
     <span id="t-pegadas" hidden><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="7.6" cy="16.2" rx="2.7" ry="3.4"/><circle cx="4.6" cy="11.4" r="1.15"/><circle cx="7.2" cy="9.9" r="1.2"/><circle cx="9.9" cy="10.4" r="1.15"/><circle cx="11.6" cy="12.6" r="1"/><ellipse cx="16.6" cy="8.6" rx="2.5" ry="3.2"/><circle cx="13.8" cy="4.2" r="1.05"/><circle cx="16.2" cy="2.9" r="1.1"/><circle cx="18.7" cy="3.4" r="1.05"/><circle cx="20.2" cy="5.5" r=".95"/></svg></span>
+
   </section>
+
+
 
   <!-- REFINO -->
+
   <section class="panel" id="p-refino" role="tabpanel" aria-labelledby="t-refino" hidden>
+
     <div id="ofSlotRef"></div>
+
     <h2 class="sub">Mapa de lucro por tier e encantamento</h2>
+
     <div class="block">
+
       <div class="seg big" role="group" aria-label="Recurso">
+
         <button type="button" data-res="metal" aria-pressed="true">Metal<small>em Thetford</small></button>
+
         <button type="button" data-res="cloth" aria-pressed="false">Tecido (linho)<small>em Lymhurst</small></button>
+
         <button type="button" data-res="leather" aria-pressed="false">Couro<small>em Martlock</small></button>
+
         <button type="button" data-res="wood" aria-pressed="false">Madeira (tábua)<small>em Fort Sterling</small></button>
+
         <button type="button" data-res="stone" aria-pressed="false">Pedra (bloco)<small>em Bridgewatch</small></button>
+
       </div>
+
       <p class="small muted" id="resNote"></p>
+
     </div>
+
     <div class="sheet">
+
       <h2 id="matTitle">Lucro por barra</h2>
+
       <p class="small muted">Lucro de refinar uma unidade (barra, tecido ou couro, conforme o recurso) com foco, já tirando taxas, com o custo de foco da sua ficha. Embaixo, quanto cada ponto de foco rende a mais do que refinar sem foco. Clique numa célula para abrir na calculadora.</p>
+
       <div class="heat-top" id="heatTop"></div>
+
       <div class="tablebox"><table class="heat" id="heat"></table></div>
+
       <div class="legend" aria-hidden="true"><span>Prejuízo</span><span class="sw"><i style="background:var(--d-r3)"></i><i style="background:var(--d-r2)"></i><i style="background:var(--d-r1)"></i><i style="background:var(--d-neutral)"></i><i style="background:var(--d-b1)"></i><i style="background:var(--d-b2)"></i><i style="background:var(--d-b3)"></i><i style="background:var(--d-b4)"></i></span><span>Lucro</span><span>Contorno escuro: preço de uma cidade só</span></div>
+
     </div>
+
     <div class="cols">
+
       <div class="sheet">
+
         <h2 id="calcTitle">Calculadora</h2>
+
         <div class="form">
+
           <label class="f">Tier<select id="tier"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
+
           <label class="f">Encantamento<select id="ench"><option value="0">.0</option><option value="1" selected>.1</option><option value="2">.2</option><option value="3">.3</option><option value="4">.4</option></select></label>
+
         </div>
+
         <div class="form">
+
           <label class="f"><span id="lRaw">Matéria-prima</span><input id="pRaw" type="number" min="0" inputmode="numeric"><span class="hint" id="sRaw"></span></label>
+
           <label class="f"><span id="lPrev">Barra anterior</span><input id="pPrev" type="number" min="0" inputmode="numeric"><span class="hint" id="sPrev"></span></label>
+
           <label class="f"><span id="lBar">Venda</span><input id="pBar" type="number" min="0" inputmode="numeric"><span class="hint" id="sBar"></span></label>
+
         </div>
+
         <div class="form">
+
           <label class="f">Taxa da estação<input id="fee" type="number" min="0" step="10" value="500"><span class="hint">pratas por 100 de nutrição</span></label>
+
           <label class="f"><span id="focusLbl">Custo de foco por barra</span><input id="focusCost" type="number" min="1"><span class="hint" id="focusHint">da sua ficha</span></label>
+
           <label class="f">Foco para gastar<input id="focusPool" type="number" min="0" step="500" value="10000"><span class="hint">Premium gera 10K por dia</span></label>
+
         </div>
+
         <div class="form">
+
           <div class="ctl">Foco<div class="seg" role="group" aria-label="Foco"><button type="button" data-g="focus" data-v="1" aria-pressed="true">Com foco</button><button type="button" data-g="focus" data-v="0" aria-pressed="false">Sem foco</button></div></div>
+
           <div class="ctl">Bônus diário<div class="seg" role="group" aria-label="Bônus diário"><button type="button" data-g="daily" data-v="0" aria-pressed="true">Nenhum</button><button type="button" data-g="daily" data-v="0.1" aria-pressed="false">+10%</button><button type="button" data-g="daily" data-v="0.2" aria-pressed="false">+20%</button></div></div>
+
           <div class="ctl">Conta<div class="seg" role="group" aria-label="Premium"><button type="button" data-g="prem" data-v="1" aria-pressed="true">Premium</button><button type="button" data-g="prem" data-v="0" aria-pressed="false">Sem Premium</button></div></div>
+
           <div class="ctl">Como vende<div class="seg" role="group" aria-label="Venda"><button type="button" data-g="sell" data-v="order" aria-pressed="true">Ordem de venda</button><button type="button" data-g="sell" data-v="instant" aria-pressed="false">Venda direta</button></div></div>
+
         </div>
+
       </div>
+
       <div class="sheet">
+
         <h2 id="contaTitle">A conta de uma barra</h2>
+
         <table class="ledger" id="ledger"></table>
+
         <div class="route" id="route"></div>
+
         <div class="hist"><div class="hist-h"><span id="histRefTitle">Histórico de 30 dias</span></div><svg id="histRef" viewBox="0 0 520 150" role="img" aria-label="Histórico de preço"></svg><p class="tiny muted" id="histRefNote"></p></div>
+
         <p class="verdict" id="verdict"></p>
+
         <details class="small muted">
+
           <summary style="cursor:pointer;color:var(--ink-2)">Como a conta é feita</summary>
+
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+
             <p>Bônus de produção = 0,18 da cidade real + 0,40 da cidade com bônus do recurso + 0,59 do foco + bônus diário. Taxa de retorno = bônus ÷ (1 + bônus): 36,7% sem foco e 53,9% com foco. O retorno vale para todos os insumos.</p>
+
             <p>Taxa da estação = valor de item × 0,1125 × taxa ÷ 100. Imposto de venda 4% com Premium e 8% sem, mais 2,5% para criar a ordem.</p>
+
             <p>Custo de foco = custo base × 0,5 elevado a (eficiência ÷ 10K). A eficiência sai da sua ficha. Preço típico = mediana entre as cidades reais com oferta.</p>
+
           </div>
+
         </details>
+
       </div>
+
     </div>
+
   </section>
+
+
 
   <!-- CRAFT -->
+
   <section class="panel" id="p-craft" role="tabpanel" aria-labelledby="t-craft" hidden>
+
     <div id="ofSlotCraft"><div class="of2" id="ofRoot">
+
       <div class="of2-head">
+
         <h2 id="ofTitle">Oficina</h2>
+
         <span class="small muted" id="ofAge"></span>
+
         <button type="button" class="of-btn" id="ofPrices">Atualizar preços</button>
+
       </div>
+
       <div class="of2-grid">
+
         <aside class="of2-side" aria-label="Filtros da oficina">
+
           <div class="of-g"><h3>Categoria</h3>
+
             <select id="ofCat" aria-label="Categoria"></select>
+
             <input type="search" id="ofFind" placeholder="Nome do item" autocomplete="off" aria-label="Nome do item">
+
             <div class="of-cnt">Itens na lista <b id="ofCount">—</b></div></div>
+
           <div class="of-card of-rc"><span class="of-ct" id="ofRcT">Receita</span><input id="ofQty" type="number" min="1" step="1" value="10" aria-label="Quantidade de receitas a fabricar"><small class="muted" id="ofRcS">receitas pagas de cada item</small><div class="seg" id="ofQMode" role="group" aria-label="O que a quantidade significa"><button type="button" data-q="pay" aria-pressed="true" title="Você compra o material de N receitas; o que volta do retorno vira peças extras">Material de N</button><button type="button" data-q="final" aria-pressed="false" title="Você quer fabricar exatamente N peças (o retorno só barateia)">N peças finais</button></div></div>
+
           <div class="of-g"><h3>Item</h3>
+
             <div class="of-2c"><label class="f">Tier<div id="ofTier"></div></label><label class="f">Encantamento<div id="ofEnch"></div></label></div>
+
             <label class="f" id="ofQualBox">Qualidade do item vendido<select id="ofQual"></select></label>
+
             <label class="f" id="ofEncBox" title="Item .1 a .3: fabricar com materiais encantados ou fabricar a .0 e encantar com runas (.1), almas (.2) e relíquias (.3). Runa, alma e relíquia não voltam no retorno.">Item encantado<select id="ofEnc"></select></label></div>
+
           <div class="of-card" id="ofCityCard">
+
             <button type="button" class="of-chead" aria-expanded="false" aria-controls="ofCityPop">
+
               <span class="of-ct">Cidade</span><span class="of-cs" id="ofCityS"></span>
+
               <span class="of-cb"><span class="of-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="of-lines"><span><b class="v">Venda:</b> <span id="ofCityV"></span></span><span><b class="c">Compra:</b> <span id="ofCityC"></span></span></span><span class="of-chv" aria-hidden="true">⌃</span></span>
+
             </button>
+
             <div class="of-pop" id="ofCityPop" hidden>
+
               <div class="of-pc"><h4 class="v">Venda <small>(multi)</small></h4><div id="ofSellList"></div></div>
+
               <div class="of-pc"><h4 class="c">Compra <small>(multi)</small></h4><div id="ofBuyList"></div></div>
+
             </div>
+
           </div>
+
           <div class="of-card" id="ofStratCard">
+
             <button type="button" class="of-chead" aria-expanded="false" aria-controls="ofStratPop">
+
               <span class="of-ct">Estratégia</span><span class="of-cs" id="ofStratS"></span>
+
               <span class="of-cb"><span class="of-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></span><span class="of-lines"><span><b class="v">Venda:</b> <span id="ofStratV"></span></span><span><b class="c">Compra:</b> <span id="ofStratC"></span></span></span><span class="of-chv" aria-hidden="true">⌃</span></span>
+
             </button>
+
             <div class="of-pop" id="ofStratPop" hidden>
+
               <div class="of-pc"><h4 class="v">Venda</h4><div id="ofSellS"></div><input type="number" min="0" id="ofManS" class="of-man" placeholder="Preço por unidade" hidden></div>
+
               <div class="of-pc"><h4 class="c">Compra</h4><div id="ofBuyS"></div><input type="number" min="0" id="ofManB" class="of-man" placeholder="Preço por unidade" hidden></div>
+
             </div>
+
           </div>
+
           <div class="of-card of-sl"><div class="of-slh"><span class="of-ct">Taxa de nutrição</span><input id="ofFee" type="number" min="0" step="5" aria-label="Taxa da estação por 100 de nutrição"></div>
+
             <input type="range" id="ofFeeS" min="0" max="1500" step="5" aria-label="Taxa de nutrição">
+
             <div class="of-pre" id="ofFeeP"><button type="button" data-f="300">300</button><button type="button" data-f="400">400</button><button type="button" data-f="600">600</button><button type="button" data-f="800">800</button></div></div>
+
           <div class="of-card of-sl"><div class="of-slh"><span class="of-ct">Taxa de retorno</span><b class="of-big" id="ofRRv">—</b></div>
+
             <input type="range" id="ofRRs" min="0" max="70" step="0.1" value="24.8" aria-label="Taxa de retorno de recursos">
+
             <div class="of-pre" id="ofRRp"><button type="button" data-rr="none" aria-pressed="false" title="Sem bônus de cidade, sem foco"></button><button type="button" data-rr="auto" aria-pressed="true" title="Cidade com bônus, sem foco"></button><button type="button" data-rr="focus" aria-pressed="false" title="Cidade com bônus e foco"></button></div></div>
+
           <div class="of-card of-srcard" id="ofSRCard"><span class="of-ct">Materiais refinados</span>
+
             <div class="seg sm of-srseg" role="group" aria-label="Materiais refinados" id="ofSR"><button type="button" data-sr="0" aria-pressed="true">Comprar prontos</button><button type="button" data-sr="1" aria-pressed="false">Refinar eu mesmo</button></div>
+
             <div class="seg sm of-srseg" role="group" aria-label="Refino com ou sem foco" id="ofSRF" hidden><button type="button" data-f="0" aria-pressed="true">Refino sem foco</button><button type="button" data-f="1" aria-pressed="false">Refino com foco</button></div>
+
             <small class="muted" id="ofSRtxt"></small></div>
+
           <label class="of-sw"><span class="of-swi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span><span class="of-swt">Conta Premium</span><input type="checkbox" id="ofPrem"><i class="of-track"></i></label>
+
           <label class="of-sw"><span class="of-swi on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg></span><span class="of-swt">Taxa de Venda</span><input type="checkbox" id="ofTax" checked><i class="of-track"></i></label>
+
           <label class="of-sw"><span class="of-swi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg></span><span class="of-swt">Usar Foco</span><input type="checkbox" id="ofFocus"><i class="of-track"></i></label>
+
           <div id="ofFocBox" hidden></div>
+
           <label class="of-sw"><span class="of-swi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg></span><span class="of-swt">Usar Diário</span><input type="checkbox" id="ofDaily"><i class="of-track"></i></label>
+
         </aside>
+
         <div class="of2-main">
+
           <div class="of-sortw"><span class="of-ct">Ordenar por</span><div class="seg sm of-sort" role="group" aria-label="Ordenar a lista"><button type="button" data-sort="profit" aria-pressed="true">Lucro</button><button type="button" data-sort="pct" aria-pressed="false">Lucro %</button><button type="button" data-sort="day" aria-pressed="false" title="Ordena pelo lucro que dá para realizar em 1 dia, limitado pelas unidades que o mercado vende por dia">Lucro por dia</button><button type="button" data-sort="vol" aria-pressed="false" title="Ordena pelas unidades que o mercado vende por dia na cidade de venda (média de 7 dias)">Vendas por dia</button><button type="button" data-sort="focus" aria-pressed="false" title="Quanto o foco rende a mais por ponto gasto">Ganho por foco</button></div></div>
+
           <div class="of-filw" role="group" aria-label="Filtros da lista"><span class="of-ct">Filtrar</span><label class="of-fil">Lucro mínimo<input id="ofFP" type="text" inputmode="decimal" placeholder="qualquer (ex.: 10k)" title="Aceita 10000, 10k ou 1,5m"></label><label class="of-fil">Lucro % mínimo<input id="ofFPct" type="number" step="1" placeholder="qualquer"></label><label class="of-fil">Vende por dia, no mínimo<input id="ofFV" type="number" min="0" step="1" placeholder="qualquer"></label><button type="button" class="linkbtn of-fclr" id="ofFClear" hidden>Limpar filtros</button><small class="muted" id="ofFCount"></small></div>
+
           <p class="small muted" id="ofNote"></p>
+
           <div class="tbl"><div id="ofTable" class="oflist"></div></div>
+
           <details class="more of-foot"><summary>Como a conta é feita</summary><p class="tiny muted" id="ofFoot">Os atalhos de retorno são 15,2% (sem bônus), 24,8% (cidade com bônus) e 47,9% (cidade com bônus e foco). Em Categoria, "Todas as armas/armaduras" compara tudo de uma vez, com um tier escolhido. Vendendo ao Mercado Negro vale a melhor ordem de compra de lá, só com a taxa de venda. Taxas de criação de ordem: 2,5%. O artefato não volta no retorno. Qualidade só muda o preço de venda; a fabricação dá a qualidade ao acaso. Vendas por dia: média dos últimos 7 dias na cidade de venda. Os controles de Premium, bônus diário e taxa valem para o site todo.</p></details>
+
         </div>
+
       </div>
+
     </div></div>
+
     <details class="cmapa" id="cMapa"><summary><span class="cm-t">Mapa de lucro das armaduras</span><small class="muted">Elmos, peitos e botas: lucro de cada tier e encantamento numa tabela só</small></summary>
+
     <div class="block">
+
       <div class="form" style="max-width:720px">
+
         <label class="f">Peça<select id="cSlot"><option value="HEAD">Elmo, capuz ou capote</option><option value="ARMOR">Peito</option><option value="SHOES">Botas, sapatos ou sandálias</option></select></label>
+
         <label class="f">Material<select id="cMat"><option value="PLATE">Placa</option><option value="LEATHER">Couro</option><option value="CLOTH">Pano</option></select></label>
+
         <label class="f">Conjunto<select id="cSet"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+
       </div>
+
       <p class="small muted" id="cNote"></p>
+
     </div>
+
     <div class="sheet">
+
       <h2 id="cTitle">Lucro por peça</h2>
+
       <p class="small muted">Lucro de fabricar uma peça com foco na cidade com bônus, comprando as barras pelo preço típico e vendendo a peça em qualidade normal. Peças de qualidade melhor saem de vez em quando e vendem mais caro, então isso é o piso. Embaixo, prata por ponto de foco.</p>
+
       <div class="tablebox"><table class="heat" id="cHeat"></table></div>
+
       <p class="tiny muted" id="cStatus"></p>
+
     </div>
+
     </details>
+
   </section>
+
+
 
   <!-- COZINHA -->
+
   <section class="panel" id="p-cozinha" role="tabpanel" aria-labelledby="t-cozinha" hidden>
+
     <div class="row-ctl">
+
       <div class="seg big" role="group" aria-label="Tipo">
+
         <button type="button" data-ck="f" aria-pressed="true">Comidas<small>bônus em Caerleon</small></button>
+
         <button type="button" data-ck="p" aria-pressed="false">Poções<small>bônus em Brecilien</small></button>
+
       </div>
+
       <div class="src-g"><span class="of-ct">Encantamento</span><div class="seg" id="ckEnc" role="group" aria-label="Encantamento (pode marcar mais de um)"><button type="button" data-e="0">.0</button><button type="button" data-e="1" title="Com molho de peixe básico ou extrato arcano básico">.1</button><button type="button" data-e="2" title="Com molho de peixe extravagante ou extrato arcano refinado">.2</button><button type="button" data-e="3" title="Com molho de peixe especial ou extrato arcano puro">.3</button></div></div>
+
       <label class="chk"><input type="checkbox" id="ckBuilds"> Só o que as builds usam</label>
+
     </div>
+
     <div class="row-ctl ck-vctl">
+
       <div class="src-g"><span class="of-ct">Venda</span><div class="seg" id="ckVS" role="group" aria-label="Como você vende">
+
         <button type="button" data-v="auto" title="Em cada cidade, o que deixa mais prata depois das taxas: anunciar ou vender na hora">Automático</button>
+
         <button type="button" data-v="ordem" title="Anuncia no preço do menor anúncio da cidade e espera vender (paga 2,5% do anúncio)">Anunciar</button>
+
         <button type="button" data-v="inst" title="Vende na hora para a maior ordem de compra da cidade">Vender na hora</button>
+
         <button type="button" data-v="tipico" title="A mediana dos anúncios das cidades, como era antes">Preço típico</button></div></div>
+
       <label class="f" title="Onde você vende. Marque uma ou mais; sem nenhuma, vale a melhor cidade.">Cidades de venda<div id="ckVC"></div></label>
+
     </div>
+
     <div class="row-ctl src-ctl">
+
       <label class="f" title="Cada lote é uma fazenda de 9 sementes ou um pasto de 9 animais. O mesmo número vale na Ilha e fazenda.">Lotes na ilha<input type="number" id="ckLotes" min="0" max="999" placeholder="0" style="width:100px"></label>
+
       <label class="chk" title="Com ingredientes produzidos na ilha, cada receita usa o máximo de fornadas que os seus lotes dão por colheita"><input type="checkbox" id="ckAuto"> Fornadas pelo máximo dos lotes</label>
+
       <div id="ckTeto"></div>
+
       <div id="ckFee"></div>
+
       <label class="f">Fornadas<input type="number" id="ckN" min="1" max="99999" value="1" style="width:110px" aria-label="Quantas fornadas você vai fazer"></label>
+
       <div class="src-g"><span class="of-ct">Ingredientes</span><div class="seg" role="group" aria-label="Como você consegue os ingredientes">
+
         <button type="button" data-src="ck:inst" title="Compra direto do anúncio mais barato">Compro na hora</button>
+
         <button type="button" data-src="ck:ordem" title="Põe ordem de compra e espera alguém vender (mais barato, mais lento)">Ordem de compra</button>
+
         <button type="button" data-src="ck:planto" title="O que sai da fazenda (plantas, ervas, leite, ovos e a carne dos animais que você cria) entra pelo custo de produzir na ilha; o resto continua comprado. Pão, farinha, manteiga e álcool dá para marcar como Faço ao abrir a receita.">Produzo na ilha</button>
+
         <button type="button" data-src="ck:tenho" title="Ingredientes que você já tem guardados: custo zero">Já tenho</button></div></div>
+
       <label class="f" title="Onde você compra os ingredientes. Marque uma ou mais; sem nenhuma, vale o preço típico de todas as cidades.">Cidades de compra<div id="ckCC"></div></label>
+
       <p class="tiny muted">Dá para mudar ingrediente por ingrediente ao abrir uma receita.</p>
+
     </div>
+
     <div class="of-filw" id="ckFil" role="group" aria-label="Filtros da lista"></div>
+
     <p class="small muted" id="ckNote">Você ganha é a prata que sobra no bolso: a venda menos ingredientes, taxa da estação e taxas de venda, já contando o retorno de recursos com foco na cidade com bônus. Clique numa linha para ver a conta inteira.</p>
+
     <p class="ganho-top" id="ckSum" hidden></p>
+
     <div class="tbl"><table id="ckTable" class="nosort"></table></div>
+
     <p class="tiny muted">Taxa da estação estimada pela nutrição: a da comida vem do jogo; a da poção é a soma da nutrição dos ingredientes, por poção. Confira o valor que aparece no jogo.</p>
+
   </section>
+
+
 
   <!-- PORTAIS -->
+
   <section class="panel" id="p-portais" role="tabpanel" aria-labelledby="t-portais" hidden>
+
     <p class="aside">Lembretes dos portais para as Terras Ancestrais (Ancient Lands). Escolha o mapa, o tamanho e o tempo que aparece no jogo: o lembrete conta até o portal abrir (ou fechar, se ele já está aberto) e avisa quantos minutos antes você quiser.</p>
+
     <div class="sheet">
+
       <h2>Novo lembrete</h2>
+
       <div class="pt-form">
+
         <div class="ctl pt-busca">Mapa
+
           <input id="ptQ" type="search" placeholder="Nome do mapa (ex.: Whitebank Cross)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ptRes" aria-label="Pesquisar mapa pelo nome">
+
           <div id="ptRes" class="pt-res" role="listbox" aria-label="Mapas encontrados" hidden></div>
+
           <div id="ptSel" class="pt-sel" hidden></div>
+
         </div>
+
         <div class="ctl">Zona<select id="ptCor" aria-label="Filtrar a pesquisa pela zona"><option value="">Todas</option><option value="azul">Azul</option><option value="amarela">Amarela</option><option value="vermelha">Vermelha</option><option value="preta">Preta</option><option value="avalon">Avalon</option></select></div>
+
         <div class="ctl">Tamanho<div class="seg" id="ptTam" role="group" aria-label="Tamanho do portal"><button type="button" data-v="p" aria-pressed="true">Pequeno 1–5</button><button type="button" data-v="m" aria-pressed="false">Médio 5–7</button><button type="button" data-v="g" aria-pressed="false">Grande 15–20</button></div></div>
+
         <div class="ctl">Situação<div class="seg" id="ptAb" role="group" aria-label="Situação do portal"><button type="button" data-v="0" aria-pressed="true">Vai abrir</button><button type="button" data-v="1" aria-pressed="false">Já aberto</button></div></div>
+
         <div class="ctl"><span id="ptTLab">Abre em</span><div class="pt-t"><input id="ptH" type="number" min="0" max="23" placeholder="h" aria-label="Horas"><input id="ptM" type="number" min="0" max="59" placeholder="min" aria-label="Minutos"><input id="ptS" type="number" min="0" max="59" placeholder="seg" aria-label="Segundos"></div></div>
+
         <div class="ctl">Avisar<select id="ptAvis" aria-label="Quando avisar"></select></div>
+
       </div>
+
       <div class="row-ctl"><button type="button" class="btn" id="ptAdd">Salvar lembrete</button><button type="button" class="bc-more" id="ptNotif" hidden>Permitir aviso do navegador</button><span class="muted small" id="ptMsg" role="status"></span></div>
+
       <p class="pt-ov" id="ptOverlay" role="status"></p>
+
     </div>
+
     <div class="sheet"><h2>Lembretes <small id="ptN"></small></h2><div id="ptLista" class="pt-lista"></div></div>
+
     <div id="ptAviso" aria-live="assertive"></div>
+
   </section>
+
+
 
   <!-- AVALON -->
+
   <section class="panel" id="p-avalon" role="tabpanel" aria-labelledby="t-avalon" hidden>
+
     <p class="aside">Os 400 mapas das Estradas de Avalon, com os dados do jogo: tier, tipo, recursos por tier e dungeons. Procure pelo nome, filtre por tier, tipo e recurso, salve até 6 mapas e monte a rota com o horário em que cada portal fecha. A conexão entre os mapas muda toda semana e não existe nos arquivos do jogo, então ela você anota na rota.</p>
+
     <div class="sheet av-ctl">
+
       <div class="av-search"><input id="avQ" type="search" placeholder="Nome do mapa (ex.: Casitos Alieam)" autocomplete="off" aria-label="Buscar mapa"><button type="button" class="av-clr" id="avClear">Limpar filtros</button></div>
+
       <div id="avHist" class="av-hist"></div>
+
       <div class="av-filters">
+
         <div class="ctl">Tier<div class="seg" id="avTier" role="group" aria-label="Tier"></div></div>
+
         <div class="ctl">Tipo<select id="avType" aria-label="Tipo de mapa"></select></div>
+
         <div class="ctl">Ordenar<select id="avSort" aria-label="Ordenar"><option value="nome">Nome</option><option value="rec">Mais recursos</option><option value="dg">Mais dungeons</option><option value="tier">Maior tier</option></select></div>
+
       </div>
+
       <div class="av-filters"><div class="ctl">Recursos<div class="seg av-multi" id="avRes" role="group" aria-label="Recursos"></div></div><div class="ctl">Também<div class="seg av-multi" id="avExtra" role="group" aria-label="Outros filtros"></div></div></div>
+
     </div>
+
     <div class="cols av-cols">
+
       <div class="sheet"><h2 id="avCount">Mapas</h2><p class="av-leg" id="avLeg"><span>● recursos (cores por tipo)</span><span>◆ dungeon solo</span><span>■ dungeon de grupo</span><span>✦ raid</span><span>◯ portal (verde: Brecilien)</span></p><div id="avList" class="av-list"></div><div class="row-ctl"><button type="button" class="bc-more" id="avMore" hidden>Mostrar mais</button></div></div>
+
       <div class="sheet av-side">
+
         <h2>Rota <small id="avSavedN"></small></h2>
+
         <p class="muted small">Salve até 6 mapas com a estrela. Para cada um, diga em quanto tempo o portal fecha.</p>
+
         <div id="avSaved"></div>
+
         <div class="av-rp">
+
           <label>Fuso<select id="avTz"></select></label>
+
           <label>Formato<select id="avFmt"><option value="rel">Relativo (daqui a 2h)</option><option value="full">Completo (data e hora)</option></select></label>
+
           <label>Agora é<input id="avNow" type="datetime-local"></label>
+
         </div>
+
         <textarea id="avOut" rows="6" readonly aria-label="Texto da rota"></textarea>
+
         <div class="row-ctl"><button type="button" class="bc-more" id="avCopy">Copiar rota</button><button type="button" class="bc-more" id="avDel">Apagar rota</button><span class="muted small" id="avMsg" role="status"></span></div>
+
       </div>
+
     </div>
+
   </section>
+
+
 
   <!-- MAPAS -->
+
   <section class="panel" id="p-mapas" role="tabpanel" aria-labelledby="t-mapas" hidden>
+
     <p class="aside">Os mapas vêm dos arquivos do jogo: bioma, tier, região e quantos lagos e marcos de recurso cada zona tem. Isso diz onde o recurso existe, não onde ele está agora. Nenhum site público mostra nós ou peixes em tempo real; quem mostra isso lê os dados de outros jogadores, como um radar, e isso dá banimento. Os hotspots dinâmicos aparecem no mapa dentro do jogo.</p>
+
     <div class="cols">
+
       <div class="sheet">
+
         <h2>Onde pescar hoje</h2>
+
         <p class="small"><button type="button" class="linkbtn" onclick="showTab('t-pesca')">Ver mapa por mapa, com o valor de cada fisgada, na página Pesca</button></p>
+
         <div id="mapFish"></div>
+
       </div>
+
       <div class="sheet">
+
         <h2>Onde coletar</h2>
+
         <div class="row-ctl"><div class="seg" role="group" aria-label="Recurso de coleta" id="mapResSeg"></div></div>
+
         <div id="mapGather"></div>
+
       </div>
+
     </div>
+
   </section>
+
+
 
   <!-- BUILDS -->
+
   <section class="panel" id="p-builds" role="tabpanel" aria-labelledby="t-builds" hidden>
+
     <p class="aside">As builds são as mais votadas de cada tipo de conteúdo do AlbionOnlineGrind, com os mesmos nomes de conteúdo do site. O número é quantos jogadores votaram. Tudo é atualizado sozinho todo dia, e as linhas com spec na sua ficha podem ficar primeiro.</p>
+
     <div class="seg nb-src" id="bView" role="group" aria-label="O que ver em Pela comunidade"></div>
+
     <details class="filter-block b-filters" id="bFilters" open>
+
       <summary class="filter-block-h"><strong>Filtros</strong><small class="muted">Escolha o conteúdo, a arma e a ordem da lista</small></summary>
+
       <div class="filter-body">
+
         <div class="filter-row"><span class="filter-l">Conteúdo</span><div class="seg wrap" id="bCont" role="group" aria-label="Conteúdo"></div></div>
+
         <div class="filter-row"><span class="filter-l">Spec</span><label class="chk"><input type="checkbox" id="bOnlyMine"> Só linhas de arma em que tenho spec (média 75 por arma, ex.: 600 de 960)</label></div>
+
         <div class="filter-row"><span class="filter-l">Arma</span><div class="bweapons" id="bWeapons" role="group" aria-label="Filtrar por arma"></div></div>
+
         <div class="filter-row"><span class="filter-l">Ordem</span><div class="filter-c bsortrow"><label class="f"><select id="bSort" aria-label="Ordem das builds"><option value="pop">Popularidade</option><option value="spec">Sua spec</option><option value="nome">Nome</option></select></label><button type="button" class="bc-more" id="bRefresh" title="Busca de novo os pedidos de venda e atualiza o custo de todas as builds da lista, sem precisar abrir cada uma">Atualizar preços</button></div></div>
+
         <div class="filter-row"><span class="filter-l">Situação</span><div class="filter-c"><span class="muted small" id="bCount"></span></div></div>
+
       </div>
+
     </details>
+
     <section class="bcomps" id="bComps" aria-label="Composições da comunidade" hidden></section>
+
     <div class="blist" id="bList"></div>
+
     <div class="cols">
+
       <div class="block">
+
         <h3 class="orn">Antes de aceitar a luta</h3>
+
         <ul class="list small">
+
           <li>Inspecione arma, elmo, peito e botas. Elmo e peito dizem se ele tem purge, cleanse, reflect ou imunidade.</li>
+
           <li>Compare o IP médio. Nas Brumas não tem teto, então diferença grande pesa.</li>
+
           <li>Veja se o escape dele já foi gasto antes de gastar o seu.</li>
+
           <li>Na Abadia não tem montaria e terceiro chega rápido. Na dúvida, não entre.</li>
+
         </ul>
+
       </div>
+
       <div class="block">
+
         <h3 class="orn">Set caro nas Brumas</h3>
+
         <p class="small">Por volta de 1500 de IP com Overcharge sai entre 600 e 700 mil pratas: arma e peito de artefato 5.2, elmo 5.2, botas 7.0 e capa 4.2, em qualidade excelente ou excepcional. Set barato 4.1 ou 5.1 dá cerca de 1200 de IP por 100 a 150 mil.</p>
+
       </div>
+
     </div>
+
   </section>
+
+
 
   <!-- PRATA -->
+
   <section class="panel" id="p-zvz" role="tabpanel" aria-labelledby="t-zvz" hidden>
+
     <p class="aside">Lido das maiores lutas recentes (200 jogadores ou mais), do AtlasChill quando ele deixa o acesso automático e, se não deixar, do AlbionBB. A função e a arma de cada jogador vêm da página da luta. A build completa (elmo, peito, botas, capa, secundária, poção e comida) vem do equipamento de quem matou e de quem morreu, pela API oficial. Atualiza sozinho a cada 6 horas.</p>
+
     <p class="muted small" id="zNote">Carregando…</p>
+
     <details class="filter-block zv-filters" id="zFilters" open>
+
       <summary class="filter-block-h"><strong>Filtros</strong><small class="muted">Escolha a lista, a função e a aliança</small></summary>
+
       <div class="filter-body">
+
         <div class="filter-row"><span class="filter-l">Lista</span><div class="seg" id="zView" role="group" aria-label="Lista"></div></div>
+
         <div class="filter-row"><span class="filter-l">Função</span><div class="seg wrap" id="zRoles" role="group" aria-label="Função"></div></div>
+
         <div class="filter-row"><span class="filter-l">Aliança</span><div class="filter-c"><label class="f"><select id="zAli" aria-label="Aliança"></select></label></div></div>
+
         <div class="filter-row"><span class="filter-l">Ações</span><div class="filter-c bsortrow"><button type="button" class="bc-more" id="zRefresh" title="Busca de novo os pedidos de venda e atualiza o custo das builds abertas">Atualizar preços</button></div></div>
+
         <div class="filter-row"><span class="filter-l">Situação</span><div class="filter-c"><span class="muted small" id="zCount"></span></div></div>
+
       </div>
+
     </details>
+
     <div class="zlist" id="zList"></div>
+
   </section>
+
+
 
   <section class="panel" id="p-pvp" role="tabpanel" aria-labelledby="t-pvp" hidden>
+
     <p class="aside">As builds que ganham mais lutas em cada conteúdo, somando os três servidores do jogo: Américas, Europa e Ásia. A Europa e a Ásia começaram a ser coletadas em 24/10, então o peso delas cresce a cada dia. A linha de cima da lista mostra quantas mortes vieram de cada servidor. Vem das mortes dos jogadores que mais lutam em Hellgate, Corrompidas, Brumas e Depths, lidas da API oficial dos últimos 30 dias. O tipo de luta é deduzido do equipamento e do grupo (acerta cerca de 94% nos testes), então o número é uma boa leitura do meta, não uma contagem exata. Em Hellgate 2v2 e 5v5 e nas Depths, a vitória é da luta inteira: as mortes seguidas entre os mesmos jogadores viram uma luta só, e todo o grupo que ficou de pé (ou perdeu menos gente) ganha, mesmo quem morreu. Atualiza sozinho a cada 6 horas.</p>
+
     <p class="muted small" id="pvNote">Carregando…</p>
+
     <details class="filter-block pv-filters" id="pvFilters" open>
+
       <summary class="filter-block-h"><strong>Filtros</strong><small class="muted">Escolha o conteúdo, o grupo, a lista e a função</small></summary>
+
       <div class="filter-body">
+
         <div class="filter-row"><span class="filter-l">Conteúdo</span><div class="seg wrap" id="pvCont" role="group" aria-label="Conteúdo"></div></div>
+
         <div class="filter-row" id="pvTamG"><span class="filter-l">Grupo</span><div class="seg" id="pvTam" role="group" aria-label="Tamanho do grupo"></div></div>
+
         <div class="filter-row" id="pvViewG"><span class="filter-l">Lista</span><div class="seg" id="pvView" role="group" aria-label="Lista"></div></div>
+
         <div class="filter-row" id="pvRoleG"><span class="filter-l">Função</span><div id="pvRole" role="group" aria-label="Função" hidden></div></div>
+
         <div class="filter-row"><span class="filter-l">Ordem</span><div class="filter-c"><label class="f" id="pvJSortW" hidden><select id="pvJSort" aria-label="Ordem dos jogadores"><option value="kills">Mais kills</option><option value="wilson">Winrate confiável</option><option value="n">Mais lutas</option></select></label><label class="f" id="pvSortW"><select id="pvSort" aria-label="Ordem das builds"><option value="wilson">Winrate confiável</option><option value="wr">Winrate bruto</option><option value="n">Mais usadas</option><option value="spec">Sua spec</option></select></label></div></div>
+
         <div class="filter-row"><span class="filter-l">Ações</span><div class="filter-c bsortrow"><button type="button" class="bc-more" id="pvRefresh" title="Busca de novo os pedidos de venda e atualiza o custo das builds da lista">Atualizar preços</button></div></div>
+
         <div class="filter-row"><span class="filter-l">Situação</span><div class="filter-c"><span class="muted small" id="pvCount"></span></div></div>
+
       </div>
+
     </details>
+
     <div class="blist" id="pvList"></div>
+
   </section>
+
+
 
   <section class="panel" id="p-live" role="tabpanel" aria-labelledby="t-live" hidden>
+
     <div class="seg lv-nav" role="tablist" aria-label="Live">
+
       <button type="button" role="tab" id="lvTabT" aria-controls="lvViewT" aria-selected="true" aria-pressed="true">Transmissões<span class="lv-cnt" id="lvCntT"></span></button>
+
       <button type="button" role="tab" id="lvTabV" aria-controls="lvViewV" aria-selected="false" aria-pressed="false">Salas de voz<span class="lv-cnt" id="lvCntV"></span></button>
+
     </div>
+
     <div class="lv-view" id="lvViewT" role="tabpanel" aria-labelledby="lvTabT">
+
     <div class="lv-entregue" id="lvEntregue" hidden><b>Esta live foi aberta no Albion Overlay.</b><span>Veja e transmita por lá. Se preferir aqui no navegador:</span><button id="lvAqui" type="button" class="of-btn">Usar aqui no navegador</button></div>
+
     <div class="lv-emit" id="lvEmit" hidden>
+
       <div class="lv-emit-h"><b id="lvEmitTit">Você vai transmitir</b><span id="lvEmitSt" class="lv-st">parado</span></div>
+
       <div class="lv-emit-bt">
+
         <button id="lvEscolher" type="button" class="of-btn">Escolher tela ou janela</button>
+
         <button id="lvEncerrar" type="button" class="of-btn lv-sec">Encerrar</button>
+
         <label class="lv-chk"><input id="lvAudio" type="checkbox" checked> Incluir o som</label>
+
         <label class="lv-chk"><input id="lvPublica" type="checkbox" checked> Aparecer sozinha na aba Live de todo mundo do grupo</label>
+
       </div>
+
       <video id="lvPrev" muted autoplay playsinline hidden></video>
+
       <p class="lv-dica">Deixe esta aba aberta enquanto transmite. Para o som do jogo, escolha <b>Tela inteira</b> (o navegador só captura o som da tela toda ou de uma aba). Cabem até 5 espectadores ao mesmo tempo. Desmarque a última opção para só quem tem o link assistir.</p>
+
     </div>
+
     <div class="lv-wrap" id="lvWrap" hidden>
+
       <div class="lv-stage" id="lvStage">
+
         <video id="lvVideo" autoplay playsinline muted></video>
+
         <span class="lv-badge" id="lvBadge" hidden>AO VIVO</span>
+
         <span class="lv-somdica" id="lvSomDica" hidden>Sem som: use o botão de volume</span>
+
         <div class="lv-msg" id="lvMsg" hidden></div>
+
         <div class="lv-bar" id="lvBar">
+
           <button class="lv-b" id="lvMute" type="button" aria-label="Ligar o som"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="p-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="p-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+
           <input id="lvVol" type="range" min="0" max="100" value="80" aria-label="Volume">
+
           <span class="lv-tit" id="lvTit"></span>
+
           <button class="lv-b" id="lvFull" type="button" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+
         </div>
+
       </div>
+
     </div>
+
     <div class="lv-th"><h3>No ar agora</h3><form class="lv-colar" id="lvColar"><input id="lvLink" type="text" autocomplete="off" placeholder="Colar o link de uma live do Discord" aria-label="Link da live"><button type="submit" class="of-btn lv-sec">Adicionar</button></form></div>
+
     <p class="lv-err" id="lvErr" hidden></p>
+
     <div class="lv-lista" id="lvLista"></div>
+
     </div>
+
     <div class="lv-view" id="lvViewV" role="tabpanel" aria-labelledby="lvTabV" hidden>
+
     <div class="dz" id="vz">
+
       <aside class="dz-lado" aria-label="Salas de voz">
+
         <div class="dz-lado-h"><span>Salas de voz</span><button id="vzMais" type="button" class="dz-novo-b" aria-expanded="false" title="Criar sala nova"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova sala</button></div>
+
         <form class="dz-novo" id="vzNovo" hidden>
+
           <input id="vzSala" type="text" maxlength="30" autocomplete="off" placeholder="Nome da sala" aria-label="Nome da sala nova">
+
           <label class="lv-chk"><input id="vzPriv" type="checkbox"> Privada: fora da lista, só entra por convite</label>
+
           <button id="vzCriar" type="submit" class="of-btn">Criar e entrar</button>
+
         </form>
+
         <div class="dz-convite" id="vzConvite" hidden><span>Convite para <b id="vzConviteSala"></b></span><div><button id="vzConviteEntrar" type="button" class="of-btn">Entrar</button><button id="vzConviteFechar" type="button" class="of-btn lv-sec">Agora não</button></div></div>
+
         <div class="dz-canais" id="vzCanais" role="list" aria-label="Salas de voz"></div>
+
         <div class="dz-eu">
+
           <button type="button" class="dz-av dz-av-eu" id="vzEuAv" aria-label="Escolher seu avatar" aria-expanded="false" aria-controls="vzAvPick" title="Escolher avatar ou foto">?</button>
+
           <div class="dz-avpick" id="vzAvPick" hidden role="dialog" aria-label="Seu avatar">
+
             <div class="dz-avpick-h"><b>Seu avatar</b><button type="button" class="dz-avx" id="vzAvFechar" aria-label="Fechar">×</button></div>
+
             <div class="dz-avgrade" id="vzAvGrade"></div>
+
             <div class="dz-avcores" id="vzAvCores" role="group" aria-label="Cor de fundo"></div>
+
             <div class="dz-avbts"><label class="of-btn lv-sec dz-avfoto">Usar uma foto<input type="file" id="vzAvFoto" accept="image/*" hidden></label><button type="button" class="linkbtn" id="vzAvSem">Só a inicial</button></div>
+
             <small class="dz-avnota">A foto é reduzida para 64 px e só fica guardada enquanto você está numa sala.</small>
+
           </div>
+
           <label class="dz-eu-n"><input id="vzNome" type="text" maxlength="24" autocomplete="off" placeholder="Seu nome" aria-label="Seu nome nas salas"><small class="lv-st" id="vzSt">fora da sala</small></label>
+
         </div>
+
       </aside>
+
       <section class="dz-main" aria-live="polite">
+
         <p class="lv-err dz-err" id="vzErr" hidden></p>
+
         <div class="dz-vazio" id="vzVazio">
+
           <span class="dz-vazio-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
+
           <h3>Escolha uma sala para conversar</h3>
+
           <p>Clique numa sala da lista ou crie uma em Nova sala. Quem entra fala por microfone e pode transmitir a tela com som para todos assistirem juntos.</p>
+
           <p class="dz-vazio-d" id="vzDica">Use <b>fones de ouvido</b> para ninguém ouvir eco. Se o Discord estiver aberto, o som dele entra na transmissão da tela inteira: compartilhe só a janela ou a aba do filme. Uma pessoa transmite por vez e cabem 6 por sala.</p>
+
         </div>
+
         <div class="dz-on" id="vzOn" hidden>
+
           <header class="dz-topo"><span class="dz-topo-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><b id="vzSalaAtual"></b><span class="dz-topo-d">Sala de voz</span></header>
+
           <div class="dz-palco" id="vzPalco">
+
             <div class="lv-stage vz-stage" id="vzStage" hidden>
+
               <video id="vzVideo" autoplay playsinline muted></video>
+
               <span class="lv-badge" id="vzBadge">AO VIVO</span>
+
               <button class="lv-b vz-full" id="vzFull" type="button" aria-label="Tela cheia" title="Tela cheia (ou dois cliques no vídeo)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+
             </div>
+
             <p class="dz-dica-tela" id="vzDicaTela" hidden>Você está transmitindo. Aqui só aparece uma miniatura, para ninguém ver a tela dentro da tela. A barra “Compartilhando esta guia” e a borda verde são do Chrome: não aparecem se você compartilhar a <b>janela</b> ou a tela inteira em vez da aba.</p>
+
             <div class="dz-gente" id="vzGente"></div>
+
           </div>
+
           <footer class="dz-ctl">
+
             <button id="vzMic" type="button" class="dz-cb vz-b" data-on="1" aria-label="Desligar o microfone" title="Microfone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="p-off" d="M4 4l16 16"/></svg><span>Microfone</span></button>
+
             <button id="vzSom" type="button" class="dz-cb vz-b" data-on="1" aria-label="Silenciar o áudio da sala" title="Áudio (ouvir os outros)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/><path class="p-off" d="M4 4l16 16"/></svg><span>Áudio</span></button>
+
             <input id="vzVol" type="range" min="0" max="100" value="100" aria-label="Volume da sala" title="Volume geral">
+
             <span class="dz-sep"></span>
+
             <button id="vzTela" type="button" class="dz-cb dz-tela" title="Transmitir a tela para a sala"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">Transmitir tela</span></button>
+
             <button id="vzTrocarTela" type="button" class="dz-cb" title="Trocar a janela ou tela que está sendo transmitida" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3l4 4-4 4M20 7H10a4 4 0 0 0-4 4v0M8 21l-4-4 4-4M4 17h10a4 4 0 0 0 4-4v0"/></svg><span class="tx">Trocar tela</span></button>
+
             <span class="dz-sep"></span>
+
             <button id="vzConv" type="button" class="dz-cb" title="Copia um link para convidar alguém para esta sala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="tx">Convidar</span></button>
+
             <details class="dz-cfg vz-av"><summary class="dz-cb" title="Microfone e áudio: opções"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Opções</span></summary>
+
               <div class="dz-pop">
+
                 <label class="vz-f">Microfone<select id="vzMicDev"></select></label>
+
                 <label class="vz-f" id="vzSaidaF">Saída de áudio<select id="vzSaida"></select></label>
+
                 <label class="lv-chk"><input id="vzEco" type="checkbox" checked> Cancelar eco</label>
+
                 <label class="lv-chk"><input id="vzRuido" type="checkbox" checked> Reduzir ruído</label>
+
                 <label class="lv-chk"><input id="vzGanho" type="checkbox" checked> Ajustar o volume do microfone sozinho</label>
+
                 <label class="lv-chk"><input id="vzGate" type="checkbox" checked> Isolar a minha voz (tira chiado e ruído)</label>
+
               </div>
+
             </details>
+
             <button id="vzSair" type="button" class="dz-cb dz-sair" title="Sair da sala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sair</span></button>
+
           </footer>
+
         </div>
+
         <div id="vzAudios" hidden></div>
+
       </section>
+
     </div>
+
     </div>
+
     <p class="lv-ocultar"><button type="button" class="linkbtn" id="lvOcultar">Não vou usar a Live: esconder esta aba</button></p>
+
   </section>
+
+
 
   <section class="panel" id="p-versao" role="tabpanel" aria-labelledby="t-versao" hidden>
+
     <div id="vBox" class="vbox"><p class="muted small">Carregando…</p></div>
+
   </section>
+
+
 
   <section class="panel" id="p-rot" role="tabpanel" aria-labelledby="t-rot" hidden>
+
     <p class="aside">Um craft fixo por cidade, uma cidade por visita. Entre uma visita e outra, ordens de compra juntam o material mais barato. Na visita, o foco vai primeiro no item que mais rende por ponto de foco.</p>
+
     <div id="rotCtl" class="rot-ctl">
+
     <div class="row-ctl">
+
       <label class="f">Cidades da rotação<div id="rotCidades"></div></label>
+
       <label class="f" title="Você visita uma cidade por vez. Com 1, uma cidade por dia; com 3, uma a cada 3 dias. O foco de cada visita é o que encheu desde a anterior.">Dias entre visitas<input type="number" id="rotDias" min="1" max="7" value="3" style="width:80px"></label>
+
       <label class="f" title="Dividido igualmente entre as cidades. Deixe vazio para não limitar.">Dinheiro para os crafts<input type="text" inputmode="numeric" id="rotCash" placeholder="sem limite" style="width:140px"></label>
+
     </div>
+
     <div class="row-ctl">
+
       <label class="f">Tier<div id="rotTier"></div></label>
+
       <label class="f">Encantamento<div id="rotEnch"></div></label>
+
       <div class="src-g"><span class="of-ct">Tipo</span><div class="seg" id="rotGrupo" role="group" aria-label="Tipo de item"></div></div>
+
       <label class="f" title="Lucro com foco sobre o custo do material e das taxas">Lucro % mínimo<input type="text" inputmode="decimal" id="rotMinPct" placeholder="qualquer" style="width:100px"></label>
+
       <label class="f" title="Vendas por dia (mediana dos últimos 7 dias) na cidade onde o item vende melhor">Vende por dia, no mínimo<input type="text" inputmode="decimal" id="rotMinVol" placeholder="qualquer" style="width:100px"></label>
+
       <label class="f" title="A sugestão não passa do que você consegue vender nesse prazo. Quanto menor, mais rápido a prata volta.">Vender tudo em até (dias)<input type="number" id="rotVDias" min="1" max="30" value="3" style="width:80px"></label>
+
       <label class="f" title="Quanto das vendas do dia você espera pegar. Há outros vendedores no mesmo item: 50% é um meio-termo.">Sua parte das vendas (%)<input type="number" id="rotFatia" min="5" max="100" value="50" style="width:80px"></label>
+
     </div>
+
     <div class="row-ctl">
+
       <div class="src-g"><span class="of-ct">Compra do material</span><div class="seg" id="rotCompra" role="group" aria-label="Como comprar o material"></div></div>
+
       <div class="src-g"><span class="of-ct">Item encantado</span><div class="seg" id="rotEnc" role="group" aria-label="Como fazer o item encantado"></div></div>
+
       <div class="src-g"><span class="of-ct">Venda</span><div class="seg" id="rotVenda" role="group" aria-label="Como vender"></div></div>
+
       <label class="f" title="Onde você vende as peças. Sem nenhuma marcada, vale a melhor cidade.">Cidades de venda<div id="rotVendaC"></div></label>
+
       <label class="chk" title="Com a caixa marcada, o Mercado Negro de Caerleon entra como lugar de venda (vende na hora para a ordem de compra dele). Desmarque para vender só nas cidades."><input type="checkbox" id="rotBM" checked> Vender no Mercado Negro</label>
+
         <label class="chk" title="Barras, tecido, couro, tábuas e blocos pelo custo de refinar você mesmo (sem foco) na cidade do bônus de refino, quando sai mais barato que comprar pronto. As ordens passam a ser da matéria-prima, na cidade do refino."><input type="checkbox" id="rotRefinar"> Refinar você mesmo</label>
+
     </div>
+
     </div>
+
     <p class="small muted" id="rotNote"></p>
+
     <div id="rotBox">
+
       <div id="rotHoje"></div>
+
       <h3 class="orn">Minha rotação</h3>
+
       <div id="rotCid" class="rot-grid"></div>
+
       <h3 class="orn">Materiais para comprar</h3>
+
       <div id="rotOrd"></div>
+
     </div>
+
   </section>
+
+
 
   <section class="panel" id="p-transp" role="tabpanel" aria-labelledby="t-transp" hidden>
+
     <p class="aside">Compre numa cidade, leve e venda em outra. A lista mostra as rotas que dão lucro agora, já descontadas as taxas, com quanto cabe na sua montaria e quanto o destino consegue comprar.</p>
+
     <div id="trCtl" class="tr-ctl">
+
       <div class="row-ctl">
+
         <div class="src-g"><span class="of-ct">O que levar</span><div class="seg" id="trGrp" role="group" aria-label="O que levar"></div></div>
+
         <label class="f" id="trTierL">Tier<div id="trTier"></div></label>
+
         <label class="f" id="trEnchL">Encantamento<div id="trEnch"></div></label>
+
       </div>
+
       <div class="row-ctl">
+
         <label class="f">Sai de<div id="trDe"></div></label>
+
         <label class="f">Vai para<div id="trPara"></div></label>
+
         <div class="src-g"><span class="of-ct">Compra</span><div class="seg" id="trBuyS" role="group" aria-label="Como comprar"></div></div>
+
         <div class="src-g"><span class="of-ct">Venda</span><div class="seg" id="trSellS" role="group" aria-label="Como vender"></div></div>
+
       </div>
+
       <div class="row-ctl">
+
         <label class="f">Montaria<select id="trMount"><option value="T8_MOUNT_OX">Boi de Transporte T8</option></select></label>
+
         <label class="f" title="Deixe vazio para não limitar">Dinheiro para a carga<input type="text" inputmode="numeric" id="trCash" placeholder="sem limite" style="width:140px"></label>
+
         <label class="f" title="A carga de cada rota não passa do que a cidade de destino vende nesses dias">Vender em até (dias)<input type="number" id="trDias" min="1" max="14" value="3" style="width:80px"></label>
+
         <label class="chk"><input type="checkbox" id="trSeguro"> Só rotas seguras (sem Caerleon e Brecilien)</label>
+
         <label class="chk" title="Você resgata os corações com pontos de facção na cidade da facção: eles entram sem custo em prata, e a conta mostra onde vender cada um."><input type="checkbox" id="trPontos"> Corações por pontos de facção (sem custo)</label>
+
         <label class="f" title="Quantos corações você vai resgatar de cada tipo. Vazio: o limite é a carga e as vendas do destino.">Corações por tipo<input type="text" inputmode="numeric" id="trQtdPontos" placeholder="sem limite" style="width:110px"></label>
+
       </div>
+
     </div>
+
     <div id="trHearts" class="block tr-hearts"></div>
+
     <p class="small muted" id="trNote"></p>
+
     <div id="trList" class="tr-list"></div>
+
   </section>
+
+
 
   <section class="panel" id="p-compras" role="tabpanel" aria-labelledby="t-compras" hidden>
+
     <p class="aside">Os materiais que você mandou do Craft, Refino, Cozinha e Rotação de craft, juntos e separados por cidade. Marque o que já comprou. A lista fica salva neste aparelho.</p>
+
     <div id="lcBox"></div>
+
   </section>
+
+
 
   <section class="panel" id="p-prata" role="tabpanel" aria-labelledby="t-prata" hidden>
+
     <div class="sheet">
+
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+
         <h2>Prata por hora, por atividade</h2>
+
         <div class="seg" role="group" aria-label="Filtro de atividades">
+
           <button type="button" data-f="all" aria-pressed="true">Tudo</button>
+
           <button type="button" data-f="solo" aria-pressed="false">Solo</button>
+
           <button type="button" data-f="grupo" aria-pressed="false">Grupo</button>
+
           <button type="button" data-f="seguro" aria-pressed="false">Sem risco</button>
+
         </div>
+
       </div>
+
       <p class="small muted">Faixa bruta em milhões por hora, antes de mortes e taxas. Vem da tabela da AlbionCodex de abril de 2026, que o próprio site chama de estimativa. Serve para comparar, não para prometer.</p>
+
       <div class="chart">
+
         <div class="axis" aria-hidden="true"><div></div><div class="ticks" id="ticks"></div><div></div></div>
+
         <div class="rows" id="rows"></div>
+
       </div>
+
       <p class="tiny muted"><span class="risk l">risco baixo</span> &nbsp; <span class="risk m">risco médio</span> &nbsp; <span class="risk h">risco alto</span></p>
+
     </div>
+
     <div class="cols">
+
       <div class="block">
+
         <h3 class="orn">Fora da tabela, mas confirmado</h3>
+
         <ul class="list small">
+
           <li>Portal S.A.F.E. (Horizons, 10/2024): teleporte pago de uma cidade-portal para um ponto aleatório da Zona Preta, com portal de volta por tempo limitado. Ninguém publicou número confiável de prata por hora.</li>
+
           <li>The Depths (06/2025): entra pelas Antiquarian's Dens das cidades reais, times de 2v2 ou 3v3. Você mantém o equipamento vestido e perde só a mochila. Treina PvP, paga pouco.</li>
+
           <li>Ancient Lands (Dragonfire, 31/08/2026): portais com dracos, Dragon Sanctuary e ataques de dragão. O Patch 3 deu 150% mais Might nos dragões do mundo aberto.</li>
+
         </ul>
+
       </div>
+
       <div class="block">
+
         <h3 class="orn">Regras de bolso de risco</h3>
+
         <ul class="list small">
+
           <li>Não leve para zona vermelha ou preta mais de 10% do seu caixa em equipamento e carga.</li>
+
           <li>Planeje 20% de mortes em PvP solo e use só set que dá para repor duas vezes.</li>
+
           <li>Prata por hora real é a faixa bruta menos sets perdidos, consumíveis e reparo.</li>
+
         </ul>
+
       </div>
+
     </div>
+
   </section>
+
+
 
   <!-- PATCH -->
+
   <section class="panel" id="p-patch" role="tabpanel" aria-labelledby="t-patch" hidden>
+
     <div id="patchBox" class="block" aria-live="polite">Carregando as notas de patch…</div>
+
     <div class="block">
+
       <h3 class="orn">O que mudou desde que vocês pararam</h3>
+
       <div class="tbl bm2 patchl"><table class="bm2t lst">
+
         <thead><tr><th>Data</th><th>Update</th><th>Efeito na prata</th></tr></thead>
+
         <tbody>
+
           <tr class="bm-row is-flat"><td class="num">28/10/2024</td><td>Horizons</td><td>Portais S.A.F.E., acampamentos dinâmicos e recompensa crescendo com a qualidade da região</td></tr>
+
           <tr class="bm-row is-flat"><td class="num">06/2025</td><td>The Depths</td><td>PvP instanciado 2v2 e 3v3 sem perder o equipamento vestido</td></tr>
+
           <tr class="bm-row is-flat"><td class="num">13/04/2026</td><td>Radiant Wilds</td><td>Revisão visual do mundo, quase nada na economia</td></tr>
+
           <tr class="bm-row is-flat"><td class="num">31/08/2026</td><td>Dragonfire</td><td>Ancient Lands, Dragon Sanctuary, ataques de dragão, montaria Firewing Drake</td></tr>
+
           <tr class="bm-row is-flat"><td class="num">12/10/2026</td><td>Dragonfire Patch 3</td><td>Balanceamento de armas e ajustes nas Ancient Lands</td></tr>
+
           <tr class="bm-row is-warn"><td class="num">02/11/2026</td><td>Dragonfire Patch 4</td><td>Poções de cura mais fracas (menos cura em todos os tiers) e mais ovos de Firewing Drake nos tiers altos do Dragon Sanctuary</td></tr>
+
         </tbody></table></div>
+
     </div>
+
   </section>
 
+
+
   <!-- FONTES -->
+
   <section class="panel" id="p-fontes" role="tabpanel" aria-labelledby="t-fontes" hidden>
+
     <p class="verdict">Os preços vêm ao vivo do Albion Data Project, que é alimentado por jogadores com o cliente dele aberto. Quanto mais gente do grupo rodar o cliente (o do Albion Data ou o da AFM) enquanto joga, mais frescos ficam os preços, principalmente nos encantamentos .2 e .3.</p>
+
     <div class="links">
+
       <a href="https://www.albion-online-data.com/" target="_blank" rel="noopener"><h3 class="orn">Albion Data Project</h3><span>Cliente que lê o mercado enquanto você joga e a API de preços.</span></a>
+
       <a href="https://albionfreemarket.com/" target="_blank" rel="noopener"><h3 class="orn">Albion Free Market</h3><span>Calculadoras de craft e refino e flips do Mercado Negro.</span></a>
+
       <a href="https://albiononlinegrind.com/builds/mists-solo" target="_blank" rel="noopener"><h3 class="orn">AlbionOnlineGrind</h3><span>Builds de Brumas e Corrompidas salvas pela comunidade.</span></a>
+
       <a href="https://metacorrupted.com/mists" target="_blank" rel="noopener"><h3 class="orn">MetaCorrupted</h3><span>Tier lists de Corrompidas e Brumas.</span></a>
+
       <a href="https://murderledger.albiononline2d.com/" target="_blank" rel="noopener"><h3 class="orn">Murder Ledger</h3><span>Kills por arma e build. Mistura kills de mundo aberto.</span></a>
+
       <a href="https://buildsforge.com/en/patches/" target="_blank" rel="noopener"><h3 class="orn">BuildsForge</h3><span>O que mudou em cada habilidade, patch a patch.</span></a>
+
     </div>
+
     <div class="block">
+
       <h3 class="orn">De onde vêm os números</h3>
+
       <ul class="list small">
+
         <li>Preços e ouro: API do Albion Data Project, servidor Américas, consultada pelo seu navegador ao abrir a página. Anúncios com mais de 3 dias são ignorados.</li>
+
         <li>Receitas, valor de item e custo de foco: items.json do ao-data/ao-bin-dumps, commit de 12/10/2026.</li>
+
         <li>Fórmula de custo de foco: Albion Free Market. Bônus de cidade e taxa de retorno: AlbionOnlineGrind e AlbionMarket.gg.</li>
+
         <li>Prata por hora: AlbionCodex, estimativas de abril de 2026.</li>
+
         <li>Aba PvP: mortes da API oficial do Albion (gameinfo), lidas a cada 6 minutos nos três servidores: Américas, Europa e Ásia. O preço acima continua só das Américas.</li>
+
       </ul>
+
     </div>
+
   </section>
+
+
+
 
 
   <!-- TRABALHADORES -->
+
   <section class="panel" id="p-trab" role="tabpanel" aria-labelledby="t-trab" hidden>
+
     <p class="aside">Cada trabalhador da sua ilha ou casa recebe um diário cheio e devolve recursos depois de 22 horas (você tem 7 dias para pegar). Quanto ele devolve depende da felicidade, que vem da mobília e dos troféus da casa. Os diários enchem sozinhos enquanto você coleta, fabrica, pesca ou mata monstros com eles na bolsa, então dá para vender o diário cheio mesmo sem ter trabalhador.</p>
+
     <div class="row-ctl wk-add">
+
       <label class="f">Trabalhador<select id="wkAddTy"></select></label>
+
       <label class="f">Tier<select id="wkAddT"></select></label>
+
       <label class="f">Felicidade<span class="hapin"><input type="number" id="wkAddH" min="0" max="2000" step="10" inputmode="numeric"></span></label>
+
       <label class="f">ou o rendimento que o jogo mostra<span class="hapin"><input type="number" id="wkAddP" min="1" max="200" placeholder="—" inputmode="numeric"><span>%</span></span></label>
+
       <label class="f">Quantidade<span class="hapin"><input type="number" id="wkAddN" min="1" max="99" step="1" value="1" inputmode="numeric"></span></label>
+
       <button type="button" class="btn" id="wkAddB">Adicionar</button>
+
     </div>
+
     <div class="wk-chips" id="wkChips"></div>
+
     <div class="row-ctl">
+
       <div class="f"><span>Comprar o diário cheio</span><div class="seg" id="wkBuy" role="group" aria-label="Forma de compra"><button type="button" data-m="direto" aria-pressed="true" title="Compra direto do anúncio mais barato, sem taxa">Direto</button><button type="button" data-m="ordem" aria-pressed="false" title="Monta uma ordem de compra: paga a maior ordem aberta mais 2,5% de taxa">Por ordem</button></div></div>
+
       <div class="f"><span>Conta</span><div class="seg" id="wkPrem" role="group" aria-label="Premium"><button type="button" data-g="prem" data-v="1" aria-pressed="true" title="Taxa de venda 4%">Premium</button><button type="button" data-g="prem" data-v="0" aria-pressed="false" title="Taxa de venda 8%">Sem Premium</button></div></div>
+
     </div>
+
     <div class="tbl"><table id="wkTable"></table></div>
+
     <p class="tiny muted" id="wkStatus">Devolução calculada pela tabela de saque do jogo: quantidade base do diário vezes o valor médio de cada sorteio, com o preço típico das cidades. Encantados saem de vez em quando e já entram na média.</p>
+
     <div class="cols">
+
       <div class="block">
+
         <h2>Pelo que você já faz</h2>
+
         <ol class="recs" id="wkMine"></ol>
+
       </div>
+
       <div class="block">
+
         <h2>Como ler</h2>
+
         <ul class="list small">
+
           <li>Adicione cada trabalhador que você tem (tipo, tier, felicidade da casa dele e quantidade). A lista mostra os diários que ele aceita e compara o preço do diário cheio com o valor do que ele devolve, já sem a taxa de venda.</li>
+
           <li>Lucro = valor do que volta menos o preço do diário cheio. Os valores já são multiplicados pela quantidade. "Detalhes" mostra cada item que volta, a quantidade, o preço e o rendimento do trabalhador por tier de diário.</li>
+
           <li>Rendimento: a casa precisa de 100 de felicidade por tier do diário. Com menos, rende felicidade ÷ (100 × tier do diário); com mais, 100% mais 0,5% por ponto de sobra, até 150% (<a href="https://wiki.albiononline.com/wiki/Laborer" target="_blank" rel="noopener">wiki oficial</a>). O trabalhador não aceita diário de tier maior que o dele.</li>
+
           <li>O diário pede a fama do tier dele ou acima. Diário T8 só enche com recurso, peixe ou craft T8.</li>
+
           <li>A ilha pessoal aceita trabalhadores conforme o nível; cada um precisa de uma cama e de um tier de casa compatível.</li>
+
         </ul>
+
       </div>
+
     </div>
+
   </section>
+
+
 
   <!-- MERCADO NEGRO -->
+
   <section class="panel" id="p-mercado" role="tabpanel" aria-labelledby="t-mercado" hidden>
+
     <p class="aside">O Mercado Negro fica em Caerleon e compra equipamento para repor o saque dos monstros e baús do mundo. Ele paga por ordem de compra: você vende na hora, só com a taxa de venda (4% com Premium, 8% sem: escolha em Conta abaixo), sem a taxa de anúncio. O valor de cada linha é o pedido de compra atual (o maior visto, nunca um preço de venda). As ordens mudam rápido e somem quando alguém vende; a idade de cada uma aparece na tabela, e pedido com mais de 72 horas deixa de aparecer. Confira no jogo antes de fabricar.</p>
+
     <p class="aside">Em "Comprar barato e revender", a tabela procura a peça mais barata em todas as cidades, inclusive Caerleon e Brecilien. A compra é direta, na ordem de venda mais barata, e não paga imposto: só quem vende paga. Se você criar uma ordem de compra em vez de comprar direto, paga 2,5% de anúncio, que não entra na conta. O Premium muda só a taxa de venda no Mercado Negro (4% ou 8%). Comprar numa cidade real e levar para Caerleon é atravessar zona vermelha com a peça na bolsa; de Brecilien o caminho é pelas Brumas. "Vendas por dia" é quantas peças foram vendidas ao Mercado Negro por dia na última semana: a API não mostra o tamanho das ordens abertas, então esse é o melhor sinal de quanto ele absorve. Poucas vendas por dia quer dizer que levar muitas de uma vez pode encalhar.</p>
+
     <div class="row-ctl">
+
       <select id="bmGroup" hidden aria-hidden="true"></select>
+
       <label class="f">Procurar em todos os itens<input type="search" id="bmFind" placeholder="Ex.: Cajado de gelo, Elmo" autocomplete="off"></label>
+
       <label class="f">Categoria<select id="bmCat"></select></label>
+
       <label class="f">Tipo<select id="bmSub"></select></label>
+
       <label class="f">Tier<div id="bmTierS"></div></label>
+
       <label class="f">Encantamento<div id="bmEnch"></div></label>
+
       <label class="f">Qualidade<div id="bmQualS"></div></label>
+
       <label class="f" id="bmBuyCL" title="Onde comprar: a peça inteira (em Comprar barato e revender) ou os materiais (em Fabricar e vender). Dá para marcar mais de uma: vale a mais barata entre elas. Todas usa o preço típico das cidades, como antes.">Cidade de compra<div id="bmBuyC"></div></label>
+
       <div class="seg" role="group" aria-label="Como ganhar">
+
         <button type="button" data-bm="craft" aria-pressed="true">Fabricar e vender</button>
+
         <button type="button" data-bm="flip" aria-pressed="false">Comprar barato e revender</button>
+
       </div>
+
       <div class="seg" role="group" aria-label="Conta: Premium muda a taxa de venda"><button type="button" data-g="prem" data-v="1" aria-pressed="true" title="Taxa de venda de 4%">Premium · taxa 4%</button><button type="button" data-g="prem" data-v="0" aria-pressed="false" title="Taxa de venda de 8%">Sem Premium · taxa 8%</button></div>
+
       <label class="chk"><input type="checkbox" id="bmFocus"> Fabricar com foco</label>
+
       <div id="bmFocBox" hidden></div>
+
       <label class="chk" title="Mostra só as peças em que algum jogador viu o pedido de compra do Mercado Negro nas últimas 6 horas"><input type="checkbox" id="bmAtivo"> Só pedidos de compra recentes (até 6 h)</label>
+
       <label class="f" title="Esconde as peças que vendem menos que isso por dia ao Mercado Negro (mediana dos últimos 7 dias, na qualidade da linha). Vazio = sem filtro.">Vende por dia, no mínimo<input type="number" id="bmMinVol" min="0" step="1" placeholder="qualquer" inputmode="decimal"></label>
+
     </div>
+
     <div class="bm-status" id="bmStatus" role="status" aria-live="polite"><p class="small" id="bmNote"></p></div>
+
     <div class="tbl bm2" id="bmWrap"><table id="bmTable" class="bm2t"></table></div>
+
     <details class="more"><summary>Como ler esta tabela</summary><p class="tiny muted">Cada linha é uma ordem do Mercado Negro com uma qualidade mínima: ela aceita a qualidade indicada ou melhor, e o preço muda bastante de uma qualidade para outra. Em "Comprar barato e revender", a peça pode vir de uma qualidade maior se for a mais barata. Fabricar não escolhe a qualidade: o jogo sorteia, e as mais altas são raras, então o lucro de fabricar nas qualidades altas é otimista. Fabricar usa o bônus de 15% da cidade indicada; o artefato entra pelo preço cheio, porque ele não volta no retorno de recursos.</p></details>
+
   </section>
+
+
 
   <!-- MATCHUPS -->
+
   <section class="panel" id="p-matchup" role="tabpanel" aria-labelledby="t-matchup" hidden>
+
     <p class="aside" id="muIntro">Fichas das armas que mais aparecem nas Brumas e nas Corrompidas solo: o que dá medo nelas, quando entrar e o que guardar. Habilidades e números vêm do albiondatabase e das notas de patch até o Dragonfire Patch 3 (12/10/2026); o Patch 2 de setembro não pôde ser conferido arma por arma. Quando entrar, o que guardar e o erro comum são leitura das habilidades, não regra fixa. A fonte de cada ficha está no fim dela.</p>
+
     <div class="row-ctl">
+
       <label class="f">Procurar<input type="search" id="muFind" placeholder="Nome da arma" autocomplete="off"></label>
+
       <label class="chk"><input type="checkbox" id="muMine"> Destacar o que as minhas armas fazem bem</label>
+
     </div>
+
     <div class="mu-grid" id="muCards"></div>
+
   </section>
+
+
 
   <!-- ENCANTAR -->
+
   <section class="panel" id="p-encantar" role="tabpanel" aria-labelledby="t-encantar" hidden>
+
     <p class="aside">Encantar sobe uma peça de .0 para .1 com runas, de .1 para .2 com almas e de .2 para .3 com relíquias, na mesa de artefatos de qualquer cidade. O .4 não se encanta: a peça já sai .4 ao ser fabricada com materiais refinados .4, então ele aparece no Refino, no Craft e nos mapas de calor, não aqui. Aqui a conta é: pegar a peça um nível abaixo pelo jeito mais barato (comprar ou fabricar) e encantar, contra comprar ou fabricar a peça já encantada.</p>
+
     <div class="row-ctl">
+
       <label class="f">Mercadoria<select id="enGroup"></select></label>
+
       <div class="seg" role="group" aria-label="Tier" id="enTier"></div>
+
     </div>
+
     <p class="small muted" id="enNote"></p>
+
     <div class="tbl"><table id="enTable"></table></div>
+
     <p class="tiny muted">A mesa cobra uma taxa pequena por encantamento, que fica fora da conta. Qualidade normal. Fabricar usa o bônus de 15% da cidade da peça, sem foco.</p>
+
   </section>
+
+
 
   <!-- ILHA E FAZENDA -->
+
   <section class="panel" id="p-pesca" role="tabpanel" aria-labelledby="t-pesca" hidden>
+
     <p class="aside">Onde pescar e o que fazer com o peixe. Cada mapa recebe a média de prata por fisgada, pela tabela de sorteio do jogo daquele tier e bioma, e cada peixe vale o melhor entre vender, picar ou cozinhar, com os preços de agora.</p>
+
     <div class="row-ctl src-ctl">
+
       <label class="f">Tier da sua vara<select id="pcRod" aria-label="Tier da sua vara de pesca"><option value="0">O da minha ficha</option><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option><option value="8">T8</option></select></label>
+
       <div class="src-g"><span class="of-ct">Região</span><div class="seg" role="group" aria-label="Região">
+
         <button type="button" data-pc="reg:all">Todas</button><button type="button" data-pc="reg:ROY" title="Zonas azuis, amarelas e vermelhas do continente real">Continente real</button><button type="button" data-pc="reg:OUT" title="Zona Preta: rende mais, mas é PvP total">Zona Preta</button><button type="button" data-pc="reg:AVA" title="Lagos das Estradas de Avalon">Avalon</button></div></div>
+
       <div class="src-g"><span class="of-ct">Água</span><div class="seg" role="group" aria-label="Água">
+
         <button type="button" data-pc="agua:all">Lago e mar</button><button type="button" data-pc="agua:doce">Lago</button><button type="button" data-pc="agua:mar">Mar</button></div></div>
+
     </div>
+
     <div class="row-ctl src-ctl pc-gear">
+
       <div class="src-g"><span class="of-ct">Vara</span><div class="seg" role="group" aria-label="Tipo de vara">
+
         <button type="button" data-pc="vara:comum">Comum</button><button type="button" data-pc="vara:avalon" title="Vara avaloniana: de 10% (T4) a 20% (T8) de chance de peixe a mais">Avaloniana</button></div></div>
+
       <label class="f">Roupa de pescador<select id="pcGear" aria-label="Gorro, roupa e botas de pescador"><option value="0">Nenhuma</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option><option value="8">T8</option></select></label>
+
       <label class="f">Comida<select id="pcFood" aria-label="Comida"><option value="">Nenhuma</option><option value="T3_MEAL_PIE">Torta T3 (+5% peixe)</option><option value="T5_MEAL_PIE">Torta T5 (+10% peixe)</option><option value="T7_MEAL_PIE">Torta T7 (+15% peixe)</option><option value="T3_MEAL_PIE_FISH">Torta de peixe T3 (+5% peixe)</option><option value="T5_MEAL_PIE_FISH">Torta de peixe T5 (+10% peixe)</option><option value="T7_MEAL_PIE_FISH">Torta de peixe T7 (+15% peixe)</option><option value="T1_MEAL_SEAWEEDSALAD">Salada de algas (+10% velocidade)</option></select></label>
+
       <label class="f">Isca<select id="pcBait" aria-label="Isca"><option value="">Nenhuma</option><option value="T1_FISHINGBAIT">Isca T1 (+50% velocidade)</option><option value="T3_FISHINGBAIT">Isca T3 (+125% velocidade)</option><option value="T5_FISHINGBAIT">Isca T5 (+250% velocidade)</option></select></label>
+
       <label class="f" title="Quantos peixes você pega por hora sem comida, isca nem specs. Para medir: cronometre 10 peixes e faça 36000 dividido pelos segundos.">Seu ritmo (peixes por hora)<input type="number" id="pcPace" min="10" max="1000" step="5" style="width:110px"></label>
+
     </div>
+
     <p class="small" id="pcHourTxt"></p>
+
     <p class="small muted" id="pcNote"></p>
+
     <p class="ganho-top" id="pcSum" hidden></p>
+
     <h2 class="pc-h">Onde pescar</h2>
+
     <div class="of-filw" id="pcZFil" role="group" aria-label="Filtros dos mapas"></div>
+
     <div class="tbl"><table id="pcZTable" class="nosort"></table></div>
+
     <h2 class="pc-h">Quanto vale cada peixe</h2>
+
     <p class="small muted">Vendendo: o preço típico menos as taxas. Picado: Peixe Picado que sai do peixe (o raro dá 10, 20 ou 30) vezes o preço. No prato: o lucro da receita da Cozinha que leva o peixe, contando o peixe como seu.</p>
+
     <div class="of-filw" id="pcFFil" role="group" aria-label="Filtros dos peixes"></div>
+
     <div class="tbl"><table id="pcFTable" class="nosort"></table></div>
+
     <div class="sheet pc-live">
+
       <h2>Cardumes ativos agora</h2>
+
       <p>O jogo não publica onde estão os cardumes nem quais pontos estão cheios agora, e nenhum site público tem isso. Na coluna Água aparece quantos pontos de cardume cada mapa tem, que é onde eles podem nascer. Para saber quais estão ativos, o Balcão precisaria que o overlay lesse isso do jogo enquanto você está no mapa.</p>
+
     </div>
+
   </section>
 
+
+
   <section class="panel" id="p-fazenda" role="tabpanel" aria-labelledby="t-fazenda" hidden>
+
     <p class="aside">Quanto rende cada semente, cada animal produtor e cada criação, com os números dos arquivos do jogo e os preços de agora. O Premium (marcado na página de refino) dobra a colheita e corta pela metade o tempo de crescimento dos animais.</p>
+
     <div class="row-ctl">
+
       <div class="seg big" role="group" aria-label="O que ver">
+
         <button type="button" data-fz="crop" aria-pressed="true">Plantações</button>
+
         <button type="button" data-fz="herb" aria-pressed="false">Ervas</button>
+
         <button type="button" data-fz="prod" aria-pressed="false">Leite e ovos</button>
+
         <button type="button" data-fz="raise" aria-pressed="false">Criação</button>
+
       </div>
+
       <label class="f" title="Cada lote é uma fazenda de 9 sementes, um pasto de 9 animais ou um canil de 4 montarias raras. O mesmo número vale na Cozinha e alquimia.">Lotes na ilha<input type="number" id="fzPlots" min="1" max="999" value="4" style="width:110px"></label>
+
       <label class="chk"><input type="checkbox" id="fzFocus"> Regar ou cuidar com foco</label>
+
       <div id="fzTeto"></div>
+
       <p class="tiny muted fzspec" id="fzSpecTxt"></p>
+
     </div>
+
     <div class="row-ctl src-ctl">
+
       <div class="src-g"><span class="of-ct">Sementes e filhotes</span><div class="seg" role="group" aria-label="Como você consegue sementes e filhotes">
+
         <button type="button" data-src="seed:inst" title="Compra direto do anúncio mais barato">Compro na hora</button>
+
         <button type="button" data-src="seed:ordem" title="Põe ordem de compra e espera alguém vender (mais barato, mais lento)">Ordem de compra</button>
+
         <button type="button" data-src="seed:tenho" title="Sementes ou filhotes que voltaram de colheitas e criações anteriores: entram como custo zero">Já tenho</button></div></div>
+
       <div class="src-g"><span class="of-ct">Ração dos animais</span><div class="seg" role="group" aria-label="Como você consegue a ração">
+
         <button type="button" data-src="food:inst">Compro na hora</button>
+
         <button type="button" data-src="food:ordem">Ordem de compra</button>
+
         <button type="button" data-src="food:planto" title="Planta a ração na ilha: custa a semente que não volta, dividida pela colheita (sem regar)">Planto na ilha</button>
+
         <button type="button" data-src="food:tenho" title="Ração que você já tem guardada: custo zero">Já tenho</button></div></div>
+
     </div>
+
     <div class="of-filw" id="fzFil" role="group" aria-label="Filtros da lista"></div>
+
     <p class="small muted" id="fzNote"></p>
+
     <p class="ganho-top" id="fzSum" hidden></p>
+
     <div class="tbl"><table id="fzTable" class="nosort"></table></div>
+
   </section>
+
+
+
 
 
   <!-- MERCADO -->
+
   <section class="panel" id="p-mk" role="tabpanel" aria-labelledby="t-mk" hidden>
+
     <div class="row-ctl">
+
       <label class="f">Procurar em todos os itens<input type="search" id="mkFind" placeholder="Ex.: Lança, Batata, Minério" autocomplete="off"></label>
+
       <label class="f">Categoria<select id="mkCat"></select></label>
+
       <label class="f">Tipo<select id="mkSub"></select></label>
+
       <label class="f">Tier<div id="mkTier"></div></label>
+
       <label class="f">Encantamento<div id="mkEnch"></div></label>
+
       <label class="f">Qualidade<select id="mkQual"></select></label>
+
       <label class="f">Cidade<select id="mkCity"></select></label>
+
       <label class="chk"><input type="checkbox" id="mkOnly" checked> Só itens com anúncio</label>
+
       <button type="button" class="btn" id="mkGo" hidden>Pesquisar</button>
+
       <button type="button" class="btn" id="mkRef" hidden>Atualizar lista</button>
+
     </div>
+
     <p class="small muted" id="mkNote"></p>
+
     <div class="tbl bm2"><table id="mkTable" class="mktable bm2t mk2t"></table></div>
+
   </section>
+
   <footer>Feito para o grupo. Albion Online é da Sandbox Interactive, sem ligação com este site. <button type="button" class="linkbtn" id="lvMostrar" hidden>Mostrar a aba Live</button></footer>
+
   </div>
+
 </div>
+
 </div>
+
 <dialog id="muDlg" class="dlg dlg2 mu-dlg" aria-label="Ficha da arma"><button type="button" class="linkbtn dlg-x" id="muClose" aria-label="Fechar">✕</button><div class="mu-body" id="muBody"></div></dialog>
+
 <dialog id="itemDlg" class="dlg dlg2" aria-labelledby="dlgTitle">
+
   <button type="button" class="linkbtn dlg-x" id="dlgClose" aria-label="Fechar">✕</button>
+
   <div class="dlg-grid">
+
     <aside class="dlg-l">
+
       <div class="dlg-h"><div class="dlg-ic"><img id="dlgIcon" alt="" width="96" height="96"><span class="tbadge" id="dlgTier"></span></div><div><h2 id="dlgTitle">Item</h2><p class="tiny muted" id="dlgSub"></p></div></div>
+
       <section class="of-xcard res"><h4 class="of-xh">Resumo de mercado</h4><div id="dlgSum"></div></section>
+
     </aside>
+
     <div class="dlg-r">
+
       <div class="dlg-offers"><div><h3 class="of-xh">Ofertas de venda</h3><div id="dlgSell"></div></div><div><h3 class="of-xh">Ofertas de compra</h3><div id="dlgBuy"></div></div></div>
+
       <div class="dlg-hist"><div class="dlg-hh"><h3 class="of-xh">Histórico de mercado</h3><div class="seg" id="dlgRange" role="group" aria-label="Período"><button type="button" data-d="7">7d</button><button type="button" data-d="30" aria-pressed="true">30d</button></div></div>
+
       <svg id="dlgChart" viewBox="0 0 720 220" role="img" aria-label="Vendidos por dia por cidade"></svg>
+
       <p class="tiny muted" id="dlgNote"></p></div>
+
     </div>
+
   </div>
+
 </dialog>
+
 <div id="tip" hidden></div>
+
 <div id="toast" hidden></div>
 
+
+
 <div id="avAtual"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+
 <script src="js/icons.js?v=df44a79a"></script>
-<script src="js/base.js?v=df44a79a"></script>
+
+<script src="js/exemplo-ficha.js?v=evo83"></script>
+<script src="js/base.js?v=evo86"></script>
+
 <script src="js/precos.js?v=df44a79a"></script>
+
 <script src="js/fx.js?v=df44a79a"></script>
+
 <script src="js/biz.js?v=df44a79a"></script>
+
 <script src="js/builds.js?v=df44a79a"></script>
+
 <script src="js/nossas.js?v=df44a79a"></script>
+
 <script src="js/ip.js?v=df44a79a"></script>
+
 <script src="js/zvz.js?v=df44a79a"></script>
+
 <script src="js/pvp.js?v=df44a79a"></script>
+
 <script src="js/novos.js?v=df44a79a"></script>
+
 <script src="js/guia.js?v=df44a79a"></script>
+
 <script src="js/ui.js?v=df44a79a"></script>
+
 <script src="js/avalon.js?v=df44a79a"></script>
+
 <script src="js/portais.js?v=df44a79a"></script>
+
 <script src="js/oficina.js?v=df44a79a"></script>
+
 <script src="js/patch.js?v=df44a79a"></script>
+
 <script src="js/versao.js?v=df44a79a"></script>
+
 <script src="js/bag.js?v=df44a79a"></script>
+
 <script src="js/plano.js?v=df44a79a"></script>
+
 <script src="js/pesca.js?v=df44a79a"></script>
+
 <script src="js/listfil.js?v=df44a79a"></script>
+
 <script src="js/fav.js?v=df44a79a"></script>
+
 <script src="js/festas.js?v=df44a79a"></script>
+
 <script src="js/transporte.js?v=df44a79a"></script>
+
 <script src="js/rotacao.js?v=df44a79a"></script>
+
 <script src="js/menucraft.js?v=df44a79a"></script>
+
 <script src="js/compras.js?v=df44a79a"></script>
+
 <script src="js/live.js?v=df44a79a"></script>
+
 <script src="js/voz.js?v=df44a79a"></script>
-<script src="js/main.js?v=df44a79a"></script>
+
+<script src="js/main.js?v=evo83"></script>
+
 </body>
+
 </html>
+

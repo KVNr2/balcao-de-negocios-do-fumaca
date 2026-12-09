@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-09T03:55:00Z",
+   "titulo": "Plano de evolução: ícones no tamanho da ficha e troca automática de set",
+   "itens": [
+    "Ícones do Plano de evolução agora usam 64px (mesmo tamanho da ficha) com fallback triplo: local → render oficial → Albion Market, igual à ficha.",
+    "Ao clicar em \"Usar no plano\" numa arma da comunidade, o set (Placa/Couro/Pano) troca automaticamente para o tipo mais usado pela comunidade com aquela arma."
+   ]
+  },
+  {
    "t": "2026-12-04T20:10:05Z",
    "titulo": "Build ZvZ: builds de cada arma no formato da aba Builds e composições por aliança",
    "itens": [
