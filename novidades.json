@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-10T21:50:00Z",
+   "titulo": "Sala de voz: conecta mesmo quando a rede barra a ligação direta",
+   "itens": [
+    "Quando a rede de alguém (provedor com IP compartilhado, internet móvel) barra a ligação direta, a voz agora passa por um ponto de encontro da Cloudflare em vez de ficar em \"conectando…\" para sempre.",
+    "Se mesmo assim não der, o cartão da pessoa avisa \"sem ligação — tentando de novo\" e explica o motivo ao passar o mouse.",
+    "Ao passar o mouse em quem está na sala, aparece se a ligação é direta ou pelo ponto de encontro."
+   ]
+  },
+  {
    "t": "2026-12-09T03:55:00Z",
    "titulo": "Plano de evolução: ícones no tamanho da ficha e troca automática de set",
    "itens": [

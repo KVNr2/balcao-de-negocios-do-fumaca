@@ -17,6 +17,10 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
+  /* TURN (Cloudflare): ponto de encontro para quando a rede de um dos dois barra a ligação direta (CGNAT de provedor, rede móvel).
+     Só a VOZ usa; a tela continua só direta (vídeo pesa muito no limite mensal). O acesso vem da função voz_turn e vence em poucas horas.
+     O navegador sempre tenta a ligação direta primeiro; o TURN só carrega o áudio quando ela não fecha. Teste: localStorage vz:soTurn = true força só TURN. */
+  var iceVoz = null, iceVozT = 0, falhasPar = {};
   var MAX = 6, POLL = 700;
   var cfg = null, falhas = 0;
   var RN_URL = ((document.currentScript && document.currentScript.src) || "js/voz.js").replace(/voz\.js.*$/, "rnnoise/rnnoise-worklet.js"), rnOk = null;
@@ -34,6 +38,34 @@
       return fetch(c.url.replace(/\/$/, "") + "/rest/v1/rpc/" + nomeFn, { method: "POST", cache: "no-store", keepalive: nomeFn === "voz_sair",
         headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
     }).then(function(r){ if(!r.ok) throw new Error(nomeFn + " " + r.status); return r.json(); });
+  }
+  function pegarTurn(){
+    if(iceVoz && Date.now() - iceVozT < 3 * 3600 * 1000) return Promise.resolve();
+    return Promise.resolve(cfg || need("nuvem")).then(function(c){
+      cfg = c;
+      return fetch(c.url.replace(/\/$/, "") + "/functions/v1/voz_turn", { method: "POST", cache: "no-store", headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" }, body: "{}" });
+    }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(j && j.ok && j.iceServers && j.iceServers.length){ iceVoz = { iceServers: ICE.iceServers.concat(j.iceServers) }; iceVozT = Date.now(); }
+      else console.warn("[voz] sem TURN:", j && j.err);
+    }).catch(function(e){ console.warn("[voz] sem TURN:", e && e.message); });
+  }
+  function configVoz(){
+    var c = iceVoz || ICE;
+    if(ls("vz:soTurn") === true && iceVoz) return { iceServers: c.iceServers, iceTransportPolicy: "relay" };
+    return c;
+  }
+  /* diagnóstico: por onde a ligação passou (direto ou pelo TURN) e, quando falha, que caminhos cada lado tinha */
+  function tiposCand(sdp){ var t = {}; (String(sdp || "").match(/ typ (host|srflx|prflx|relay)/g) || []).forEach(function(x){ x = x.slice(5); t[x] = (t[x] || 0) + 1; }); return t; }
+  function viaConn(c){
+    c.pc.getStats().then(function(st){
+      var par = null, locs = {};
+      st.forEach(function(r){ if(r.type === "local-candidate") locs[r.id] = r; if(r.type === "transport" && r.selectedCandidatePairId) par = st.get(r.selectedCandidatePairId); });
+      if(!par) st.forEach(function(r){ if(r.type === "candidate-pair" && (r.selected || r.nominated) && r.state === "succeeded") par = r; });
+      var l = par && locs[par.localCandidateId];
+      c.via = l ? (l.candidateType === "relay" ? "pelo ponto de encontro (TURN)" : "direta") : "";
+      console.info("[voz] conectou com " + c.nome + ": " + (c.via || "?"));
+      desenharGente();
+    }).catch(function(){});
   }
   function rnd(n){ var a = new Uint8Array(n), s = ""; crypto.getRandomValues(a); for(var i = 0; i < n; i++) s += "abcdefghijklmnopqrstuvwxyz0123456789"[a[i] % 36]; return s; }
   function erro(t){ var e = $("vzErr"); e.textContent = t || ""; e.hidden = !t; }
@@ -300,7 +332,12 @@
   }
   function fecharConn(id, motivo){
     var c = conns[id]; if(!c) return;
-    clearTimeout(c.tm); try{ c.pc.close(); }catch(e){}
+    clearTimeout(c.tm);
+    if(!c.ok && Date.now() - c.t0 > 3000){
+      falhasPar[id] = (falhasPar[id] || 0) + 1;
+      try{ console.warn("[voz] não conectou com " + c.nome + " (tentativa " + falhasPar[id] + ", estado " + c.pc.connectionState + "/" + c.pc.iceConnectionState + "). Meus caminhos:", JSON.stringify(tiposCand(c.pc.localDescription && c.pc.localDescription.sdp)), "do outro:", JSON.stringify(tiposCand(c.pc.remoteDescription && c.pc.remoteDescription.sdp)), "TURN:", !!iceVoz); }catch(e){}
+    }
+    try{ c.pc.close(); }catch(e){}
     if(c.audio){ try{ c.audio.srcObject = null; c.audio.remove(); }catch(e){} }
     if(c.src){ try{ c.src.disconnect(); }catch(e){} }
     delete conns[id];
@@ -311,7 +348,7 @@
   }
   function novaConn(id, quem){
     fecharConn(id);
-    var pc = new RTCPeerConnection(ICE);
+    var pc = new RTCPeerConnection(configVoz());
     var c = conns[id] = { pc: pc, nome: quem || "Alguém", vol: 1, mudo: false, audio: null, t0: Date.now(), ok: false };
     if(mic && mic.getAudioTracks().length){ mic.getAudioTracks().forEach(function(t){ pc.addTrack(t, mic); }); }
     else pc.addTransceiver("audio", { direction: "recvonly" });
@@ -326,7 +363,7 @@
     };
     pc.onconnectionstatechange = function(){
       if(conns[id] !== c) return;
-      if(pc.connectionState === "connected"){ c.ok = true; clearTimeout(c.tm); limitarAudio(pc, 96000); desenharGente(); }
+      if(pc.connectionState === "connected"){ c.ok = true; falhasPar[id] = 0; clearTimeout(c.tm); limitarAudio(pc, 96000); viaConn(c); desenharGente(); }
       if(pc.connectionState === "failed" || pc.connectionState === "closed"){ fecharConn(id, "saiu"); }
       if(pc.connectionState === "disconnected"){ clearTimeout(c.tm); c.tm = setTimeout(function(){ if(conns[id] === c && pc.connectionState !== "connected") fecharConn(id, "saiu"); }, 8000); }
     };
@@ -534,7 +571,8 @@
       var t = document.createElement("div"); t.className = "dz-t" + (me ? " eu" : ""); t.dataset.id = me ? "eu" : p.eu;
       var av = avatar(p.nome, "dz-av-g", p.eu === eu ? meuAv() : p.av); t.appendChild(av);
       var nm = document.createElement("div"); nm.className = "dz-t-n"; nm.textContent = p.nome || "Alguém";
-      var sm = document.createElement("small"); sm.textContent = me ? (mic ? (micOn ? "você" : "você · microfone desligado") : "você · só ouvindo") : (c && c.ok ? "" : "conectando…"); nm.appendChild(sm); t.appendChild(nm);
+      var sm = document.createElement("small"); sm.textContent = me ? (mic ? (micOn ? "você" : "você · microfone desligado") : "você · só ouvindo") : (c && c.ok ? "" : ((falhasPar[p.eu] || 0) >= 3 ? "sem ligação — tentando de novo" : "conectando…")); nm.appendChild(sm); t.appendChild(nm);
+      if(!me){ t.title = c && c.ok ? (c.via ? "Ligação " + c.via : "") : ((falhasPar[p.eu] || 0) >= 3 ? "Não consegui ligar com " + (p.nome || "essa pessoa") + " depois de " + falhasPar[p.eu] + " tentativas: a rede de um de vocês está barrando a ligação. Sigo tentando." : ""); }
       if(p.tela){ var ao = document.createElement("span"); ao.className = "dz-live"; ao.textContent = "AO VIVO"; t.appendChild(ao); }
       if(me && mic && !micOn){ var mm = document.createElement("span"); mm.className = "dz-mudo"; mm.setAttribute("aria-label", "microfone desligado"); mm.textContent = "mudo"; t.appendChild(mm); }
       if(!me){
@@ -600,11 +638,12 @@
     erro(""); entrando = true; privadaNova = !!privada; $("vzSt").textContent = "entrando…"; $("vzCriar").disabled = true;
     ls("lv:nome", nome); salvarPrefs();
     var libera = null;
+    var turnP = Promise.race([pegarTurn(), new Promise(function(ok){ setTimeout(ok, 4000); })]);
     Promise.race([pegarMic(), new Promise(function(_, no){ libera = setTimeout(function(){ no({ name: "Tempo" }); }, 10000); })]).then(function(ms){ clearTimeout(libera); if(!entrando){ ms.getTracks().forEach(function(t){ t.stop(); }); return; } mic = ms; }, function(e){ clearTimeout(libera);
       mic = null;
       erro(e && e.name === "NotAllowedError" ? "Microfone não liberado: você entra só ouvindo. Libere o microfone no cadeado do navegador e entre de novo para falar." : e && e.name === "Tempo" ? "O navegador não respondeu ao pedido do microfone: você entra só ouvindo." : "Não achei um microfone: você entra só ouvindo.");
-    }).then(function(){
-      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; tela = null; gen++; loc = {}; usadoT = 0; falhas = 0; presencaPronta = false;
+    }).then(function(){ return turnP; }).then(function(){
+      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; falhas = 0; presencaPronta = false;
       micOn = true; somOn = true; $("vzSom").dataset.on = "1"; $("vzSom").setAttribute("aria-label", "Silenciar o áudio da sala");
       $("vzMic").disabled = !mic; aplicarMicOn(); if(mic) ligarMedidor("eu", mic);
       modo(true); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);
