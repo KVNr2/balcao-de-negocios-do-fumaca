@@ -12,6 +12,13 @@ const avSum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 const avRes=(m,k)=>avSum(m.r[k]);
 const avResTot=m=>Object.keys(m.r).reduce((a,k)=>a+avRes(m,k),0);
 const avDg=m=>m.s+m.g+m.e;
+/* OCR do overlay: quando o nome lido não bate certinho ("Seta:n-In-Odetum"), acha o mapa mais parecido. Letras que o OCR confunde custam meio ponto. */
+const avChave=s=>avNorm(String(s||"").replace(/0/g,"o").replace(/[1|!]/g,"l").replace(/5/g,"s")).replace(/[^a-z]/g,"").replace(/i/g,"l");
+const AV_PAR=new Set(["co","eo","ce","uv","mn","ao","hn","bh","rn","ft","ij","lt"]);
+function avDist(a,b){ let ant=Array.from({length:b.length+1},(_,j)=>j); for(let i=1;i<=a.length;i++){ const cur=[i]; for(let j=1;j<=b.length;j++){ const x=a[i-1],y=b[j-1]; const c=x===y?0:AV_PAR.has(x<y?x+y:y+x)?0.5:1; cur[j]=Math.min(ant[j-1]+c,cur[j-1]+1,ant[j]+1); } ant=cur; } return ant[b.length]; }
+function avParecidos(q,n=3){ const k=avChave(q); if(k.length<5||!AV.data) return []; return AV.data.map(m=>({m,d:avDist(k,m._k||(m._k=avChave(m.n)))})).sort((a,b)=>a.d-b.d).slice(0,n).map(x=>({...x,lim:Math.max(1.5,0.3*k.length)})); }
+/* só troca sozinho quando é perto o bastante e bem mais perto que o segundo colocado */
+function avOcrMapa(q){ const p=avParecidos(q,2); return p[0]&&p[0].d<=p[0].lim&&(!p[1]||p[1].d-p[0].d>=1)?p[0].m:null; }
 function avMatch(m){
   if(AV.tier&&m.t!==AV.tier) return false;
   if(AV.type&&(AV.type==="ROYAL"?m.y!=="ROYAL":AV_TYPE_G(m.y)!==AV.type&&m.y!==AV.type)) return false;
@@ -168,6 +175,8 @@ async function renderAv(){
   l.sort((a,b)=>((so==="rec"?avResTot(b)-avResTot(a):so==="dg"?avDg(b)-avDg(a):so==="tier"?b.t-a.t:0)||a.n.localeCompare(b.n,"pt")));
   $("avCount").textContent=`${l.length} ${l.length===1?"mapa":"mapas"} de ${AV.data.length}`;
   const host=$("avList"); host.textContent=""; if(!l.length) host.append(el("p",{class:"empty",text:"Nenhum mapa com esses filtros."}));
+  /* nome digitado ou lido com erro: sugere os mapas de nome mais parecido */
+  if(!l.length&&AV.q){ const sug=avParecidos(AV.q,3).filter(x=>x.d<=Math.max(2,0.45*avChave(AV.q).length)); if(sug.length){ const p=el("p",{class:"muted small",text:"Você quis dizer: "}); sug.forEach((x,i)=>{ const a=el("button",{class:"linkbtn",type:"button",text:x.m.n}); a.onclick=()=>{ AV.q=x.m.n; $("avQ").value=AV.q; AV.qExato=true; AV.shown=60; renderAv(); }; if(i) p.append(" · "); p.append(a); }); host.append(p); } }
   l.slice(0,AV.shown).forEach(m=>host.append(avCard(m))); $("avMore").hidden=l.length<=AV.shown; $("avMore").textContent=`Mostrar mais (${l.length-AV.shown})`;
   avSavedUI();
 }
@@ -185,6 +194,6 @@ async function avMapaAtual(id){
 /* Overlay: o atalho "Ler mapa de Avalon sob o mouse" manda o nome lido; limpa os filtros e pesquisa por ele. */
 window.addEventListener("message",async e=>{
   const q=e.data&&e.data.avBusca; if(typeof q!=="string"||e.origin!==location.origin||e.source!==window.parent) return;
-  try{ await renderAv(); $("avClear").click(); AV.q=q.trim(); $("avQ").value=AV.q; AV.qExato=!!(AV.data&&AV.data.some(m=>m._n===avNorm(AV.q))); AV.shown=60; await renderAv(); }catch(x){}   /* se o OCR não bater com nenhum nome inteiro, cai na busca normal pelo começo das palavras */
+  try{ await renderAv(); $("avClear").click(); AV.q=q.trim(); if(AV.data&&!AV.data.some(m=>m._n===avNorm(AV.q))){ const m=avOcrMapa(AV.q); if(m) AV.q=m.n; } $("avQ").value=AV.q; AV.qExato=!!(AV.data&&AV.data.some(m=>m._n===avNorm(AV.q))); AV.shown=60; await renderAv(); }catch(x){}   /* se o OCR não bater com nenhum nome inteiro, cai na busca normal pelo começo das palavras */
   try{ window.parent.postMessage({avOk:1},location.origin); }catch(x){}
 });
