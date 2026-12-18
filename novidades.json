@@ -2,6 +2,7 @@
  "itens": [
   {
    "t": "2026-12-18T02:10:00Z",
+   "programa": "2.3.17",
    "titulo": "Albion Overlay 2.3.17: especialização no 120, baús de Avalon e mapa grande",
    "itens": [
     "Ficha: especializações de combate no nível 120 (elite completo) não aparecem mais como 0 depois de sincronizar.",
