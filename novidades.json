@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-18T02:10:00Z",
+   "titulo": "Albion Overlay 2.3.17: especialização no 120, baús de Avalon e mapa grande",
+   "itens": [
+    "Ficha: especializações de combate no nível 120 (elite completo) não aparecem mais como 0 depois de sincronizar.",
+    "Corrigida uma queda que fechava o overlay sozinho de vez em quando ao trocar de zona.",
+    "Estradas de Avalon: no mapa grande (N, sem zoom) aparecem quantos mobs faltam para destravar cada baú azul e dourado grande, com anéis nos últimos que faltam.",
+    "Ícones dos baús com a cor do jogo (verde, azul e dourado) e um contorno claro para não se confundir com o chão do minimapa.",
+    "A leitura do nome do mapa de Avalon esconde as marcas do overlay na hora da foto, para elas não atrapalharem.",
+    "A janela de espera do painel não fica mais com botão na barra de tarefas depois que o overlay reabre."
+   ]
+  },
+  {
    "t": "2026-12-10T21:50:00Z",
    "titulo": "Sala de voz: conecta mesmo quando a rede barra a ligação direta",
    "itens": [
