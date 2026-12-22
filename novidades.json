@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-22T23:26:00Z",
+   "programa": "2.3.21",
+   "titulo": "Albion Overlay 2.3.21: tudo parado sem login",
+   "itens": [
+    "Sem uma conta liberada, o overlay não mostra nada sobre o jogo (minimapa, Lair, baús, mapa grande), os atalhos só abrem a tela de login, e a leitura de Avalon, a pesquisa de item e os lembretes de portal ficam parados."
+   ]
+  },
+  {
    "t": "2026-12-22T23:22:00Z",
    "programa": "2.3.20",
    "titulo": "Albion Overlay 2.3.20: acesso por conta",
