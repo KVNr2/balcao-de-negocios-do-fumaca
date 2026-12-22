@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-22T14:20:00Z",
+   "programa": "2.3.19",
+   "titulo": "Albion Overlay 2.3.19: F8 com Opera GX",
+   "itens": [
+    "Com Opera ou Opera GX como navegador padrão, o F8 abria uma aba ou janela nova a cada vez. O Opera não abre o overlay como janela flutuante, então agora o overlay usa o Edge nesse caso; o Opera continua sendo o seu navegador normal."
+   ]
+  },
+  {
    "t": "2026-12-22T04:18:00Z",
    "programa": "2.3.18",
    "titulo": "Albion Overlay 2.3.18: ícones dos baús corrigidos e catedral",
