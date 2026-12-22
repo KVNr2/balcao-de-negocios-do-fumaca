@@ -1,4 +1,5 @@
-/* Painel de acessos (admin.html): liberar, bloquear, soltar ou trocar o PC do overlay, ligar o login obrigatório.
+/* Painel de acessos ao Albion Overlay (admin.html): liberar, bloquear, soltar ou trocar o PC, ligar o login obrigatório.
+   O site continua aberto para todos; só o overlay pede login.
    Só a conta do admin (login_config.admin_email) enxerga as contas e consegue mudar alguma coisa: o banco confere. */
 (function () {
   "use strict";
@@ -40,8 +41,8 @@
     desenharQuem();
     var e = L.estado();
     if (!e.logado) {
-      app.innerHTML = '<div class="card"><h2>Entrar</h2><p>Entre com a conta Google do administrador para ver e liberar os acessos.</p>' +
-        '<button class="pri" id="entrar">Entrar com Google</button></div>';
+      app.innerHTML = '<div class="card"><h2>Entrar</h2><p>Entre com a conta Google do administrador para ver e liberar os acessos ao overlay.</p>' +
+        (e.erro ? '<p class="msg">' + esc(e.erro) + "</p>" : "") + '<button class="pri" id="entrar">Entrar com Google</button></div>';
       document.getElementById("entrar").onclick = L.entrar;
       return;
     }
@@ -61,8 +62,8 @@
     var chave = '<div class="card chave"><div><h2>Login obrigatório</h2>' +
       '<div class="estado-chave ' + (ativo ? "on" : "off") + '">' + (ativo ? "Ligado" : "Desligado") + "</div>" +
       "<p>" + (ativo
-        ? "Só quem está liberado usa o site e o overlay. Os preços do mercado só saem para contas liberadas."
-        : "Hoje todo mundo usa o site e o overlay sem login. Libere as contas antes de ligar: quem não estiver liberado fica de fora na hora.") +
+        ? "O overlay só lê o jogo para contas liberadas, cada uma presa a um PC. O site continua aberto para todos."
+        : "Hoje todo mundo usa o overlay sem login. Libere as contas antes de ligar: quem não estiver liberado perde o overlay em até 10 minutos.") +
       "</p></div><div class=\"acoes\">" +
       (confirmar === "chave"
         ? '<button class="' + (ativo ? "perigo" : "pri") + '" data-a="chave-sim">' + (ativo ? "Confirmar: desligar" : "Confirmar: ligar agora") + '</button><button data-a="cancelar">Cancelar</button>'
