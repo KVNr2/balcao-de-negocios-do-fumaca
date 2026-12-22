@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-22T04:18:00Z",
+   "programa": "2.3.18",
+   "titulo": "Albion Overlay 2.3.18: ícones dos baús corrigidos e catedral",
+   "itens": [
+    "Estradas de Avalon: os ícones dos baús voltaram à classificação certa (comum marrom, campeão cinza, chefe dourado), mantendo o contorno claro.",
+    "Baú dourado grande (catedral): o mapa grande (N) mostra só os mobs que precisam morrer para destravar (chefe, grupos de dentro e de fora das pilastras, batedores e porta), girando conforme a posição do baú.",
+    "Depois de atualizar, o overlay agora reabre sozinho. Quem estava na 2.3.17 pode ver o overlay sumir uma vez nesta atualização: é só abrir de novo pelo atalho.",
+    "O atalho do Menu Iniciar é recriado se tiver sumido.",
+    "Leitura de alguns pacotes do jogo que antes eram descartados sem aviso."
+   ]
+  },
+  {
    "t": "2026-12-18T02:10:00Z",
    "programa": "2.3.17",
    "titulo": "Albion Overlay 2.3.17: especialização no 120, baús de Avalon e mapa grande",
