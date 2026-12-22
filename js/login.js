@@ -186,7 +186,10 @@
       method: "POST", cache: "no-store",
       headers: { apikey: NV.key, Authorization: "Bearer " + NV.key, "Content-Type": "application/json" },
       body: JSON.stringify(args || {})
-    }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text().then(function (t) { return t ? JSON.parse(t) : null; }); /* funções sem retorno respondem vazio */
+    });
   }
   function auth(caminho, corpo, metodo, comToken) {
     var h = { apikey: NV.key, "Content-Type": "application/json" };
