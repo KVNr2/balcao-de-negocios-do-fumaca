@@ -28,6 +28,42 @@
   var SO_API = !!(document.currentScript && document.currentScript.hasAttribute("data-so-api"));
   var fetch0 = window.fetch.bind(window);
 
+  /* 0) versões antigas do Albion Overlay (sem login, anteriores à 2.3.20): elas mostram este site pelo endereço local
+     delas (127.0.0.1:47832/site/), então este código roda lá dentro. Se a versão publicada já for a 2.3.20 ou maior,
+     o overlay antigo instalado é atualizado na hora; uma cópia fora da instalação (backup) é fechada a cada vez que abrir. */
+  var VERSAO_COM_LOGIN = "2.3.20";
+  function versaoMaior(a, b) { /* a >= b */
+    a = String(a || "0").split("."); b = String(b || "0").split(".");
+    for (var i = 0; i < 3; i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x > y; }
+    return true;
+  }
+  function desativarAntigo() {
+    /* várias abas do overlay antigo carregam o site ao mesmo tempo: só a primeira age (60 s) */
+    var t = +(ler("lg:desativando") || 0); if (Date.now() - t < 60000) return;
+    gravar("lg:desativando", String(Date.now()));
+    var aviso = function (t, p) {
+      var d = document.createElement("div");
+      d.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:#15100f;color:#efe2c4;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 'Alegreya Sans','Segoe UI',sans-serif");
+      d.innerHTML = '<div style="max-width:440px;background:#24191a;border:1px solid #4a3527;border-radius:14px;padding:24px 26px"><h2 style="font:600 22px \'El Messiri\',Georgia,serif;margin:0 0 8px">' + t + '</h2><p style="margin:0;color:#cdbd9c">' + p + "</p></div>";
+      (document.body || document.documentElement).appendChild(d);
+    };
+    var mostrar = function (t, p) { if (document.body) aviso(t, p); else document.addEventListener("DOMContentLoaded", function () { aviso(t, p); }); };
+    mostrar("Atualizando o Albion Overlay", "Esta versão foi desativada. Baixando a versão nova; o overlay reabre sozinho.");
+    fetch0("/atualizar", { method: "POST" }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
+      if (j && j.atualizou) return;
+      mostrar("Versão desativada", "Esta cópia do Albion Overlay não funciona mais. Baixe a versão nova em kvnr2.github.io/balcao-de-negocios-do-fumaca.");
+      setTimeout(function () { fetch0("/sair", { method: "POST" }).catch(function () {}); }, 6000);
+    });
+  }
+  if (PAGINA_OV) {
+    fetch0("/login/estado", { cache: "no-store" }).then(function (r) {
+      if (r.status !== 404) return; /* overlay com login: nada a fazer */
+      return fetch0("/site/programa/versao.json?x=" + Date.now(), { cache: "no-store" }).then(function (v) { return v.json(); }).then(function (v) {
+        if (v && versaoMaior(v.versao, VERSAO_COM_LOGIN)) desativarAntigo();
+      });
+    }).catch(function () {});
+  }
+
   function ler(k, s) { try { return (s || localStorage).getItem(k); } catch (e) { return null; } }
   function gravar(k, v, s) { try { s = s || localStorage; if (v == null) s.removeItem(k); else s.setItem(k, v); } catch (e) {} }
   function agora() { return Math.floor(Date.now() / 1000); }
