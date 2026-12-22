@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><script src="js/login.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Acessos · Balcão do Fumaça</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10 10 4-10 4-4 10-4-10-10-4 10-4z' fill='%23e8ab45'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&family=Alegreya+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--night:#15100f;--night-2:#1c1513;--cloth:#24191a;--cloth-2:#2c1f1f;--line:#4a3527;--line-soft:#33251f;--parch:#efe2c4;--parch-2:#cdbd9c;--smoke:#a39382;--saffron:#e8ab45;--saffron-ink:#1d1206;--brass:#b98c46;--madder:#8e2c2c;--gain:#7cc79a;--loss:#ee8670;
+--f-display:"El Messiri","Palatino Linotype",Georgia,serif;--f-body:"Alegreya Sans","Gill Sans","Segoe UI",system-ui,sans-serif;--ctl-h:40px;--chip-h:32px;--r-ctl:8px;--r-panel:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--parch);font:16px/1.45 var(--f-body)}
+.toldo{height:7px;background:repeating-linear-gradient(90deg,var(--madder) 0 26px,var(--parch) 26px 52px)}
+main{max-width:980px;margin:0 auto;padding:26px 20px 60px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+h1{font:600 30px/1.1 var(--f-display);margin:0}
+.sub{color:var(--smoke);font-size:14px;margin-top:4px}
+.quem{color:var(--parch-2);font-size:14px;display:flex;gap:10px;align-items:center}
+.card{background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px 20px;margin-bottom:16px}
+.card h2{font:600 13px var(--f-body);color:var(--brass);margin:0 0 8px}
+.chave{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.chave p{margin:0;color:var(--parch-2);max-width:560px}
+.estado-chave{font:600 22px var(--f-display)}
+.estado-chave.on{color:var(--gain)} .estado-chave.off{color:var(--smoke)}
+button{height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font:500 15px var(--f-body);cursor:pointer;background:transparent;color:var(--parch);border:1px solid var(--line)}
+button:hover,button:focus-visible{border-color:var(--saffron)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
+button.pri{background:var(--saffron);color:var(--saffron-ink);border:0;font-weight:700}
+button.perigo:hover,button.perigo:focus-visible{border-color:var(--loss);color:var(--loss)}
+button[disabled]{opacity:.5;cursor:default}
+.barra{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 14px}
+.campo label{display:block;font-size:13px;font-weight:600;color:var(--parch-2);margin-bottom:4px}
+input[type=search]{height:var(--ctl-h);width:280px;max-width:100%;background:var(--night-2);border:1px solid var(--line-soft);border-radius:var(--r-ctl);color:var(--parch);font:15px var(--f-body);padding:0 12px}
+.seg{display:flex;border:1px solid var(--line-soft);border-radius:var(--r-ctl);overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--cloth-2);color:var(--parch-2);min-width:120px}
+.seg button[aria-pressed=true]{color:var(--parch);box-shadow:inset 0 -2px 0 var(--saffron)}
+.n{font-variant-numeric:tabular-nums;color:var(--smoke);margin-left:4px}
+.lista{display:flex;flex-direction:column;gap:10px}
+.conta{background:var(--cloth);border:1px solid var(--line);border-radius:var(--r-panel);padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+.conta .nome{font-weight:700;font-size:17px}
+.conta .mail{color:var(--parch-2);font-size:14px;word-break:break-all}
+.conta .info{color:var(--smoke);font-size:13px;margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.conta .tent{grid-column:1/-1;background:var(--night-2);border:1px solid var(--line-soft);border-left:3px solid var(--saffron);border-radius:var(--r-ctl);padding:8px 12px;font-size:14px;color:var(--parch-2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end}
+.selo{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:2px}
+.selo.pendente{color:var(--saffron);border:1px solid var(--saffron)}
+.selo.liberado{color:var(--gain);border:1px solid var(--gain)}
+.selo.bloqueado{color:var(--loss);border:1px solid var(--loss)}
+.vazio{color:var(--smoke);padding:18px 4px}
+.msg{color:var(--loss);font-size:14px;margin-top:8px}
+@media (max-width:640px){.conta{grid-template-columns:1fr}.acoes{justify-content:flex-start}.seg button{min-width:0;flex:1}}
+</style></head>
+<body>
+<div class="toldo"></div>
+<main>
+  <header>
+    <div><h1>Acessos</h1><div class="sub">Quem pode usar o site e o Albion Overlay</div></div>
+    <div class="quem" id="quem"></div>
+  </header>
+  <div id="app"><div class="vazio">Carregando…</div></div>
+</main>
+<script src="js/admin.js"></script>
+</body></html>
