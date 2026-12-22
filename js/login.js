@@ -107,7 +107,7 @@
     ["code", "error", "error_code", "error_description", "state", "type"].forEach(function (k) { q.delete(k); });
     var qs = q.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (volta || (errDesc ? "" : location.hash)));
-    if (errDesc) { aviso = /expired|invalid/i.test(errDesc) ? "Este link venceu ou já foi usado. Peça um novo." : "O login não foi concluído. Tente de novo."; return; }
+    if (errDesc) { aviso = /expired/i.test(errDesc) ? "Este link venceu ou já foi usado. Peça um novo." : "O login não foi concluído (" + String(errDesc).slice(0, 120) + "). Tente de novo."; return; }
     if (!/^[A-Za-z0-9_-]{8,256}$/.test(code)) { aviso = "Link de login inválido."; return; }
     if (!verif) {
       /* link de confirmação aberto em outro navegador ou aparelho: o e-mail já foi confirmado pelo Supabase */
@@ -472,7 +472,7 @@
       gravar(LS_ATIVO, estado.ativo ? "1" : "0");
       var ok = !estado.ativo || (estado.logado && estado.status === "liberado");
       gravar(LS_OK, ok ? "1" : null);
-      if (SO_API) { /* página que desenha a própria tela (admin.html) */ }
+      if (SO_API) { if (aviso) estado.erro = aviso; /* página que desenha a própria tela (admin.html) */ }
       else if (telaPedida && (telaPedida !== "nova-senha" || estado.logado)) { tela(telaPedida); telaPedida = ""; }
       else if (CONTA) tela(estado.logado ? "conta" : (/^#(criar|esqueci)$/.test(location.hash) ? location.hash.slice(1) : "entrar"));
       else if (ok) tela(null);
