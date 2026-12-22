@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-22T23:22:00Z",
+   "programa": "2.3.20",
+   "titulo": "Albion Overlay 2.3.20: acesso por conta",
+   "itens": [
+    "O Balcão do Fumaça e o Albion Overlay agora são liberados por conta. Entre com o Google ou crie uma conta com e-mail e senha; depois do primeiro acesso, o pedido fica esperando liberação.",
+    "Cada conta usa o Albion Overlay em um PC só. Para trocar de computador, fale com o administrador.",
+    "Versões antigas do overlay se atualizam sozinhas; cópias antigas guardadas fora da instalação deixam de funcionar.",
+    "Política de privacidade: kvnr2.github.io/balcao-de-negocios-do-fumaca/privacidade.html"
+   ]
+  },
+  {
    "t": "2026-12-22T23:09:00Z",
    "titulo": "Contas do Balcão do Fumaça",
    "itens": [
