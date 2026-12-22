@@ -1,6 +1,13 @@
 {
  "itens": [
   {
+   "t": "2026-12-22T23:01:00Z",
+   "titulo": "Página de privacidade",
+   "itens": [
+    "Nova página explicando quais dados de conta o Balcão do Fumaça e o Albion Overlay guardam e como pedir que sejam apagados."
+   ]
+  },
+  {
    "t": "2026-12-22T14:20:00Z",
    "programa": "2.3.19",
    "titulo": "Albion Overlay 2.3.19: F8 com Opera GX",
