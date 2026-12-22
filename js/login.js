@@ -42,27 +42,38 @@
     var t = +(ler("lg:desativando") || 0); if (Date.now() - t < 60000) return;
     gravar("lg:desativando", String(Date.now()));
     var aviso = function (t, p) {
-      var d = document.createElement("div");
+      var d = document.getElementById("lg-desativado") || document.createElement("div");
+      d.id = "lg-desativado";
       d.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:#15100f;color:#efe2c4;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 'Alegreya Sans','Segoe UI',sans-serif");
       d.innerHTML = '<div style="max-width:440px;background:#24191a;border:1px solid #4a3527;border-radius:14px;padding:24px 26px"><h2 style="font:600 22px \'El Messiri\',Georgia,serif;margin:0 0 8px">' + t + '</h2><p style="margin:0;color:#cdbd9c">' + p + "</p></div>";
       (document.body || document.documentElement).appendChild(d);
     };
     var mostrar = function (t, p) { if (document.body) aviso(t, p); else document.addEventListener("DOMContentLoaded", function () { aviso(t, p); }); };
-    mostrar("Atualizando o Albion Overlay", "Esta versão foi desativada. Baixando a versão nova; o overlay reabre sozinho.");
+    mostrar("Versão desativada", "Esta versão do Albion Overlay foi desativada. Baixando a versão nova; o overlay reabre sozinho em alguns segundos.");
     fetch0("/atualizar", { method: "POST" }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
       if (j && j.atualizou) return;
       mostrar("Versão desativada", "Esta cópia do Albion Overlay não funciona mais. Baixe a versão nova em kvnr2.github.io/balcao-de-negocios-do-fumaca.");
       setTimeout(function () { fetch0("/sair", { method: "POST" }).catch(function () {}); }, 6000);
     });
   }
-  if (PAGINA_OV) {
+  /* verifica ao abrir e a cada 2 minutos: versão sem login (sem /login/estado) quando a publicada já tem login,
+     ou versão com login abaixo da mínima do banco (desatualizado) */
+  function verificarVersao() {
     fetch0("/login/estado", { cache: "no-store" }).then(function (r) {
-      if (r.status !== 404) return; /* overlay com login: nada a fazer */
-      return fetch0("/site/programa/versao.json?x=" + Date.now(), { cache: "no-store" }).then(function (v) { return v.json(); }).then(function (v) {
-        if (v && versaoMaior(v.versao, VERSAO_COM_LOGIN)) desativarAntigo();
-      });
+      if (r.status === 404) {
+        return fetch0("/site/programa/versao.json?x=" + Date.now(), { cache: "no-store" }).then(function (v) { return v.json(); }).then(function (v) {
+          if (v && versaoMaior(v.versao, VERSAO_COM_LOGIN)) desativarAntigo();
+        });
+      }
+      if (!r.ok) return;
+      return r.json().then(function (e) { if (e && e.desatualizado) desativarAntigo(); });
     }).catch(function () {});
   }
+  if (PAGINA_OV) {
+    verificarVersao();
+    setInterval(verificarVersao, 120000);
+  }
+
 
   function ler(k, s) { try { return (s || localStorage).getItem(k); } catch (e) { return null; } }
   function gravar(k, v, s) { try { s = s || localStorage; if (v == null) s.removeItem(k); else s.setItem(k, v); } catch (e) {} }
