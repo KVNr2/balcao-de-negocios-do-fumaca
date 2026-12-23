@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T18:41:00Z",
+   "programa": "2.3.26",
+   "titulo": "Albion Overlay 2.3.26: troca de arma não entra no loot",
+   "itens": [
+    "O registro de loot memoriza o que já está com você (o que está usando, a bag e o banco). Trocar de arma ou de build no meio da dungeon não conta mais como drop, e o que você pegou conta uma vez só."
+   ]
+  },
+  {
    "t": "2026-12-23T18:05:00Z",
    "programa": "2.3.25",
    "titulo": "Albion Overlay 2.3.25: loot sem contar o que já era seu",
