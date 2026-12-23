@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T20:17:00Z",
+   "programa": "2.3.28",
+   "titulo": "Albion Overlay 2.3.28: marcas de baú somem com a bag aberta",
+   "itens": [
+    "Com a bag (ou outra janela) aberta por cima do minimapa, as marcas de baú somem na hora e voltam quando ela fecha. Antes ficavam desenhadas por cima da bag e o overlay achava que o mapa estava com zoom."
+   ]
+  },
+  {
    "t": "2026-12-23T19:54:00Z",
    "programa": "2.3.27",
    "titulo": "Albion Overlay 2.3.27: baú volta a contar e sua build fica travada",
