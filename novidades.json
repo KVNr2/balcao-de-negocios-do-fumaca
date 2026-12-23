@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T15:33:00Z",
+   "programa": "2.3.24",
+   "titulo": "Albion Overlay 2.3.24: registro de loot com relatório em PDF",
+   "itens": [
+    "Nova aba Ferramentas > Loot: lê quem pegou o quê (baú, jogador morto, mob), com o valor estimado de mercado do próprio jogo e as sacolas de prata pelo valor exato.",
+    "Seu nome vem da ficha e a party é reconhecida sozinha; dá para marcar alguém como da party na própria aba.",
+    "Exportar PDF: relatório com a cara do Balcão, com o total da party, a parte de cada um, quem passa quanto para quem e o loot de cada jogador com ícones.",
+    "Ícones do lixo T1 ao T8, iguais aos do jogo, no overlay e no site."
+   ]
+  },
+  {
    "t": "2026-12-23T08:11:00Z",
    "titulo": "Ícones das sacolas de prata",
    "itens": [
