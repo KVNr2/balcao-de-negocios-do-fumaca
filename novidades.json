@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T23:59:00Z",
+   "programa": "2.3.30",
+   "titulo": "Albion Overlay 2.3.30: loot só de mobs e jogadores",
+   "itens": [
+    "O registro de loot passa a contar só o que sai de mobs e de jogadores mortos. Baús ficam de fora (a parte de cada um no baú não dava para identificar com segurança).",
+    "O PDF e o resumo da aba mostram jogadores mortos, mob e o total dos dois."
+   ]
+  },
+  {
    "t": "2026-12-23T21:18:00Z",
    "programa": "2.3.29",
    "titulo": "Albion Overlay 2.3.29: baú da party no loot e PDF funcionando",
