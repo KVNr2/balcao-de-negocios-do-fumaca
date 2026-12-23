@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T18:05:00Z",
+   "programa": "2.3.25",
+   "titulo": "Albion Overlay 2.3.25: loot sem contar o que já era seu",
+   "itens": [
+    "Trocar de build (swap) ou mexer nos itens da própria bag não conta mais como drop no registro de loot. Só entra o que sai de baú, mob ou jogador morto."
+   ]
+  },
+  {
    "t": "2026-12-23T15:33:00Z",
    "programa": "2.3.24",
    "titulo": "Albion Overlay 2.3.24: registro de loot com relatório em PDF",
