@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T02:13:00Z",
+   "programa": "2.3.22",
+   "titulo": "Albion Overlay 2.3.22: login pelo overlay corrigido",
+   "itens": [
+    "Entrar com o Google pela tela do overlay terminava em \"origem não permitida\". Corrigido: depois de escolher a conta no navegador, o overlay continua sozinho."
+   ]
+  },
+  {
    "t": "2026-12-22T23:26:00Z",
    "programa": "2.3.21",
    "titulo": "Albion Overlay 2.3.21: tudo parado sem login",
