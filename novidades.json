@@ -1,6 +1,13 @@
 {
  "itens": [
   {
+   "t": "2026-12-23T08:11:00Z",
+   "titulo": "Ícones das sacolas de prata",
+   "itens": [
+    "As sacolas de prata (do T1 ao T8), que caem dos mobs de facção, agora aparecem com o ícone certo de cada tier."
+   ]
+  },
+  {
    "t": "2026-12-23T06:19:00Z",
    "programa": "2.3.23",
    "titulo": "Albion Overlay 2.3.23: versões desativadas fecham de vez",
