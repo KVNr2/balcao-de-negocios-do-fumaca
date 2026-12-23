@@ -1,4 +1,6 @@
-// Rotina diária da KILLER TEAM: tira o cargo de verificado de quem saiu da guilda na Albion.
+// Rotina diária das guildas do FumaBot: em cada servidor no modo guilda (fb_guild), tira o cargo de
+// verificado de quem saiu da guilda na Albion. Hoje: KILLER TEAM (enquanto estiver ligada) e
+// Sindicato dos Vagabundos. A guilda, a região, a tag e o canal do relatório vêm do /configurar.
 //
 // Roda no GitHub Actions com conexão DIRETA ao Postgres (sem API REST e sem Edge Function),
 // para não gastar o log/rest do plano free do Supabase.
@@ -10,6 +12,7 @@
 // Uso:
 //   node scripts/remover_cargos_kt.mjs             -> só simula (não altera nada)
 //   node scripts/remover_cargos_kt.mjs --aplicar   -> remove os cargos de verdade
+//   DISCORD_GUILD_ID=<id> ...                    -> só um servidor
 //
 // Segurança: nenhum cargo é removido só porque a lista de membros veio incompleta ou a API
 // falhou. Cada personagem é conferido individualmente na API da Albion e, se o apelido do
@@ -19,10 +22,17 @@ import postgres from "postgres";
 
 const DB_URL = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "";
 const BOT = process.env.DISCORD_TOKEN ?? "";
-const GUILD_ID = process.env.DISCORD_GUILD_ID ?? "1058384924807270451";
-const CANAL_AVISO = process.env.CANAL_AVISO ?? "1576839778446344212";
-const ALBION_GUILD_ID = process.env.ALBION_GUILD_ID ?? "dM-Tk9nnS7SdOPVhEOg5rA";
-const ALBION = "https://gameinfo.albiononline.com/api/gameinfo";
+const SO_GUILD = process.env.DISCORD_GUILD_ID ?? "";
+// KILLER TEAM: configurada antes do /configurar, então os valores dela ficam aqui.
+const KT = { guild: "1058384924807270451", canal: "1576839778446344212", albionId: "dM-Tk9nnS7SdOPVhEOg5rA",
+  nomes: ["KILLER TEAM", "Killer Team", "Killers Team"] };
+const ALBION_API = {
+  NA: "https://gameinfo.albiononline.com/api/gameinfo",
+  EU: "https://gameinfo-ams.albiononline.com/api/gameinfo",
+  ASIA: "https://gameinfo-sgp.albiononline.com/api/gameinfo",
+};
+// Valores do servidor em verificação (preenchidos por verificarServidor).
+let GUILD_ID = "", CANAL_AVISO = "", ALBION_GUILD_ID = "", ALBION = ALBION_API.NA;
 const APLICAR = process.argv.includes("--aplicar");
 
 if (!DB_URL) {
@@ -110,11 +120,14 @@ async function membrosDaGuilda() {
 }
 
 // Confere o personagem sozinho na API. Devolve null quando não deu para confirmar.
-async function buscarJogador(ign) {
+async function buscarJogador(ign, aceitos) {
   const s = await baixarAlbion(`${ALBION}/search?q=${encodeURIComponent(ign)}`);
-  const p = (s?.players ?? []).find(
-    (x) => String(x.Name ?? x.name ?? "").toLowerCase() === ign.toLowerCase(),
-  );
+  // Nicks que só mudam em maiúsculas são personagens diferentes: prefere o nome exato e quem está na guilda.
+  const nome = (x) => String(x?.Name ?? x?.name ?? "");
+  const naGuilda = (x) => !!aceitos && aceitos.has(String(x?.GuildName ?? x?.guildName ?? "").toLowerCase().trim());
+  const exatos = (s?.players ?? []).filter((x) => nome(x) === ign);
+  const parecidos = (s?.players ?? []).filter((x) => nome(x).toLowerCase() === ign.toLowerCase());
+  const p = exatos.find(naGuilda) ?? parecidos.find(naGuilda) ?? exatos[0] ?? parecidos[0] ?? null;
   if (!p) return null;
   return {
     nome: String(p.Name ?? p.name ?? ign),
@@ -162,19 +175,33 @@ async function postarAviso(titulo, descricao, cor) {
   }
 }
 
-async function principal() {
-  const cfg = (await sql`select cargo_verificado, tag from public.fb_guild where guild_id = ${GUILD_ID}`)[0];
+async function verificarServidor(cfg) {
+  const ehKT = String(cfg.guild_id) === KT.guild;
+  const proprio = !!String(cfg.albion_nome ?? "").trim();
+  GUILD_ID = String(cfg.guild_id);
+  CANAL_AVISO = String(cfg.canal_moderacao ?? (ehKT ? KT.canal : cfg.canal_criar) ?? "");
+  ALBION_GUILD_ID = proprio ? String(cfg.albion_id ?? "") : KT.albionId;
+  const regiaoGuilda = String(cfg.albion_regiao ?? "NA").toUpperCase();
+  ALBION = ALBION_API[regiaoGuilda] ?? ALBION_API.NA;
   const cargo = String(cfg?.cargo_verificado ?? "");
   if (!/^\d{15,21}$/.test(cargo)) throw new Error("cargo de verificado não configurado em fb_guild");
+  // Só tira o cargo de membro: cargo de aliado (fb_guild.cargos_ver) nunca é removido.
+  if ((cfg.cargos_ver ?? []).map(String).includes(cargo)) throw new Error("o cargo a remover é de aliado; o expurgo só tira o cargo de membro");
+  if (!ALBION_GUILD_ID) throw new Error("guilda da Albion sem id (rode /configurar servidor de novo)");
 
   const aceitos = new Set(
-    ["KILLER TEAM", "Killer Team", "Killers Team", String(cfg?.tag ?? "")]
+    [...(proprio ? [String(cfg.albion_nome)] : KT.nomes), String(cfg?.tag ?? "")]
       .map((n) => n.toLowerCase().trim())
       .filter(Boolean),
   );
-  const tag = String(cfg?.tag ?? "KT");
+  const tag = String(cfg?.tag ?? (ehKT ? "KT" : ""));
 
-  const regs = await sql`select discord_id, ign, regiao from public.fb_usuario where ativo = true`;
+  // Só quem se registrou neste servidor (registros antigos, sem servidor, são da KILLER TEAM).
+  const regs = ehKT
+    ? await sql`select discord_id, ign, regiao from public.fb_usuario where ativo = true and (guild_id = ${GUILD_ID} or guild_id is null)`
+    : await sql`select discord_id, ign, regiao from public.fb_usuario where ativo = true and guild_id = ${GUILD_ID}`;
+  // Região do personagem precisa ser a mesma da guilda (cada região tem sua própria API).
+  const chaves = { NA: ["", "NA", "AMERICAS", "AMERICA"], EU: ["EU", "EUROPA", "EUROPE"], ASIA: ["ASIA", "ASIATICA"] }[regiaoGuilda] ?? ["", "NA"];
   const naGuilda = await membrosDaGuilda();
 
   const removidos = [];
@@ -186,7 +213,7 @@ async function principal() {
   for (const r of regs) {
     const ign = String(r.ign ?? "").trim();
     const regiao = String(r.regiao ?? "NA").trim().toUpperCase();
-    if (!["", "NA", "AMERICAS", "AMERICA"].includes(regiao)) {
+    if (!chaves.includes(regiao)) {
       outraRegiao.push({ ign, regiao: r.regiao });
       continue;
     }
@@ -196,7 +223,7 @@ async function principal() {
     // 1) Confere o personagem na API. Falha ou nome trocado => não mexe.
     let p = null;
     try {
-      p = await buscarJogador(ign);
+      p = await buscarJogador(ign, aceitos);
       consultasOk++;
     } catch (e) {
       conferir.push({ discord_id: String(r.discord_id), ign, motivo: `API da Albion falhou (${String(e).slice(0, 80)})` });
@@ -223,7 +250,7 @@ async function principal() {
       continue;
     }
     const apelido = String(membro.nick ?? "");
-    if (apelido.startsWith(`[${tag}]`)) {
+    if (tag && apelido.startsWith(`[${tag}]`)) {
       const noApelido = apelido.slice(tag.length + 2).trim();
       if (noApelido && noApelido.toLowerCase() !== ign.toLowerCase()) {
         conferir.push({ discord_id: String(r.discord_id), ign, motivo: `apelido do Discord é "${apelido}"` });
@@ -277,7 +304,7 @@ async function principal() {
     linhas.push(`Fora da guilda e já sem o cargo: **${semCargo.length}** (${semCargo.map((c) => c.ign).join(", ")})`);
   if (outraRegiao.length)
     linhas.push(
-      `Regiões fora do NA, não verificadas: **${outraRegiao.length}** (${outraRegiao.map((c) => c.ign).join(", ")})`,
+      `Regiões fora de ${regiaoGuilda}, não verificadas: **${outraRegiao.length}** (${outraRegiao.map((c) => c.ign).join(", ")})`,
     );
   linhas.push(`Membros na guilda na Albion: **${naGuilda ? naGuilda.size : "lista indisponível"}** · registrados ativos: **${regs.length}**.`);
 
@@ -289,6 +316,7 @@ async function principal() {
   );
 
   return {
+    servidor: GUILD_ID,
     ok: true,
     aplicar: APLICAR,
     membros_albion: naGuilda ? naGuilda.size : null,
@@ -300,9 +328,25 @@ async function principal() {
   };
 }
 
+// Só servidores com o expurgo ligado (fb_guild.expurgo). Um servidor com problema não impede os outros.
+async function principal() {
+  const guildas = await sql`select * from public.fb_guild
+                            where modo = 'guilda' and cargo_verificado is not null
+                              and coalesce(expurgo, true)
+                              and (${SO_GUILD} = '' or guild_id = ${SO_GUILD})`;
+  const saida = [];
+  let falhou = false;
+  for (const g of guildas) {
+    try { saida.push(await verificarServidor(g)); }
+    catch (e) { falhou = true; saida.push({ servidor: String(g.guild_id), ok: false, erro: String(e) }); console.error(g.guild_id, e); }
+  }
+  return { saida, falhou };
+}
+
 try {
-  const resultado = await principal();
-  console.log(JSON.stringify(resultado, null, 2));
+  const { saida, falhou } = await principal();
+  console.log(JSON.stringify(saida, null, 2));
+  if (falhou) process.exitCode = 1;
 } finally {
   await sql.end({ timeout: 5 });
 }
