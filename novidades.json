@@ -1,6 +1,19 @@
 {
  "itens": [
   {
+   "t": "2026-12-24T15:43:00Z",
+   "programa": "2.3.31",
+   "titulo": "Albion Overlay 2.3.31: cards novos no loot e baú separado",
+   "itens": [
+    "Os cards do registro de loot ganharam o visual dos cards da aba PVP: o item mais valioso em destaque, as miniaturas ao lado, a parte de cada um na party e o total. Clique em \"Ver itens\" para ver todos os itens com o valor de cada um.",
+    "Os baús voltam para o registro num card separado, \"Baú\": entra o que você pega e o que outros pegam enquanto o baú está aberto na sua tela. O jogo não diz quem pegou, por isso o baú fica fora do split.",
+    "Valores no mesmo formato do site (350K, 1,2M, 1,3B). As contas usam o valor inteiro, que aparece ao parar o mouse no total.",
+    "A aba não pisca mais: ela só se redesenha quando chega loot novo.",
+    "Os ícones vêm primeiro da cópia do Balcão, como nas outras abas; o que faltar vem do servidor do Albion. Vale também para o PDF.",
+    "O atalho do mapa de Avalon passa a guardar para onde cada portal leva e quando fecha, para o mapa da estrada que está vindo."
+   ]
+  },
+  {
    "t": "2026-12-23T23:59:00Z",
    "programa": "2.3.30",
    "titulo": "Albion Overlay 2.3.30: loot só de mobs e jogadores",
