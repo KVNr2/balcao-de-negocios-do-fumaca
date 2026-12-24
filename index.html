@@ -1,6 +1,6 @@
 <!doctype html>
 
-<html lang="pt-BR" data-v="9fad4f49">
+<html lang="pt-BR" data-v="0c5122a2">
 
 <head>
 
@@ -9,7 +9,7 @@
 <meta charset="utf-8">
 
 <script>/* aberto dentro do Albion Overlay (?overlay=1): sem cabeçalho nem menu lateral, só a página pedida (o overlay tem o próprio menu) */if(/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("em-overlay");if(/[?&]atual=1\b/.test(location.search))document.documentElement.classList.add("em-atual");</script>
-<script src="js/login.js?v=9fad4f49"></script>
+<script src="js/login.js?v=0c5122a2"></script>
 
 <style>
 
@@ -55,13 +55,13 @@ html.em-atual .av-card{margin:0}
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 
-<link rel="stylesheet" href="css/balcao.css?v=9fad4f49">
+<link rel="stylesheet" href="css/balcao.css?v=0c5122a2">
 
 <link rel="stylesheet" href="css/vip.css?v=evo83">
 
-<link rel="stylesheet" href="css/avicons.css?v=9fad4f49">
+<link rel="stylesheet" href="css/avicons.css?v=0c5122a2">
 
-<link rel="stylesheet" href="css/souk.css?v=9fad4f49">
+<link rel="stylesheet" href="css/souk.css?v=0c5122a2">
 
 </head>
 
@@ -1213,77 +1213,7 @@ html.em-atual .av-card{margin:0}
 
   <section class="panel" id="p-live" role="tabpanel" aria-labelledby="t-live" hidden>
 
-    <div class="seg lv-nav" role="tablist" aria-label="Live">
-
-      <button type="button" role="tab" id="lvTabT" aria-controls="lvViewT" aria-selected="true" aria-pressed="true">Transmissões<span class="lv-cnt" id="lvCntT"></span></button>
-
-      <button type="button" role="tab" id="lvTabV" aria-controls="lvViewV" aria-selected="false" aria-pressed="false">Salas de voz<span class="lv-cnt" id="lvCntV"></span></button>
-
-    </div>
-
-    <div class="lv-view" id="lvViewT" role="tabpanel" aria-labelledby="lvTabT">
-
-    <div class="lv-entregue" id="lvEntregue" hidden><b>Esta live foi aberta no Albion Overlay.</b><span>Veja e transmita por lá. Se preferir aqui no navegador:</span><button id="lvAqui" type="button" class="of-btn">Usar aqui no navegador</button></div>
-
-    <div class="lv-emit" id="lvEmit" hidden>
-
-      <div class="lv-emit-h"><b id="lvEmitTit">Você vai transmitir</b><span id="lvEmitSt" class="lv-st">parado</span></div>
-
-      <div class="lv-emit-bt">
-
-        <button id="lvEscolher" type="button" class="of-btn">Escolher tela ou janela</button>
-
-        <button id="lvEncerrar" type="button" class="of-btn lv-sec">Encerrar</button>
-
-        <label class="lv-chk"><input id="lvAudio" type="checkbox" checked> Incluir o som</label>
-
-        <label class="lv-chk"><input id="lvPublica" type="checkbox" checked> Aparecer sozinha na aba Live de todo mundo do grupo</label>
-
-      </div>
-
-      <video id="lvPrev" muted autoplay playsinline hidden></video>
-
-      <p class="lv-dica">Deixe esta aba aberta enquanto transmite. Para o som do jogo, escolha <b>Tela inteira</b> (o navegador só captura o som da tela toda ou de uma aba). Cabem até 5 espectadores ao mesmo tempo. Desmarque a última opção para só quem tem o link assistir.</p>
-
-    </div>
-
-    <div class="lv-wrap" id="lvWrap" hidden>
-
-      <div class="lv-stage" id="lvStage">
-
-        <video id="lvVideo" autoplay playsinline muted></video>
-
-        <span class="lv-badge" id="lvBadge" hidden>AO VIVO</span>
-
-        <span class="lv-somdica" id="lvSomDica" hidden>Sem som: use o botão de volume</span>
-
-        <div class="lv-msg" id="lvMsg" hidden></div>
-
-        <div class="lv-bar" id="lvBar">
-
-          <button class="lv-b" id="lvMute" type="button" aria-label="Ligar o som"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="p-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="p-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-
-          <input id="lvVol" type="range" min="0" max="100" value="80" aria-label="Volume">
-
-          <span class="lv-tit" id="lvTit"></span>
-
-          <button class="lv-b" id="lvFull" type="button" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    <div class="lv-th"><h3>No ar agora</h3><form class="lv-colar" id="lvColar"><input id="lvLink" type="text" autocomplete="off" placeholder="Colar o link de uma live do Discord" aria-label="Link da live"><button type="submit" class="of-btn lv-sec">Adicionar</button></form></div>
-
-    <p class="lv-err" id="lvErr" hidden></p>
-
-    <div class="lv-lista" id="lvLista"></div>
-
-    </div>
-
-    <div class="lv-view" id="lvViewV" role="tabpanel" aria-labelledby="lvTabV" hidden>
+    <div class="lv-view" id="lvViewV">
 
     <div class="dz" id="vz">
 
@@ -2125,66 +2055,65 @@ html.em-atual .av-card{margin:0}
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
 
-<script src="js/icons.js?v=9fad4f49"></script>
+<script src="js/icons.js?v=0c5122a2"></script>
 
 <script src="js/exemplo-ficha.js?v=evo83"></script>
 <script src="js/base.js?v=evo86"></script>
 
-<script src="js/precos.js?v=9fad4f49"></script>
+<script src="js/precos.js?v=0c5122a2"></script>
 
-<script src="js/fx.js?v=9fad4f49"></script>
+<script src="js/fx.js?v=0c5122a2"></script>
 
-<script src="js/biz.js?v=9fad4f49"></script>
+<script src="js/biz.js?v=0c5122a2"></script>
 
-<script src="js/builds.js?v=9fad4f49"></script>
+<script src="js/builds.js?v=0c5122a2"></script>
 
-<script src="js/nossas.js?v=9fad4f49"></script>
+<script src="js/nossas.js?v=0c5122a2"></script>
 
-<script src="js/ip.js?v=9fad4f49"></script>
+<script src="js/ip.js?v=0c5122a2"></script>
 
-<script src="js/zvz.js?v=9fad4f49"></script>
+<script src="js/zvz.js?v=0c5122a2"></script>
 
-<script src="js/pvp.js?v=9fad4f49"></script>
+<script src="js/pvp.js?v=0c5122a2"></script>
 
-<script src="js/novos.js?v=9fad4f49"></script>
+<script src="js/novos.js?v=0c5122a2"></script>
 
-<script src="js/guia.js?v=9fad4f49"></script>
+<script src="js/guia.js?v=0c5122a2"></script>
 
-<script src="js/ui.js?v=9fad4f49"></script>
+<script src="js/ui.js?v=0c5122a2"></script>
 
-<script src="js/avalon.js?v=9fad4f49"></script>
+<script src="js/avalon.js?v=0c5122a2"></script>
 
-<script src="js/portais.js?v=9fad4f49"></script>
+<script src="js/portais.js?v=0c5122a2"></script>
 
-<script src="js/oficina.js?v=9fad4f49"></script>
+<script src="js/oficina.js?v=0c5122a2"></script>
 
-<script src="js/patch.js?v=9fad4f49"></script>
+<script src="js/patch.js?v=0c5122a2"></script>
 
-<script src="js/versao.js?v=9fad4f49"></script>
+<script src="js/versao.js?v=0c5122a2"></script>
 
-<script src="js/bag.js?v=9fad4f49"></script>
+<script src="js/bag.js?v=0c5122a2"></script>
 
-<script src="js/plano.js?v=9fad4f49"></script>
+<script src="js/plano.js?v=0c5122a2"></script>
 
-<script src="js/pesca.js?v=9fad4f49"></script>
+<script src="js/pesca.js?v=0c5122a2"></script>
 
-<script src="js/listfil.js?v=9fad4f49"></script>
+<script src="js/listfil.js?v=0c5122a2"></script>
 
-<script src="js/fav.js?v=9fad4f49"></script>
+<script src="js/fav.js?v=0c5122a2"></script>
 
-<script src="js/festas.js?v=9fad4f49"></script>
+<script src="js/festas.js?v=0c5122a2"></script>
 
-<script src="js/transporte.js?v=9fad4f49"></script>
+<script src="js/transporte.js?v=0c5122a2"></script>
 
-<script src="js/rotacao.js?v=9fad4f49"></script>
+<script src="js/rotacao.js?v=0c5122a2"></script>
 
-<script src="js/menucraft.js?v=9fad4f49"></script>
+<script src="js/menucraft.js?v=0c5122a2"></script>
 
-<script src="js/compras.js?v=9fad4f49"></script>
+<script src="js/compras.js?v=0c5122a2"></script>
 
-<script src="js/live.js?v=9fad4f49"></script>
 
-<script src="js/voz.js?v=9fad4f49"></script>
+<script src="js/voz.js?v=0c5122a2"></script>
 
 <script src="js/main.js?v=evo83"></script>
 

@@ -759,40 +759,30 @@
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();
 
-/* ================= Live: duas vistas (Transmissões e Salas de voz) =================
-   A aba tem um seletor no topo. A escolha fica guardada (lv:vista). Entrar numa sala, chegar por convite de sala ou estar transmitindo numa
-   sala leva para Salas de voz; abrir um link de live, assistir ou transmitir pelo /live leva para Transmissões. Os números ao lado mostram
-   quantas lives estão no ar e quantas pessoas estão nas salas. */
+/* ================= Live: esconder a aba =================
+   Para quem não usa as salas de voz (preferência deste navegador; o botão do rodapé traz a aba de volta).
+   As transmissões (/live) foram removidas: a aba agora é só das salas de voz. */
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  var tT = $("lvTabT"), tV = $("lvTabV"); if(!tT || !tV) return;
-  function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){} return null; }
-  function mostrar(v, guardar){
-    var voz = v === "voz";
-    $("lvViewT").hidden = voz; $("lvViewV").hidden = !voz;
-    tT.setAttribute("aria-selected", String(!voz)); tT.setAttribute("aria-pressed", String(!voz));
-    tV.setAttribute("aria-selected", String(voz)); tV.setAttribute("aria-pressed", String(voz));
-    if(guardar) ls("lv:vista", v);
+  function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} return null; }
+  function aplicarOculta(){
+    var o = ls("lv:ocultar") === "1", t = $("t-live"), g = t && t.previousElementSibling;
+    if(t) t.style.display = o ? "none" : ""; if(g && g.classList.contains("grp")) g.style.display = o ? "none" : "";
+    var m = $("lvMostrar"); if(m) m.hidden = !o;
   }
-  tT.addEventListener("click", function(){ mostrar("trans", true); });
-  tV.addEventListener("click", function(){ mostrar("voz", true); });
-  [tT, tV].forEach(function(b, i){ b.addEventListener("keydown", function(e){ if(e.key === "ArrowRight" || e.key === "ArrowLeft"){ var o = i ? tT : tV; o.focus(); o.click(); } }); });
-  function contar(){
-    var nT = document.querySelectorAll("#lvLista .lv-dot.on").length, nV = document.querySelectorAll("#vzCanais ul li").length;
-    $("lvCntT").textContent = nT ? String(nT) : ""; $("lvCntT").title = nT ? (nT === 1 ? "1 live no ar" : nT + " lives no ar") : "";
-    $("lvCntV").textContent = nV ? String(nV) : ""; $("lvCntV").title = nV ? (nV === 1 ? "1 pessoa nas salas" : nV + " pessoas nas salas") : "";
+  function ocultar(o){
+    ls("lv:ocultar", o ? "1" : null); aplicarOculta();
+    if(o){ try{ history.replaceState(null, "", location.pathname + location.search + "#voce"); }catch(e){} var v = $("t-voce"); if(v) v.click(); }
+    else { var t = $("t-live"); if(t) t.click(); }
   }
-  var vis = function(id){ var e = $(id); return !!(e && !e.hidden); };
-  var antes = { on: false, conv: false, emit: false, wrap: false };
-  function seguir(){
-    var a = { on: vis("vzOn"), conv: vis("vzConvite"), emit: vis("lvEmit") || vis("lvEntregue"), wrap: vis("lvWrap") };
-    if((a.on && !antes.on) || (a.conv && !antes.conv)) mostrar("voz", false);
-    else if((a.emit && !antes.emit) || (a.wrap && !antes.wrap)) mostrar("trans", false);
-    antes = a; contar();
+  function iniciar(){
+    if(!$("p-live")) return;
+    var b = $("lvOcultar"), m = $("lvMostrar");
+    if(b) b.addEventListener("click", function(){ ocultar(true); });
+    if(m) m.addEventListener("click", function(){ ocultar(false); });
+    aplicarOculta();
+    if(ls("lv:ocultar") === "1" && !$("p-live").hidden){ var vv = $("t-voce"); if(vv) vv.click(); }
   }
-  var mo = new MutationObserver(seguir);
-  ["lvLista", "vzCanais"].forEach(function(id){ var e = $(id); if(e) mo.observe(e, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); });
-  ["vzOn", "vzConvite", "lvEmit", "lvEntregue", "lvWrap"].forEach(function(id){ var e = $(id); if(e) mo.observe(e, { attributes: true, attributeFilter: ["hidden"] }); });
-  mostrar(ls("lv:vista") === "voz" ? "voz" : "trans", false); seguir();
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();
