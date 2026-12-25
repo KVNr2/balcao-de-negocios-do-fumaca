@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-25T22:10:00Z",
+   "programa": "2.3.33",
+   "titulo": "Albion Overlay 2.3.33: baús de Avalon vistos por todos",
+   "itens": [
+    "Os baús da Estrada de Avalon agora são compartilhados: quando alguém que usa o overlay passa perto de um baú, o estado dele (fechado, guardas mortos, aberto ou vazio) vai para todos que estão no mesmo mapa. Quem está longe vê o baú aberto apagado no minimapa sem precisar chegar perto.",
+    "Um baú que renasceu não aparece como aberto pelo aviso do baú anterior: vale a mesma regra do jogo quando você volta ao mapa.",
+    "O overlay agora usa quase todo o alcance do aviso do jogo: se você chega a 45 m de um baú e o jogo não diz nada, ele já não está lá e some do minimapa."
+   ]
+  },
+  {
    "t": "2026-12-25T21:15:00Z",
    "programa": "2.3.32",
    "titulo": "Albion Overlay 2.3.32: medidor de DPS e rede da Estrada de Avalon",
