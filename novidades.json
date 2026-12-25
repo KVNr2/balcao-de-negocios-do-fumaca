@@ -1,6 +1,19 @@
 {
  "itens": [
   {
+   "t": "2026-12-25T21:15:00Z",
+   "programa": "2.3.32",
+   "titulo": "Albion Overlay 2.3.32: medidor de DPS e rede da Estrada de Avalon",
+   "itens": [
+    "Medidor de dano no estilo do WoW, na aba Ferramentas: uma barra por jogador, com o ícone da arma e a cor da função (tank, healer, suporte, DPS corpo a corpo, DPS à distância e montaria de batalha, nas cores do próprio jogo). Mostra dano total, DPS ou cura, e tem o botão Zerar.",
+    "A função vem do que cada um marcou na party; para quem não marcou, vale a arma. A contagem continua quando você troca de mapa.",
+    "Nova aba Rede: um mapa das ligações da Estrada de Avalon que se monta sozinho enquanto você joga. Atravessar um portal grava a ligação; parar o mouse em cima do portal lê o destino e o tempo para fechar. O atalho de Avalon continua funcionando.",
+    "As ligações são compartilhadas entre todos que usam o overlay e somem quando o portal fecha. As linhas não se cruzam; mapas sem ligação com o que já foi visto aparecem numa rede à parte, que se junta à principal quando aparece a ligação.",
+    "Portais para a Black Zone, a Royal e as cidades-portal também entram. Quando uma saída leva ao mundo aberto, a rede mostra sozinha o caminho mais curto até a cidade, cidade-portal ou rest mais perto, pelo mapa do próprio jogo. O portal de Brecilien não conta, porque cai num lugar aleatório.",
+    "O registro de loot não pede mais o nome do personagem quando o jogo já informou qual é."
+   ]
+  },
+  {
    "t": "2026-12-24T15:43:00Z",
    "programa": "2.3.31",
    "titulo": "Albion Overlay 2.3.31: cards novos no loot e baú separado",
