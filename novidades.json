@@ -1,6 +1,13 @@
 {
  "itens": [
   {
+   "t": "2026-12-25T23:42:00Z",
+   "titulo": "Mapas de Avalon com a marca do Balcão",
+   "itens": [
+    "Os 400 mapas da Estrada de Avalon, no site e no overlay, agora trazem a marca do Balcão do Fumaça. O desenho e as informações dos mapas são os mesmos."
+   ]
+  },
+  {
    "t": "2026-12-25T22:10:00Z",
    "programa": "2.3.33",
    "titulo": "Albion Overlay 2.3.33: baús de Avalon vistos por todos",
