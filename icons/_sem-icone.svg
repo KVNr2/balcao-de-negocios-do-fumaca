@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="12" y="12" width="104" height="104" rx="14" fill="#4a4d50"/>
+  <rect x="14" y="14" width="100" height="100" rx="12" fill="#7d8184"/>
+  <rect x="17" y="17" width="94" height="94" rx="10" fill="#343739"/>
+  <rect x="21" y="21" width="86" height="80" rx="6" fill="#3d3f41"/>
+  <g stroke="#55585a" stroke-width="1.2" opacity=".7" fill="none">
+    <path d="M34 40l10 10M78 34l14 14M30 70l12 12M70 76l16 16M52 24l8 8"/>
+    <circle cx="64" cy="61" r="22"/><path d="M42 61h44M64 39v44"/>
+  </g>
+  <circle cx="94" cy="98" r="11" fill="#2b2d2f" stroke="#55585a" stroke-width="2"/>
+  <g fill="#9a9ea1"><path d="M26 104l3-3 3 3-3 3z"/><path d="M34 104l3-3 3 3-3 3z"/><path d="M42 104l3-3 3 3-3 3z"/></g>
+  <g transform="rotate(-16 64 62)" font-family="Arial Black, Arial, sans-serif" font-weight="900" text-anchor="middle" fill="#e2555b">
+    <text x="64" y="58" font-size="17" letter-spacing=".5">MISSING</text>
+    <text x="64" y="78" font-size="17" letter-spacing=".5">ICON</text>
+  </g>
+  <circle cx="30" cy="30" r="11" fill="#3a1416" stroke="#c9cdcf" stroke-width="2.4"/>
+  <path d="M25.8 25.8l8.4 8.4M34.2 25.8l-8.4 8.4" stroke="#e2555b" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

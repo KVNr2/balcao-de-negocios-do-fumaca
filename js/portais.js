@@ -37,7 +37,7 @@ function estadoOverlay(){ const s=$("ptOverlay"); if(!s) return;
   s.classList.toggle("ok",PT.overlay); }
 
 /* ---------- pesquisa de mapa ---------- */
-async function mapas(){ if(PT.mapas) return PT.mapas; const r=await fetch("data/portais-mapas.json?v="+(document.documentElement.dataset.v||"")); PT.mapas=(await r.json()).map(m=>({...m,k:semAcento(m.n)})); return PT.mapas; }
+async function mapas(){ if(PT.mapas) return PT.mapas; const r=await fetch("data/portais-mapas.json?v="+VERD); PT.mapas=(await r.json()).map(m=>({...m,k:semAcento(m.n)})); return PT.mapas; }
 function busca(){
   const q=semAcento($("ptQ").value.trim()), box=$("ptRes"); box.textContent=""; PT.ativo=-1;
   if(!q||!PT.mapas){ box.hidden=true; $("ptQ").setAttribute("aria-expanded","false"); return; }

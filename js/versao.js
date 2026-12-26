@@ -134,27 +134,39 @@ async function renderVersao(){
   }
 }
 
-/* ---- aviso de versão nova do site (no site e dentro do overlay) ----
-   A página aberta não se atualiza sozinha: quem deixa o site ou o overlay aberto por horas continuava na versão antiga sem saber.
-   A cada 5 minutos (e ao voltar para a aba) compara o carimbo desta página com o versao.json publicado; se mudou, mostra um aviso
-   com "Atualizar agora" (recarrega) e "Depois" (some por 30 minutos). Nunca recarrega sozinho: quem está numa sala de voz ou
-   assistindo a uma live não é interrompido. */
+/* ---- versão nova do site (no site e dentro do overlay) ----
+   Duas partes (carimbo.sh): DADOS (data/*.json; os robôs publicam várias vezes por dia) e CÓDIGO (css/js; só quando nós mudamos o site).
+   - Dados novos: troca a versão dos dados (dadosNovos em base.js) e a próxima aba que pedir um arquivo já pega o novo. Sem recarregar, sem aviso.
+   - Código novo: recarrega SOZINHO num momento seguro: aba escondida (ou o overlay fechado no F8), fora de sala de voz e sem campo de texto
+     em uso; guarda onde a página estava rolada e volta ao mesmo lugar (a aba aberta já é lembrada). Sem momento seguro, mostra o aviso
+     de antes com "Atualizar agora" e "Depois" (some por 30 minutos). Nunca derruba quem está numa sala de voz.
+   Confere a cada 5 minutos, ao esconder a aba e ao voltar para ela. */
 (function(){
   const meu=document.documentElement.dataset.v||""; if(!meu) return;
-  let adiado=0, aberto=null;
-  function aviso(nova){
+  let adiado=0, aberto=null, pendente="";
+  try{ const y=+sessionStorage.getItem("rl:y"); if(y>0){ sessionStorage.removeItem("rl:y"); addEventListener("load",()=>setTimeout(()=>scrollTo(0,y),600)); } }catch(e){}
+  function naVoz(){ try{ return !!(window.vzEstado&&window.vzEstado().dentro); }catch(e){ return false; } }
+  function digitando(){ const a=document.activeElement; return !!a&&(a.tagName==="TEXTAREA"||a.isContentEditable||(a.tagName==="INPUT"&&!/^(button|checkbox|radio|range|submit)$/i.test(a.type||""))&&a.value!==""); }
+  function seguro(){ return document.hidden&&!naVoz()&&!digitando(); }
+  function recarregar(){ try{ sessionStorage.setItem("rl:y",String(Math.round(scrollY||0))); }catch(e){} location.reload(); }
+  function aviso(){
     if(aberto||Date.now()<adiado) return;
     const box=el("div",{class:"site-novo",role:"status","aria-live":"polite"});
-    const tx=el("div",{class:"site-novo-t"}); tx.append(el("b",{text:"O site foi atualizado"}), el("span",{text:"Atualize para ver as mudanças. Se estiver numa sala de voz ou assistindo a uma live, ela será interrompida."}));
+    const tx=el("div",{class:"site-novo-t"}); tx.append(el("b",{text:"O site foi atualizado"}), el("span",{text:"Atualize para ver as mudanças. Se estiver numa sala de voz, ela será interrompida."}));
     const depois=el("button",{type:"button",class:"btn ghost",text:"Depois"}), agora=el("button",{type:"button",class:"btn",text:"Atualizar agora"});
     depois.addEventListener("click",()=>{ box.remove(); aberto=null; adiado=Date.now()+30*60e3; });
-    agora.addEventListener("click",()=>{ agora.disabled=true; agora.textContent="Atualizando…"; location.reload(); });
+    agora.addEventListener("click",()=>{ agora.disabled=true; agora.textContent="Atualizando…"; recarregar(); });
     const bt=el("div",{class:"site-novo-b"}); bt.append(depois,agora); box.append(tx,bt); document.body.append(box); aberto=box;
   }
+  /* código novo esperando: recarrega quando ficar seguro; com a página à vista, o aviso */
+  function aplicar(){ if(!pendente) return; if(seguro()) recarregar(); else if(!document.hidden&&!naVoz()) aviso(); }
   async function conferir(){
-    if(document.hidden) return;
-    try{ const j=await fetch("versao.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()); if(j&&j.v&&j.v!==meu) aviso(j.v); }catch(e){}
+    try{ const j=await fetch("versao.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json());
+      if(j&&j.d&&typeof dadosNovos==="function") dadosNovos(j.d);
+      if(j&&j.v&&j.v!==meu) pendente=j.v;
+    }catch(e){}
+    aplicar();
   }
   setInterval(conferir,5*60e3); setTimeout(conferir,60e3);
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) conferir(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) setTimeout(aplicar,1500); else conferir(); });
 })();

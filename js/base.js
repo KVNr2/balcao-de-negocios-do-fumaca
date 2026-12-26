@@ -268,7 +268,7 @@ function itemImg(code,tiers,gate){ let t=null, i=0; if(ICON_ALT[code]){ const [a
   t=ordem(tiers||[4,5,6,3,7,8,2,1]);
   const im=el("img",{class:"nico",alt:"",width:"28",height:"28",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; const marca=()=>{ im.classList.toggle("nico-lock",lock); if(lock) im.title=`Só existe a partir do T${SPEC_MIN_TIER[code]||minTierOf(code)}: ainda não dá para fazer com a maestria atual.`; else im.removeAttribute("title"); }; marca();
   const set=()=>{ const id=`T${t[i]}_${code}`; iconSrc(im,id,fail); };
-  const fail=()=>{ if(++i<t.length) set(); else { im.onerror=null; im.classList.add("nico-off"); } };
+  const fail=()=>{ if(++i<t.length) set(); else icoSem(im); };
   im._tier=n=>{ t=ordem(tierOrder(n)); marca(); i=0; im.classList.remove("nico-off"); set(); }; set(); return im; }
 /* item que representa a linha de maestria: o básico (SET1) quando existe, senão o primeiro da lista */
 const REP_FIXO = {"z:animais":"FARM_HORSE_BABY","z:ervas":"FARM_AGARIC_SEED"};   // ícone da maestria do grupo quando o primeiro da lista não representa bem (criação de animais: o potro)
@@ -284,11 +284,15 @@ const PQ = {2:{},3:{},4:{},5:{}};
 const ICON_LOCAL = (id,q=1) => (typeof ICONS_LOCAL!=="undefined" && ICONS_LOCAL.has(id)) ? (q>1 ? `icons/q${q}/${id}.webp` : `icons/${id}.webp`) : "";
 const ICON_RENDER = (id,q=1) => `https://render.albiononline.com/v1/item/${id}.png?quality=${q}&size=128`;
 const ICON_REMOTE = id => `https://albionmarket.gg/icon/${encodeURIComponent(id)}/1/200`;
+/* ícone de reserva: item que não tem ícone nem aqui, nem no render do Albion, nem no Albion Market (troféus de abate, lembranças,
+   itens novos). Desenho próprio no padrão do site (icons/_sem-icone.svg), em vez de um espaço vazio. */
+const ICON_SEM = "icons/_sem-icone.svg";
+function icoSem(im){ im.onerror=null; im.classList.remove("nico-off"); im.style.visibility=""; im.classList.add("ico-sem"); if(!im.title) im.title="Sem ícone no jogo"; im.src=ICON_SEM; }
 const ICON = (id,q=1) => ICON_LOCAL(id,q) || ICON_RENDER(id,q);
 /* tenta cada fonte em ordem; se todas falharem, chama onFail */
 function iconSrc(im,id,onFail,q=1){ im.referrerPolicy="no-referrer"; if(id){ im.dataset.item=id; im.dataset.q=String(q||1); }   /* data-item: o menu do item (botão direito) sabe qual é */ const fontes=[ICON_LOCAL(id,q),ICON_RENDER(id,q),q===1?ICON_REMOTE(id):""].filter(Boolean); let i=0;
   im.onerror=()=>{ if(++i<fontes.length) im.src=fontes[i]; else onFail(); }; im.src=fontes[0]; }
-const iconImg = (id,size=36,q=1) => { const i=el("img",{alt:"",loading:"lazy",decoding:"async",width:size,height:size}); i.className="ico"; iconSrc(i,id,()=>{ i.style.visibility="hidden"; },q); return i; };
+const iconImg = (id,size=36,q=1) => { const i=el("img",{alt:"",loading:"lazy",decoding:"async",width:size,height:size}); i.className="ico"; iconSrc(i,id,()=>icoSem(i),q); return i; };
 /* célula com o ícone do item (tier e encantamento já vão no código, ex.: T6_2H_BOW@2) ao lado do texto; withIconQ usa o ícone da qualidade q */
 const withIconQ = (id,q,...nodes) => { const w=el("span",{class:"cell-ic"}); const im=iconImg(id,36,q); im.classList.add("t"); const t=el("span",{class:"cell-tx"}); t.append(...nodes); w.append(im,t); return w; };
 const withIcon = (id,...nodes) => withIconQ(id,1,...nodes);
@@ -407,8 +411,12 @@ const gearName=(slot,mat,set)=>`${SETN[mat][set-1]} ${SLOTN[mat][slot]}`;
 const HOST="https://west.albion-online-data.com";
 /* dados fixos (data/*.json), baixados uma vez e guardados pelo navegador */
 const VER = document.documentElement.dataset.v || "1";
+/* VERD: versão dos DADOS (data/*.json), separada da do código. Quando os robôs publicam dados novos, js/versao.js troca a VERD e
+   esvazia DATA_P: a próxima vez que uma aba pedir um arquivo, vem o novo, sem recarregar a página (carimbo.sh) */
+let VERD = document.documentElement.dataset.d || VER;
 const DATA_P = {};
-function need(name){ return DATA_P[name] || (DATA_P[name] = fetch(`data/${name}.json?v=${VER}`).then(r=>{ if(!r.ok) throw new Error(name); return r.json(); })); }
+function need(name){ return DATA_P[name] || (DATA_P[name] = fetch(`data/${name}.json?v=${VERD}`).then(r=>{ if(!r.ok) throw new Error(name); return r.json(); })); }
+function dadosNovos(d){ if(!d||d===VERD) return false; VERD=d; for(const k in DATA_P) delete DATA_P[k]; return true; }
 /* cache das respostas da API: 10 min para preços, 6 h para histórico */
 /* Cache das respostas da API no IndexedDB do navegador (centenas de MB, sem o limite de ~5 MB do localStorage que apagava tudo quando enchia).
    Fica também em memória; o que vence (6 h) é descartado ao abrir. Os preços valem pelo prazo de cada consulta; a nuvem em tempo quase real cobre o resto. */

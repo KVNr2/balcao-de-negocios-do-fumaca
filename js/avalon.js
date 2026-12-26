@@ -34,7 +34,7 @@ async function avLoadVis(){
   if(AV.img!==undefined) return;
   try{ const r=await fetch(`imagens/avalon/index.json?v=${VER}`); AV.img=r.ok?await r.json():null; }catch(e){ AV.img=null; }
   if(AV.img) return;
-  try{ const r=await fetch(`data/terreno-avalon.json?v=${VER}`); AV.ter=r.ok?await r.json():null; }catch(e){ AV.ter=null; }
+  try{ const r=await fetch(`data/terreno-avalon.json?v=${VERD}`); AV.ter=r.ok?await r.json():null; }catch(e){ AV.ter=null; }
 }
 /* minimapa desenhado com as posições do jogo: círculos = recursos, losango = dungeon solo, quadrado = grupo, estrela = raid, anel = portal */
 function avMini(m){

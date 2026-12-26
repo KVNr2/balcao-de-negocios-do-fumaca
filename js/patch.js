@@ -39,7 +39,7 @@ function ptIcone(it){ let id=it.ic||null;
   if(!id){ try{ const k=ptChaveItem(it); if(k) id=/^T\d/.test(k)?k:"T8_"+k; }catch(e){} }
   if(!id) return null;
   const im=el("img",{class:"pt-ic",alt:"",loading:"lazy",decoding:"async",width:"48",height:"48"});
-  iconSrc(im,id,()=>{ im.style.visibility="hidden"; });
+  iconSrc(im,id,()=>icoSem(im));
   return im; }
 /* Ícone das habilidades citadas no patch: o texto traz o nome (PT ou EN) e data/skills.json traz o ID do render.
    PT_NOMES completa os nomes antigos que o dicionário de habilidades não tem mais. */

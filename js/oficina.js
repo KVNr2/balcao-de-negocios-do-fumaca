@@ -622,7 +622,7 @@ const CITY_COLOR = {"Thetford":"#a46ad8","Fort Sterling":"#e9e4d8","Martlock":"#
 let DLG={days:30,series:null,q:1};
 async function openItem(apiId,name,q=1,soMN=false){
   const dlg=$("itemDlg"); const key=apiId.includes("_LEVEL")?apiId.split("@")[0]:apiId;
-  $("dlgTitle").textContent=name||nmKey(apiId.replace(/^T\d_/,"").replace(/@\d$/,""),apiId); iconSrc($("dlgIcon"),apiId,()=>{},q); $("dlgSub").textContent=apiId+(q>1?` · ${QNAME[q]}`:"");
+  $("dlgTitle").textContent=name||nmKey(apiId.replace(/^T\d_/,"").replace(/@\d$/,""),apiId); iconSrc($("dlgIcon"),apiId,()=>icoSem($("dlgIcon")),q); $("dlgSub").textContent=apiId+(q>1?` · ${QNAME[q]}`:"");
   const tm=/^T(\d)_/.exec(apiId); $("dlgTier").textContent=tm?`T${tm[1]}`:""; $("dlgTier").hidden=!tm;
   const S=$("dlgSum"), SE=$("dlgSell"), BU=$("dlgBuy"); [S,SE,BU].forEach(b=>b.textContent=""); S.textContent="Consultando…"; $("dlgChart").textContent=""; $("dlgNote").textContent="";
   if(dlg.showModal&&!dlg.open) dlg.showModal(); else dlg.setAttribute("open","");
