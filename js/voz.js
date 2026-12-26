@@ -3,7 +3,7 @@
    na lista de todos (somem logo que ficam vazias; salas privadas não aparecem, só entra quem souber o nome).
    Dentro da sala: conversa por microfone e transmissão de tela com som (uma pessoa por vez, para todos da sala assistirem juntos).
    A voz e o vídeo vão direto de navegador para navegador (WebRTC, malha: cada um fala com cada um, até 6 pessoas). O Supabase só leva as mensagens
-   de combinação (SDP) pelas funções voz_sync / voz_enviar / voz_sair / voz_usar / voz_canais (consulta a cada ~1,5 s enquanto se está na sala).
+   de combinação (SDP) pelas funções voz_sync / voz_enviar / voz_sair / voz_usar / voz_canais (consulta a cada 0,7 s enquanto se está na sala; 2,5 s com a sala parada).
    Voz: uma ligação por par (quem entrou depois liga para quem já estava). Tela: ligação separada, sempre iniciada por quem transmite.
    Anti-retorno: o microfone usa cancelamento de eco, redução de ruído e ganho automático do navegador (dá para desligar); a transmissão pede ao
    navegador que tire dela o som desta aba (restrictOwnAudio), então a voz da sala não volta para quem ouve.
@@ -21,10 +21,10 @@
      Só a VOZ usa; a tela continua só direta (vídeo pesa muito no limite mensal). O acesso vem da função voz_turn e vence em poucas horas.
      O navegador sempre tenta a ligação direta primeiro; o TURN só carrega o áudio quando ela não fecha. Teste: localStorage vz:soTurn = true força só TURN. */
   var iceVoz = null, iceVozT = 0, falhasPar = {};
-  var MAX = 6, POLL = 700;
+  var MAX = 6, POLL = 700, POLL_CALMO = 2500;
   var cfg = null, falhas = 0;
   var RN_URL = ((document.currentScript && document.currentScript.src) || "js/voz.js").replace(/voz\.js.*$/, "rnnoise/rnnoise-worklet.js"), rnOk = null;
-  var eu = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, usadoT = 0, privadaNova = false, syncando = false;
+  var eu = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, calmos = 0, usadoT = 0, privadaNova = false, syncando = false;
   var mic = null, micOn = true, somOn = true, volGeral = 1;
   var pessoas = [], conns = {}, ctx = null, medidor = 0, loc = null;
   var tela = null, vt = {}, canais = [], pretoT = 0, avEnviado = null;
@@ -402,7 +402,7 @@
       ms.getVideoTracks().forEach(function(t){ try{ t.contentHint = "motion"; }catch(e){} t.addEventListener("ended", function(){ if(tela && tela.stream === ms) pararTela(); }); });
       ms.getAudioTracks().forEach(function(t){ try{ t.contentHint = "music"; }catch(e){} });
       $("vzVideo").srcObject = ms; $("vzVideo").play().catch(function(){}); aplicarVolumes(); atualizarTelaUi(); vigiarPreto(ms);
-      clearTimeout(timer); sync(gen); // avisa ja que estou transmitindo
+      calmos = 0; clearTimeout(timer); sync(gen); // avisa ja que estou transmitindo
     }).catch(function(e){ if(!e || e.name !== "NotAllowedError") erro("Nao consegui capturar a tela."); });
   }
   function trocarTela(){
@@ -453,7 +453,7 @@
     }
     var v = $("vzVideo"); if(v && !Object.keys(vt).length) v.srcObject = null;
     atualizarTelaUi();
-    if(dentro){ clearTimeout(timer); sync(gen); }
+    if(dentro){ calmos = 0; clearTimeout(timer); sync(gen); }
   }
   function mostraTela(){ return !!tela || pessoas.some(function(p){ return p.tela && p.eu !== eu; }); }
   function atualizarTelaUi(){
@@ -523,9 +523,11 @@
   }
 
   /* ---- ciclo de presenca ---- */
+  /* sala parada (10 consultas sem ninguém entrar, sair ou mudar e com todas as ligações fechadas): consulta a cada 2,5 s.
+     Qualquer novidade volta para o ritmo normal. A presença no banco vale 20 s, então há folga. */
   function agendarSync(g, demora){
     if(g !== gen || !dentro) return;
-    var espera = Math.max(150, POLL - (demora || 0));
+    var espera = Math.max(150, (calmos >= 10 ? POLL_CALMO : POLL) - (demora || 0));
     timer = setTimeout(function(){ sync(g); }, espera);
   }
   function sync(g){
@@ -557,7 +559,10 @@
       gerirTela(g, ids);
       if(presencaPronta) avisarPresenca(antesIds, depoisIds); // a primeira resposta so monta a sala; nao toca para quem ja estava
       presencaPronta = true;
-      if(antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join()){ desenharGente(); desenharCanais(); }
+      var mudou = antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join();
+      if(mudou){ desenharGente(); desenharCanais(); }
+      var ligando = pessoas.some(function(p){ return p.eu !== eu && !(conns[p.eu] && conns[p.eu].ok); });
+      calmos = mudou || ligando || (r.sinais || []).length ? 0 : calmos + 1;
       $("vzSt").textContent = pessoas.length + (pessoas.length === 1 ? " pessoa na sala" : " pessoas na sala"); $("vzSt").classList.add("on");
       if(Date.now() - usadoT > 300000){ usadoT = Date.now(); rpc("voz_usar", { p_sala: sala, p_eu: eu, p_privada: privadaNova }).then(listarCanais).catch(function(){}); }
     }).catch(function(e){ if(g === gen && dentro && ++falhas >= 4){ sair("Nao consegui falar com o servidor das salas (" + ((e && e.message) || "erro") + "). Tente de novo em instantes."); } }).then(function(){ syncando = false; if(g === gen && dentro) agendarSync(g, Date.now() - t0); });
@@ -643,7 +648,7 @@
       mic = null;
       erro(e && e.name === "NotAllowedError" ? "Microfone não liberado: você entra só ouvindo. Libere o microfone no cadeado do navegador e entre de novo para falar." : e && e.name === "Tempo" ? "O navegador não respondeu ao pedido do microfone: você entra só ouvindo." : "Não achei um microfone: você entra só ouvindo.");
     }).then(function(){ return turnP; }).then(function(){
-      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; falhas = 0; presencaPronta = false;
+      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; falhas = 0; presencaPronta = false;
       micOn = true; somOn = true; $("vzSom").dataset.on = "1"; $("vzSom").setAttribute("aria-label", "Silenciar o áudio da sala");
       $("vzMic").disabled = !mic; aplicarMicOn(); if(mic) ligarMedidor("eu", mic);
       modo(true); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);
@@ -747,13 +752,14 @@
     window.addEventListener("pagehide", function(){ if(dentro && sala && eu) rpc("voz_sair", { p_sala: sala, p_eu: eu }).catch(function(){}); });
     document.addEventListener("visibilitychange", function(){
       if(document.hidden) return;
+      calmos = 0;
       if(dentro && !syncando){ clearTimeout(timer); sync(gen); }
       listarCanais();
     });
     var antigo = window.renderLive; window.renderLive = function(){ if(antigo) antigo(); listarCanais(); }; // ao abrir a aba, já mostra as salas
     listarCanais(); setInterval(listarCanais, 8000);
   }
-  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6) }; };
+  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, calmos: calmos, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6) }; };
   window.vzMudancaPresenca = eventosPresenca; // diagnóstico/teste: quais avisos uma mudança de lista geraria
   window.vzTom = tomUri; // diagnóstico/teste: o áudio gerado para cada aviso
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();

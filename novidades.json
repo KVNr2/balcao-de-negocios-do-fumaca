@@ -1,6 +1,23 @@
 {
  "itens": [
   {
+   "t": "2026-12-26T00:22:00Z",
+   "programa": "2.3.34",
+   "titulo": "Albion Overlay 2.3.34: janela que ficava cinza e leitura em lutas grandes",
+   "itens": [
+    "Correção para a janela do overlay que abria cinza e só aparecia depois de um Alt+Tab.",
+    "Mais folga na leitura dos dados do jogo: em lutas com muita gente, o medidor de DPS e o loot ficam menos sujeitos a perder informação.",
+    "O programa trabalha menos quando está parado e os registros dele não crescem mais sem limite."
+   ]
+  },
+  {
+   "t": "2026-12-26T00:22:00Z",
+   "titulo": "Salas de voz mais leves",
+   "itens": [
+    "Com a sala de voz parada, o site consulta o servidor com menos frequência. Quando alguém entra, sai ou transmite, volta ao ritmo normal."
+   ]
+  },
+  {
    "t": "2026-12-25T23:42:00Z",
    "titulo": "Mapas de Avalon com a marca do Balcão",
    "itens": [
