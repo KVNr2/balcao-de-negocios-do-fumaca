@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-26T08:31:01Z",
+   "programa": "2.3.38",
+   "titulo": "Albion Overlay 2.3.38: leitura dos portais da Estrada de Avalon",
+   "itens": [
+    "Atalho de Avalon: não abre mais o mapa em que você já está no lugar do destino do portal.",
+    "O “Fecha em” do portal é lido com mais precisão, e a ligação fica sem tempo bem menos vezes.",
+    "Portal para a royal ou a black zone: aparece um aviso com o nome do mapa e o tempo, sem abrir janela.",
+    "Aba Rede: ao sair de Brecilien ou do hideout, o mapa onde você caiu aparece na hora, com o horário da entrada."
+   ]
+  },
+  {
    "t": "2026-12-26T07:43:21Z",
    "programa": "2.3.37",
    "titulo": "Albion Overlay 2.3.37: contador dos baús, DPS da party e ficha",
