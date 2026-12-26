@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-26T16:20:00Z",
+   "programa": "2.3.40",
+   "titulo": "Albion Overlay 2.3.40: baús da dungeon avaloniana na cor da raridade",
+   "itens": [
+    "Na dungeon avaloniana, os baús aparecem no minimapa na cor da raridade: verde, azul, roxo ou dourado. Os baús que sorteiam a raridade ficam cinza até os guardas morrerem e então ganham a cor.",
+    "Primeira versão: o minimapa da dungeon ainda vai ser calibrado com as próximas idas, então a posição dos baús pode não aparecer ou sair deslocada."
+   ]
+  },
+  {
    "t": "2026-12-26T16:05:39Z",
    "programa": "2.3.39",
    "titulo": "Albion Overlay 2.3.39: Rede de Avalon mais clara",
@@ -11,7 +20,8 @@
     "Arrastar a rede não seleciona mais os nomes, e as ligações sem tempo lido não aparecem mais.",
     "“Você está aqui” agora tem borda ciano."
    ]
-  },  {
+  },
+  {
    "t": "2026-12-26T16:01:15Z",
    "programa": "2.3.39",
    "titulo": "Overlay 2.3.39: Rede de Avalon mais clara",
