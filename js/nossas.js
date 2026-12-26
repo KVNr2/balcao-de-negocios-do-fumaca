@@ -43,7 +43,8 @@ function nbPrepBuild(b){
 }
 function nbPrepAll(){
   try{ buildIdx(); }catch(e){}
-  (NB_ALL||[]).forEach(b=>{ nbPrepBuild(b); if(nbIsComp(b)) nbMembers(b).forEach(nbPrepBuild); });
+  /* uma build com formato errado sai da lista sozinha; antes derrubava a lista inteira */
+  NB_ALL=(NB_ALL||[]).filter(b=>{ try{ nbPrepBuild(b); if(nbIsComp(b)) nbMembers(b).forEach(nbPrepBuild); nbConts(b); return !!b&&!!b.id; }catch(e){ console.warn("build com formato errado, ignorada:",b&&b.id); return false; } });
 }
 function nbConts(b){
   if(nbIsComp(b)) return [...new Set([...(b.ks||[]),...nbMembers(b).flatMap(m=>nbConts(nbResolve(m))).filter(Boolean)])];

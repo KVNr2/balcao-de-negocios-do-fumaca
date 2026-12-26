@@ -1,6 +1,25 @@
 {
  "itens": [
   {
+   "t": "2026-12-26T01:13:00Z",
+   "programa": "2.3.35",
+   "titulo": "Albion Overlay 2.3.35: atualização de segurança",
+   "itens": [
+    "Correção importante na forma como o programa abre pelo botão do site. Atualize assim que puder.",
+    "As próximas versões passam a ser conferidas por uma assinatura antes de instalar."
+   ]
+  },
+  {
+   "t": "2026-12-26T01:13:00Z",
+   "titulo": "Remover alguém do ping, builds e voz mais seguras",
+   "itens": [
+    "FumaBot: quem criou o ping (ou a staff) pode usar o botão “Remover alguém” para tirar quem não apareceu. A vaga fica livre na hora.",
+    "FumaBot: no split, um valor que pode ser lido de duas formas, como 950.000, agora pede para escrever 950K ou 950M.",
+    "Builds: para publicar e votar é preciso estar com a conta liberada.",
+    "Sala de voz: ninguém consegue mais tirar outra pessoa da sala nem se passar por ela."
+   ]
+  },
+  {
    "t": "2026-12-26T00:22:00Z",
    "programa": "2.3.34",
    "titulo": "Albion Overlay 2.3.34: janela que ficava cinza e leitura em lutas grandes",

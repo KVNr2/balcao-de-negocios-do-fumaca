@@ -261,14 +261,14 @@ async function verificarServidor(cfg) {
     const item = { discord_id: String(r.discord_id), ign: p.nome, guilda: p.guilda || "nenhuma guilda" };
     if (!(membro.roles ?? []).includes(cargo)) {
       semCargo.push(item);
-      if (APLICAR) await sql`update public.fb_usuario set ativo = false where discord_id = ${r.discord_id}`;
+      if (APLICAR) await sql`update public.fb_usuario set ativo = false where discord_id = ${r.discord_id} and guild_id = ${GUILD_ID}`;
       continue;
     }
     if (!APLICAR) { removidos.push({ ...item, simulado: true }); continue; }
 
     const status = await tirarCargo(String(r.discord_id), cargo);
     if ([200, 204, 404].includes(status)) {
-      await sql`update public.fb_usuario set ativo = false where discord_id = ${r.discord_id}`;
+      await sql`update public.fb_usuario set ativo = false where discord_id = ${r.discord_id} and guild_id = ${GUILD_ID}`;
       await sql`insert into public.fb_auditoria (guild_id, quem, acao, alvo, payload)
                 values (${GUILD_ID}, 'sistema', 'verificar_guilda', ${`${item.ign} (${item.guilda}) -> ${r.discord_id}`}, ${JSON.stringify({ cargo, status })}::jsonb)`;
       removidos.push({ ...item, status });

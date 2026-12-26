@@ -24,7 +24,7 @@
   var MAX = 6, POLL = 700, POLL_CALMO = 2500;
   var cfg = null, falhas = 0;
   var RN_URL = ((document.currentScript && document.currentScript.src) || "js/voz.js").replace(/voz\.js.*$/, "rnnoise/rnnoise-worklet.js"), rnOk = null;
-  var eu = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, calmos = 0, usadoT = 0, privadaNova = false, syncando = false;
+  var eu = "", chave = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, calmos = 0, usadoT = 0, privadaNova = false, syncando = false;
   var mic = null, micOn = true, somOn = true, volGeral = 1;
   var pessoas = [], conns = {}, ctx = null, medidor = 0, loc = null;
   var tela = null, vt = {}, canais = [], pretoT = 0, avEnviado = null;
@@ -33,6 +33,8 @@
 
   function ls(k, v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} return null; }
   function rpc(nomeFn, args){
+    /* "eu" é visto por todos da sala; a chave só este navegador tem. É ela que prova ao banco que o pedido é meu. */
+    if(args && chave && /^voz_(sync|enviar|sair|usar|privar)$/.test(nomeFn)) args.p_chave = chave;
     return Promise.resolve(cfg || need("nuvem")).then(function(c){
       cfg = c;
       return fetch(c.url.replace(/\/$/, "") + "/rest/v1/rpc/" + nomeFn, { method: "POST", cache: "no-store", keepalive: nomeFn === "voz_sair",
@@ -648,7 +650,7 @@
       mic = null;
       erro(e && e.name === "NotAllowedError" ? "Microfone não liberado: você entra só ouvindo. Libere o microfone no cadeado do navegador e entre de novo para falar." : e && e.name === "Tempo" ? "O navegador não respondeu ao pedido do microfone: você entra só ouvindo." : "Não achei um microfone: você entra só ouvindo.");
     }).then(function(){ return turnP; }).then(function(){
-      $("vzCriar").disabled = false; sala = s; eu = rnd(16); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; falhas = 0; presencaPronta = false;
+      $("vzCriar").disabled = false; sala = s; eu = rnd(16); chave = rnd(32); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; falhas = 0; presencaPronta = false;
       micOn = true; somOn = true; $("vzSom").dataset.on = "1"; $("vzSom").setAttribute("aria-label", "Silenciar o áudio da sala");
       $("vzMic").disabled = !mic; aplicarMicOn(); if(mic) ligarMedidor("eu", mic);
       modo(true); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);

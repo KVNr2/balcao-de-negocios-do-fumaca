@@ -11,6 +11,12 @@ SITE="$PWD"
 # O código-fonte NÃO fica no repositório. Aponte para a sua pasta.
 FONTE="${FONTE:?defina FONTE com a pasta do código-fonte (fica só no seu PC)}"
 [ -n "$1" ] || { echo "uso: $0 NOVA_VERSAO"; exit 1; }
+if [ "$1" = "--assinatura" ]; then
+  sed -i -E 's/,"assinatura":"[^"]*"//; s|\}$|,"assinatura":"'"$2"'"}|' versao.json
+  (cd "$FONTE" && go run ./tools/conferir "$SITE/versao.json")   # só aceita a chave que está nos programas instalados
+  [ "$(sha256sum AlbionOverlay.exe | cut -d' ' -f1)" = "$(sed -E 's/.*"sha256":"([0-9a-f]+)".*/\1/' versao.json)" ] || { echo "o exe mudou depois de assinado"; exit 1; }
+  echo "Assinado: pode enviar."; exit 0
+fi
 sed -i "s/^const appVersion = \".*\"/const appVersion = \"$1\"/" "$FONTE/update.go"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cp -r "$FONTE"/. "$TMP"/
@@ -19,4 +25,7 @@ rm -rf "$TMP/siteov"; mkdir -p "$TMP/siteov"; echo "O overlay usa o site publica
 cp AlbionOverlay.exe AlbionSpecs.exe
 SHA="$(sha256sum AlbionOverlay.exe | cut -d' ' -f1)"
 printf '{"versao":"%s","sha256":"%s"}\n' "$1" "$SHA" > versao.json
-echo "Pronto ($1, sha256 $SHA): faça commit de AlbionOverlay.exe, AlbionSpecs.exe e versao.json e envie para a main."
+echo "Compilado ($1, sha256 $SHA). FALTA ASSINAR: os programas instalados recusam versão sem assinatura."
+echo "1) No PC do Pedro, na pasta do código: go run ./tools/assinar $1 $SHA"
+echo "2) Aqui: ./publicar.sh --assinatura A_LINHA_QUE_SAIU"
+echo "3) Commit de AlbionOverlay.exe, AlbionSpecs.exe e versao.json e envie para a main."
