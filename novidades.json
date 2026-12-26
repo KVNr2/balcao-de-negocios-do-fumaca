@@ -1,6 +1,30 @@
 {
  "itens": [
   {
+   "t": "2026-12-26T16:05:39Z",
+   "programa": "2.3.39",
+   "titulo": "Albion Overlay 2.3.39: Rede de Avalon mais clara",
+   "itens": [
+    "Aba Rede com o fundo do Balcão.",
+    "Nosso HO (Setent-In-Qinsum) aparece com a torre de HO do site.",
+    "O tier de cada mapa ficou maior e nas cores dos sets do Albion: IV azul, V vermelho, VI laranja, VII amarelo e VIII branco.",
+    "Arrastar a rede não seleciona mais os nomes, e as ligações sem tempo lido não aparecem mais.",
+    "“Você está aqui” agora tem borda ciano."
+   ]
+  },  {
+   "t": "2026-12-26T16:01:15Z",
+   "programa": "2.3.39",
+   "titulo": "Overlay 2.3.39: Rede de Avalon mais clara",
+   "itens": [
+    "Rede da Estrada de Avalon com o fundo do Balcão.",
+    "Nosso HO (Setent-In-Qinsum) aparece com a torre de HO do site.",
+    "Tier de cada mapa mais visível, nas cores dos sets do Albion: IV azul, V vermelho, VI laranja, VII amarelo, VIII branco.",
+    "Arrastar a rede não seleciona mais os nomes.",
+    "Ligações sem tempo lido não aparecem mais.",
+    "Você está aqui agora tem borda ciano."
+   ]
+  },
+  {
    "t": "2026-12-26T08:31:01Z",
    "programa": "2.3.38",
    "titulo": "Albion Overlay 2.3.38: leitura dos portais da Estrada de Avalon",
