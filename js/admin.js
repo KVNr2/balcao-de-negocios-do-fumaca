@@ -4,7 +4,7 @@
   "use strict";
   if (window.top !== window.self) { document.body.textContent = ""; return; } /* não funciona dentro de outro site */
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
-  var contas = [], cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+  var contas = [], relatos = [], bugErro = "", verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function data(t) {
@@ -21,7 +21,32 @@
   function carregar() {
     return Promise.all([get("acesso?select=*&order=criado_em.desc"), get("login_config?select=ativo,admin_email")])
       .then(function (r) { contas = r[0] || []; cfg = (r[1] || [])[0] || null; erro = ""; })
-      .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; });
+      .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; })
+      .then(function () { return get("bug_report?select=*&order=id.desc&limit=100"); })
+      .then(function (r) { relatos = r || []; bugErro = ""; }).catch(function (e) { bugErro = "Não consegui carregar os relatos (" + e.message + ")."; });
+  }
+
+  /* relatos de bug: tudo o que a pessoa escreveu passa por esc() */
+  var ST = { novo: "Novo", andamento: "Em andamento", resolvido: "Resolvido", descartado: "Fechado" }, GR = { trava: "Não dá para usar", atrapalha: "Atrapalha", leve: "Detalhe" };
+  function htmlRelatos() {
+    var abertos = relatos.filter(function (r) { return r.status === "novo" || r.status === "andamento"; }), l = verTodos ? relatos : abertos;
+    var nome = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0]; return c ? c.nome || c.email : "conta apagada"; };
+    return '<h2 style="margin-top:28px">Relatos de bug</h2><div class="barra"><div class="seg" role="group" aria-label="Filtrar relatos"><button data-a="bug-abertos" aria-pressed="' + !verTodos + '">Abertos<span class="n">' + abertos.length +
+      '</span></button><button data-a="bug-todos" aria-pressed="' + verTodos + '">Todos<span class="n">' + relatos.length + "</span></button></div></div>" + (bugErro ? '<div class="msg">' + esc(bugErro) + "</div>" : "") +
+      '<div class="lista">' + (l.length ? l.map(function (r) {
+        var id = esc(r.id), c = r.contexto || {}, bloco = function (t, v) { return v ? '<span style="white-space:pre-wrap;color:var(--parch-2);font-size:15px"><b>' + t + ":</b> " + esc(v) + "</span>" : ""; };
+        return '<div class="conta"><div><div class="nome">#' + id + " " + esc(r.titulo) + '<span class="selo ' + (r.status === "resolvido" ? "liberado" : "pendente") + '">' + esc(ST[r.status] || r.status) + '</span></div><div class="mail">' + esc(r.area) + " · " + esc(GR[r.gravidade] || "") + " · " + esc(nome(r.user_id)) + " · " + data(r.criado_em) +
+          '</div><div class="info">' + bloco("O que aconteceu", r.descricao) + bloco("Como repetir", r.passos) + bloco("Esperado", r.esperado) + bloco("Frequência", { sempre: "sempre", as_vezes: "às vezes", uma_vez: "uma vez" }[r.frequencia]) +
+          "<span>" + esc(Object.keys(c).map(function (k) { return k + ": " + c[k]; }).join(" · ")) + '</span><span id="foto-' + id + '"></span></div></div><div class="acoes">' + (r.foto ? '<button data-a="bug-foto" data-b="' + id + '">Ver print</button>' : "") +
+          [["andamento", "Em andamento"], ["resolvido", "Resolvido"], ["descartado", "Fechar"]].filter(function (x) { return x[0] !== r.status; }).map(function (x) { return '<button data-a="bug-st" data-s="' + x[0] + '" data-b="' + id + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
+      }).join("") : '<div class="vazio">Nenhum relato ' + (verTodos ? "ainda" : "aberto") + ".</div>") + "</div>";
+  }
+  function verFoto(id) {
+    var r = relatos.filter(function (x) { return String(x.id) === id; })[0], alvo = document.getElementById("foto-" + id); if (!r || !alvo) return;
+    alvo.textContent = "Carregando…";
+    L.token().then(function (t) { return fetch(L.url + "/storage/v1/object/authenticated/bugs/" + r.foto.split("/").map(encodeURIComponent).join("/"), { headers: { apikey: L.key, Authorization: "Bearer " + t } }); })
+      .then(function (x) { if (!x.ok) throw 0; return x.blob(); }).then(function (b) { var im = document.createElement("img"); im.alt = "Print do relato"; im.style.cssText = "max-width:100%;border-radius:8px;margin-top:8px"; im.src = URL.createObjectURL(b); alvo.textContent = ""; alvo.append(im); })
+      .catch(function () { alvo.textContent = "Não consegui abrir o print."; });
   }
 
   function acao(nome, args, botao) {
@@ -110,7 +135,7 @@
 
     var limpar = naoConf ? '<div class="card chave"><p>' + naoConf + (naoConf === 1 ? " conta criada ainda não confirmou" : " contas criadas ainda não confirmaram") +
       " o e-mail. Elas não aparecem na lista e são apagadas sozinhas depois de 24 horas.</p><div class=\"acoes\"><button data-a=\"limpar\">Apagar as de mais de 24 h</button></div></div>" : "";
-    app.innerHTML = chave + limpar + barra + (erro ? '<div class="msg">' + esc(erro) + "</div>" : "") + '<div class="lista">' + lista + "</div>";
+    app.innerHTML = chave + limpar + barra + (erro ? '<div class="msg">' + esc(erro) + "</div>" : "") + '<div class="lista">' + lista + "</div>" + htmlRelatos();
     var inp = document.getElementById("busca");
     inp.oninput = function () { busca = inp.value; var p = inp.selectionStart; desenhar(); var i2 = document.getElementById("busca"); i2.focus(); i2.setSelectionRange(p, p); };
   }
@@ -119,6 +144,10 @@
     var b = ev.target.closest && ev.target.closest("button"); if (!b) return;
     var f = b.getAttribute("data-f"); if (f) { filtro = f; desenhar(); return; }
     var a = b.getAttribute("data-a"), u = b.getAttribute("data-u");
+    var bid = b.getAttribute("data-b");
+    if (a === "bug-todos" || a === "bug-abertos") { verTodos = a === "bug-todos"; desenhar(); return; }
+    if (a === "bug-foto") { verFoto(bid); return; }
+    if (a === "bug-st") { acao("admin_bug", { p_id: +bid, p_status: b.getAttribute("data-s") }, b); return; }
     if (a === "cancelar") { confirmar = ""; desenhar(); }
     else if (a === "chave") { confirmar = "chave"; desenhar(); }
     else if (a === "chave-sim") { confirmar = ""; acao("admin_login_ativo", { p_ativo: !(cfg && cfg.ativo) }, b); }
@@ -133,5 +162,5 @@
     return L.checar().then(function (e) { return e.admin ? carregar() : null; }).then(desenhar);
   }
   tudo();
-  setInterval(function () { if (!document.hidden && L.estado().admin && !confirmar) carregar().then(desenhar); }, 30000);
+  setInterval(function () { if (!document.hidden && L.estado().admin && !confirmar && !app.querySelector("[id^=foto-] img")) carregar().then(desenhar); }, 30000);
 })();

@@ -1,6 +1,25 @@
 {
  "itens": [
   {
+   "t": "2026-12-26T04:03:26Z",
+   "programa": "2.3.36",
+   "titulo": "Albion Overlay 2.3.36: abas novas e instalação mais segura",
+   "itens": [
+    "Abas novas: Perguntar (tire dúvidas do jogo) e Bug (conte o que deu errado).",
+    "O programa passa a ficar em Arquivos de Programas. A mudança é automática na atualização e suas configurações continuam as mesmas. O Windows pode pedir permissão de Administrador uma vez.",
+    "O nome do programa no ícone perto do relógio não aparece mais repetido."
+   ]
+  },
+  {
+   "t": "2026-12-26T04:03:26Z",
+   "titulo": "Perguntar ao catálogo e Relatar um bug",
+   "itens": [
+    "Perguntar: escreva uma dúvida sobre itens, receitas, monstros, loot ou habilidades e receba a resposta na hora, tirada dos arquivos do jogo. As fichas usadas aparecem junto para você conferir. São 40 perguntas por dia.",
+    "Relatar um bug: conte o que aconteceu, mande um print e acompanhe se já foi resolvido.",
+    "A página de privacidade explica o que é guardado nas duas."
+   ]
+  },
+  {
    "t": "2026-12-26T01:13:00Z",
    "programa": "2.3.35",
    "titulo": "Albion Overlay 2.3.35: atualização de segurança",

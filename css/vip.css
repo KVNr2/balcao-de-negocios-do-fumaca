@@ -2519,3 +2519,34 @@ nav.tabs #t-live.ao-vivo .tl::after{content:"";display:inline-block;width:8px;he
 .zcard:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
 .zc-sub{margin:10px 0 0}.zc-builds{margin:8px 0 0}
 .zv-wbt{cursor:pointer;border:1px solid transparent;background:none;color:inherit;font:inherit}.zv-wbt:hover,.zv-wbt:focus-visible{border-color:var(--brass)}
+
+/* ---------- Perguntar e Relatar um bug ---------- */
+.aj{max-width:760px;display:flex;flex-direction:column;gap:16px;margin:18px 0 22px}
+.aj-l{display:block;font:600 14.5px var(--f-body);color:var(--parch-2);margin-bottom:5px}
+.aj-c{width:100%;box-sizing:border-box;min-height:42px;background:var(--well);border:1px solid var(--well-line);border-radius:8px;color:var(--parch);font:16px/1.45 var(--f-body);padding:9px 12px}
+textarea.aj-c{resize:vertical}.aj-c::placeholder{color:var(--smoke)}
+.aj-c:focus-visible,.pg-chip:focus-visible,.aj summary:focus-visible,.pg-f summary:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
+.aj p,.pg-r p{margin:0;max-width:none}.aj .aj-f>p{margin-top:5px}
+.aj-2{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:16px;align-items:start}
+.aj-erro{color:var(--c-loss);font-size:15px}.aj summary,.pg-f summary{cursor:pointer;color:var(--saffron);font-size:15px}
+.aj .btn{min-height:42px;padding-inline:18px}.aj .btn[disabled]{opacity:.6;cursor:wait}
+.pg-linha{display:flex;gap:10px}.pg-linha .aj-c{flex:1;min-width:0}
+.pg-ex{display:flex;flex-wrap:wrap;gap:8px}
+.pg-chip{font:500 14px var(--f-body);color:var(--parch-2);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer}.pg-chip:hover{border-color:var(--brass);color:var(--parch)}
+.pg-r{max-width:760px;padding:18px 0;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:10px}
+.pg-q{font:600 18px/1.3 var(--f-display);color:var(--parch);margin:0}
+.pg-txt{font-size:17px;line-height:1.55;color:var(--parch);display:flex;flex-direction:column;gap:8px}.pg-txt ul{margin:0;padding-left:20px}
+.pg-conf{color:var(--c-warn);font-size:14.5px}
+.pg-fi{padding:10px 0;border-bottom:1px solid var(--line-soft)}.pg-fi pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 var(--f-body);color:var(--parch-2);margin:4px 0 0;max-height:260px;overflow:auto}
+.aj-arq{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bg-solta{display:flex;align-items:center;gap:14px;min-height:64px;box-sizing:border-box;padding:12px 16px;background:var(--well);border:1px dashed var(--line);border-radius:8px;cursor:pointer;color:var(--parch-2);font-size:15px}.bg-solta[hidden]{display:none}
+.bg-solta svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--saffron);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.bg-solta b{display:block;color:var(--saffron);font-weight:600;font-size:16px}
+.bg-solta:hover,.bg-solta.em{border-color:var(--saffron);background:var(--cloth-2)}.aj-arq:focus-visible+.bg-solta{outline:2px solid var(--saffron);outline-offset:2px}
+.bg-mais[open]{display:flex;flex-direction:column;gap:14px}.bg-mais>*+*{margin-top:12px}
+.bg-prev{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}.bg-prev[hidden]{display:none}.bg-prev img{max-width:min(320px,100%);max-height:200px;border:1px solid var(--line);border-radius:8px}
+.bg-auto ul{margin:8px 0 0;padding-left:18px}.bg-pe{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bg-ok{color:var(--c-gain);background:var(--c-gain-bg);border:1px solid var(--c-gain-bd);border-radius:8px;padding:11px 14px}
+.bg-lista{list-style:none;margin:8px 0 0;padding:0;max-width:760px}.bg-lista li{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.bg-n{color:var(--smoke);font-variant-numeric:tabular-nums}.bg-t{overflow-wrap:anywhere}.bg-s{font-size:14px;color:var(--saffron)}.bg-s.resolvido{color:var(--c-gain)}.bg-s.descartado{color:var(--smoke)}
+@media (max-width:640px){.aj-2{grid-template-columns:1fr}.pg-linha{flex-direction:column}.bg-lista li{grid-template-columns:auto 1fr auto}.bg-lista li>.tiny{display:none}.pg-chip{min-height:40px}}
+@media (pointer:coarse){.bg-solta b+span{display:none}}
