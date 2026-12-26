@@ -895,19 +895,30 @@ async function simular(p) {
     pi.skTotal > 10 && pi.skHab.includes("ARCANE_METEOR") && pi.skNota.includes("AXE_CHARGE") &&
     pi.skCorrecao.includes("REJUVENATION") && pi.skAnteriores > 0, pi);
 
-  /* 8c. mudança de patch notes é do site: não pode virar novidade do programa */
-  const nv = await p.evaluate(async () => {
+  /* 8c. cartão do programa na aba Versão: mostra só a nota ligada à versão no ar; sem nota ligada, diz que não mudou */
+  const cartaoPrograma = () => p.evaluate(async () => {
     const esp = ms => new Promise(f => setTimeout(f, ms));
-    const prog = () => document.querySelector("#vBox .v-prog")?.innerText || "";
-    /* a aba Versão já foi aberta no loop de páginas: não clique de novo (isso limparia o cartão no meio da espera) */
-    for (let i = 0; i < 200 && !(/v\d+\.\d+\.\d+/.test(prog()) && /(sem mudança no programa|não mudou)/i.test(prog())); i++) await esp(100);
-    const j = await fetch("novidades.json?" + Date.now(), { cache: "no-store" }).then(r => r.json());
-    return { ligadas: (j.itens || []).filter(x => /^2\.3\.1[56]$/.test(x.programa || "")).length, prog: prog(),
-      token: typeof VTOK !== "undefined" ? VTOK : null, hash: location.hash,
-      box: (document.getElementById("vBox")?.innerHTML || "").slice(0, 220) };
+    const j = u => fetch(u + "?" + Date.now(), { cache: "no-store" }).then(r => r.json());
+    const versao = (await j("programa/versao.json")).versao, itens = (await j("novidades.json")).itens || [];
+    const nota = itens.find(x => x.programa === versao) || null, prog = () => document.querySelector("#vBox .v-prog")?.innerText || "";
+    const pronto = () => prog().includes("v" + versao) && (nota ? (nota.itens || []).every(t => prog().includes(t)) : /não mudou/i.test(prog()));
+    for (let i = 0; i < 200 && !pronto(); i++) await esp(100);
+    /* textos de outras entradas (do site ou de outras versões) que não podem aparecer no cartão do programa */
+    const intrusos = itens.filter(x => x !== nota).flatMap(x => x.itens || []).filter(t => !(nota?.itens || []).includes(t) && prog().includes(t));
+    return { versao, temNota: !!nota, pronto: pronto(), dizSemMudanca: /(sem mudança no programa|não mudou)/i.test(prog()), intrusos,
+      ligadas: itens.filter(x => /^2\.3\.1[56]$/.test(x.programa || "")).length, prog: prog().slice(0, 300) };
   });
-  conf("novidades do overlay não atribuem patch notes ao programa",
-    nv.ligadas === 0 && !/Patch notes|ícones maiores/i.test(nv.prog) && /(sem mudança no programa|não mudou)/i.test(nv.prog), nv);
+  const nv = await cartaoPrograma();
+  conf("cartão do programa mostra só a nota da versão no ar",
+    nv.pronto && nv.dizSemMudanca === !nv.temNota && nv.intrusos.length === 0 && nv.ligadas === 0, nv);
+  /* versão que veio só para acompanhar o site (simulada: nenhuma novidade é ligada a ela) */
+  await p.route("**/programa/versao.json*", r => r.fulfill({ json: { versao: "99.0.0", sha256: "0".repeat(64) } }));
+  await p.route("https://api.github.com/**", r => r.abort());
+  await p.evaluate(() => renderVersao());
+  const nvSem = await cartaoPrograma();
+  conf("cartão do programa sem nota diz que o programa não mudou",
+    nvSem.versao === "99.0.0" && !nvSem.temNota && nvSem.pronto && nvSem.dizSemMudanca && nvSem.intrusos.length === 0, nvSem);
+  await p.unroute("**/programa/versao.json*"); await p.unroute("https://api.github.com/**");
 
   /* 9. Refino: T2 e T3 na lista, e refinar sem foco */
   const rf = await p.evaluate(async () => { document.getElementById("t-refino").click();
