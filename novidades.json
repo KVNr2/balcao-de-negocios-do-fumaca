@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T03:59:00Z",
+   "programa": "2.3.44",
+   "titulo": "Albion Overlay 2.3.44: mobs de coleta e tempo para liberar no minimapa",
+   "itens": [
+    "O Safari marca os mobs de coleta com muitas cargas: os elites das Estradas de Avalon (\"Velho\", de 1 espada, e \"Antigo\", de 2 espadas) e os aspectos. O ícone é o recurso que o mob dá, dentro da moldura que o jogo usa para o nível dele.",
+    "Só aparece no mapa o mob que o jogo mostrou, no lugar exato. O jogo só mostra um mob a até uns 70 m de você.",
+    "Elites, aspectos e mobs de cristal ficam salvos ao mudar de mapa: na volta, a marca aparece apagada na última posição, por 10 minutos (1 hora para os aspectos). Se o mob não estiver mais lá, ela some.",
+    "Baú de tesouro, núcleo de energia e recurso trancado mostram no minimapa quanto falta para o horário que o jogo informa, com segundos nos últimos 10 minutos.",
+    "No menu da bandeja, em Modo Safari, dá para desligar cada uma dessas marcas."
+   ]
+  },
+  {
    "t": "2026-12-27T02:29:00Z",
    "programa": "2.3.43",
    "titulo": "Albion Overlay 2.3.43: a rede de Avalon para de embaralhar",
