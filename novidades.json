@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T05:34:00Z",
+   "programa": "2.3.45",
+   "titulo": "Albion Overlay 2.3.45: mapa do N mais limpo",
+   "itens": [
+    "A contagem de guardas dos baús de Avalon (o número e as bolinhas) saiu do mapa do N, porque cobria o próprio baú. Ela pode voltar depois, melhorada.",
+    "Os ícones dos baús no minimapa, o tempo do baú aberto e o tempo para liberar continuam iguais."
+   ]
+  },
+  {
    "t": "2026-12-27T04:25:00Z",
    "titulo": "Perguntar responde muito mais sobre o jogo",
    "itens": [
