@@ -95,12 +95,22 @@
     if(!sonsUri[tipo]) sonsUri[tipo] = wavNotas(tipo === "sair" ? [523.25, 349.23] : [783.99, 1046.5]);
     return sonsUri[tipo];
   }
+  /* Com a aba escondida, o navegador só carrega um som novo quando ela volta a ser vista, se nada tocou nela antes (quem espera sozinho na
+     sala não ouvia a primeira pessoa chegar). Por isso os dois sons são carregados e tocados em volume zero no clique de entrar. */
+  var sonsProntos = {};
+  function somPronto(tipo){ return sonsProntos[tipo] || (sonsProntos[tipo] = new Audio(tomUri(tipo))); }
+  function prepararSons(){
+    ["entrar", "sair"].forEach(function(tipo){
+      try{ var a = somPronto(tipo); a.volume = 0; var pp = a.play(); if(pp && pp.catch) pp.catch(function(){}); }catch(e){}
+    });
+  }
   function tocarSom(tipo){
     if(!dentro || !somOn) return;
     try{
-      var a = new Audio(tomUri(tipo)), saida = $("vzSaida") && $("vzSaida").value;
+      var a = somPronto(tipo), saida = $("vzSaida") && $("vzSaida").value;
       a.volume = Math.min(1, Math.max(0, volGeral)) * 0.4;
       if(saida && a.setSinkId) a.setSinkId(saida).catch(function(){});
+      a.currentTime = 0;
       var pp = a.play(); if(pp && pp.catch) pp.catch(function(){});
       sonsTocados.push(tipo); if(sonsTocados.length > 20) sonsTocados.shift();
     }catch(e){}
@@ -642,6 +652,7 @@
     nome = $("vzNome").value.trim().slice(0, 24); if(!nome){ erro("Escreva seu nome para entrar numa sala."); $("vzNome").focus(); return; }
     s = limparSala(s); if(s.length < 3){ erro("O nome da sala precisa ter pelo menos 3 letras ou números."); return; }
     if(dentro) sair("");
+    prepararSons();
     erro(""); entrando = true; privadaNova = !!privada; $("vzSt").textContent = "entrando…"; $("vzCriar").disabled = true;
     ls("lv:nome", nome); salvarPrefs();
     var libera = null;
