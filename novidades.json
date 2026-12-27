@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T22:45:00Z",
+   "programa": "2.3.52",
+   "titulo": "Albion Overlay 2.3.52: termos de uso",
+   "itens": [
+    "Ao abrir, o programa mostra os termos de uso e pede o aceite uma vez. Sem aceitar, ele não funciona. As versões anteriores serão desativadas.",
+    "Os Termos de uso e a nova Política de Privacidade estão no rodapé do site, com tudo o que é guardado e por quanto tempo.",
+    "Quando alguém atravessa um portal da Estrada e o tempo dele não é lido, o programa envia um resumo do motivo, sem imagem, para corrigirmos."
+   ]
+  },
+  {
    "t": "2026-12-27T21:26:00Z",
    "titulo": "Live: som de entrada e saída com a tela escondida",
    "itens": [

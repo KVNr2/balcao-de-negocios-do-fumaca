@@ -391,7 +391,7 @@
           '<form data-f="criar" novalidate><label>E-mail<input type="email" name="email" autocomplete="username" maxlength="254" required></label>' +
           '<label>Senha (8 ou mais caracteres, com letras e números)<input type="password" name="senha" autocomplete="new-password" minlength="8" maxlength="72" required></label>' +
           '<label>Repita a senha<input type="password" name="senha2" autocomplete="new-password" maxlength="72" required></label>' +
-          (CAPTCHA_SITE ? '<div id="lg-cap"></div>' : '') + '<button class="lg-pri" type="submit">Criar conta</button></form>' + err +
+          (CAPTCHA_SITE ? '<div id="lg-cap"></div>' : '') + '<button class="lg-pri" type="submit">Criar conta</button></form><p>Ao usar a conta, valem os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>' + err +
           '<div class="lg-links"><button type="button" class="lg-link" data-a="ir-entrar">Já tenho conta</button></div>' +
           '<div class="lg-ou">ou</div>' + BTN_G;
       } else if (tipo === "criada") {
