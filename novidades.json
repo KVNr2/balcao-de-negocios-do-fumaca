@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T02:29:00Z",
+   "programa": "2.3.43",
+   "titulo": "Albion Overlay 2.3.43: a rede de Avalon para de embaralhar",
+   "itens": [
+    "Na aba Rede, os mapas já desenhados ficam no lugar. Um mapa novo entra no espaço livre perto do vizinho, e só quando uma ligação nova não cabe é que a rede dela é refeita.",
+    "Mais espaço entre os mapas, para o nome e o tempo de cada portal ficarem legíveis.",
+    "Arrastar anda pela rede, mesmo começando em cima de um mapa. Para mudar um mapa de lugar, segure por meio segundo. As posições ficam guardadas.",
+    "Botões − e + para o zoom, e Rearrumar para refazer o desenho do zero."
+   ]
+  },
+  {
    "t": "2026-12-27T01:27:00Z",
    "programa": "2.3.42",
    "titulo": "Albion Overlay 2.3.42: rede da Estrada de Avalon mais completa",
