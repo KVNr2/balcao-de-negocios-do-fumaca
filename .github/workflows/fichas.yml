@@ -1,0 +1,44 @@
+name: Atualizar o que o Perguntar sabe (a cada patch)
+# o espelho ao-bin-dumps costuma sair entre 11:20 e 13:00 UTC no dia do patch; nos outros dias o robô só confere a data e termina
+on:
+  schedule:
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas (repositório privado)
+        uses: actions/checkout@v4
+        with:
+          repository: PedroAugusto92/albion-overlay
+          token: ${{ secrets.PRIVADO_TOKEN }}
+          path: .privado
+          sparse-checkout: |
+            site/tools
+            supabase
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: mv .privado "$RUNNER_TEMP/privado" && "$RUNNER_TEMP/privado/site/tools/atualizar_fichas.sh" . "$RUNNER_TEMP/privado"
+      - name: Publicar se mudou
+        run: |
+          if [ -n "$(git status --porcelain data/fichas.json)" ]; then
+            git config user.name "patch-bot"
+            git config user.email "patch-bot@users.noreply.github.com"
+            git add data/fichas.json
+            git commit -q -m "Perguntar: fichas do novo patch"
+            for i in 1 2 3; do
+              git pull --rebase -X theirs -q || git rebase --abort
+              ./carimbo.sh
+              git add -A index.html versao.txt versao.json
+              git commit --amend --no-edit -q || true
+              git push && break || sleep 5
+            done
+          fi

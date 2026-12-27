@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T04:25:00Z",
+   "titulo": "Perguntar responde muito mais sobre o jogo",
+   "itens": [
+    "Agora ele explica como o jogo funciona, com os textos de ajuda do próprio Albion: foco, zonas de PvP, Brumas, facções, territórios, esconderijos, guildas e outros assuntos.",
+    "Também sabe em que cidade refinar e fabricar cada coisa, as divisas dos mapas, onde pescar cada peixe, quanto cada montaria carrega e as cargas dos mobs de coleta.",
+    "Responde o que mudou no último patch, as builds mais votadas, como jogar contra uma arma e as armas mais usadas no ZvZ, com a fonte.",
+    "Os dados do jogo passam a ser atualizados sozinhos a cada patch.",
+    "Preço e lucro continuam nas outras páginas do site. Confira as fichas embaixo da resposta: a IA pode errar."
+   ]
+  },
+  {
    "t": "2026-12-27T03:59:00Z",
    "programa": "2.3.44",
    "titulo": "Albion Overlay 2.3.44: mobs de coleta e tempo para liberar no minimapa",

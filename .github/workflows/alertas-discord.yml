@@ -10,6 +10,7 @@ on:
       - "Atualizar PVP (a cada 6 horas)"
       - "Atualizar ZvZ (diário)"
       - "Atualizar patch notes (diário)"
+      - "Atualizar o que o Perguntar sabe (a cada patch)"
       - "Coletar mortes EU (ciclos de 6 min)"
       - "Coletar mortes ASIA (ciclos de 6 min)"
       - "Coletar mortes NA (ciclos de 6 min)"

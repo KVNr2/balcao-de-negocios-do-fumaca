@@ -76,7 +76,7 @@ const GUIA = {
   "p-live": ["Salas de voz do grupo, direto no navegador, como um canal de voz do Discord.",
     "Conversar por microfone e assistir juntos a uma tela compartilhada com som. Uma pessoa transmite por vez e cabem 6 por sala.",
     "Escreva seu nome, entre numa sala da lista ou crie uma em Nova sala (pode ser privada, só por convite). Use Convidar para copiar o link da sala. As salas somem quando ficam vazias."],
-  "p-perguntar": ["Pergunte sobre itens, receitas, monstros, loot e habilidades.",
+  "p-perguntar": ["Pergunte sobre itens, receitas, monstros, habilidades, mapas, cidades, regras do jogo, patches e builds mais votadas.",
     "Tirar dúvidas do jogo em português: o que vai numa receita, quem dropa um item, a vida de um monstro, o que uma habilidade faz.",
     "Escreva a pergunta com o nome do item ou do monstro. Diga o tier quando importar (T6 ou 6.1). As fichas usadas aparecem embaixo da resposta para você conferir."],
   "p-bug": ["Conte o que deu errado no site, no overlay ou no bot.",

@@ -23,7 +23,7 @@
     return box;
   }
   var ORIGEM = { ia: "Escrita por IA com base nas fichas", guardada: "Escrita por IA com base nas fichas", ficha: "Direto do catálogo, sem IA", sem_ia: "Sem IA agora", nada: "" };
-  var TIPO = { item: "Item", monstro: "Monstro", habilidade: "Habilidade" };
+  var TIPO = { item: "Item", monstro: "Monstro", habilidade: "Habilidade", guia: "Guia do jogo", mapa: "Mapa", site: "Dados do site" };
   function perguntar() {
     var p = inp.value.trim(); if (ocupado) return;
     if (p.length < 3) { inp.focus(); return; }
