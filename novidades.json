@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T18:50:00Z",
+   "programa": "2.3.50",
+   "titulo": "Albion Overlay 2.3.50: tier e encantamento nos mobs de coleta",
+   "itens": [
+    "Nas Estradas, elites e aspectos de coleta mostram uma placa com o tier e o encantamento do recurso, como 8.0 ou 7.3.",
+    "O fundo da placa é a cor do tier: T4 azul, T5 vermelho, T6 laranja, T7 amarelo e T8 branco. A borda é a cor do encantamento: .1 verde, .2 azul, .3 roxo e .4 dourado.",
+    "A placa fica embaixo do ícone e muda de lado quando ali tem baú, outra marca ou a sua seta."
+   ]
+  },
+  {
    "t": "2026-12-27T16:53:00Z",
    "programa": "2.3.49",
    "titulo": "Albion Overlay 2.3.49: molduras do jogo de volta",
