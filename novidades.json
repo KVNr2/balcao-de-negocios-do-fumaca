@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T16:46:00Z",
+   "programa": "2.3.48",
+   "titulo": "Albion Overlay 2.3.48: baú não some mais conforme o guarda",
+   "itens": [
+    "Nas Estradas, a marca do baú fica no minimapa com qualquer guarda. Antes ela sumia quando você chegava perto de alguns baús médios e grandes.",
+    "Elites e aspectos de coleta ganharam molduras novas: aro liso para o Velho, aro com quatro pontas para o Antigo e estrela dourada para o aspecto."
+   ]
+  },
+  {
    "t": "2026-12-27T07:41:00Z",
    "programa": "2.3.47",
    "titulo": "Albion Overlay 2.3.47: Rearrumar sem linhas cruzadas",
