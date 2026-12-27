@@ -4,7 +4,12 @@
   "use strict";
   if (window.top !== window.self) { document.body.textContent = ""; return; } /* não funciona dentro de outro site */
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
-  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+
+  /* uma aba por assunto; a escolhida fica no endereço (#portais), para voltar nela ao recarregar */
+  var ABAS = [["contas", "Contas"], ["emails", "E-mails"], ["portais", "Portais"], ["bugs", "Bugs"]];
+  function lerAba() { var h = location.hash.slice(1); return ABAS.some(function (a) { return a[0] === h; }) ? h : "contas"; }
+  var aba = lerAba();
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function data(t) {
@@ -24,6 +29,9 @@
       .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; })
       .then(function () { return get("acesso_lista?select=discord_id,ign,email,criado_em&order=criado_em.desc"); })
       .then(function (r) { emails = r || []; emErro = ""; }).catch(function (e) { emErro = "Não consegui carregar os e-mails do Discord (" + e.message + ")."; })
+      .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&order=id.desc&limit=100"); })
+      .then(function (r) { portais = r || []; poErro = ""; }).catch(function (e) { poErro = "Não consegui carregar os portais sem tempo (" + e.message + ")."; })
+      .then(function () { if (mapas || !portais.length) return; return fetch("data/avalon.json").then(function (r) { return r.json(); }).then(function (l) { mapas = {}; l.forEach(function (m) { mapas[m.i] = m.n; }); }).catch(function () {}); })
       .then(function () { return get("bug_report?select=*&order=id.desc&limit=100"); })
       .then(function (r) { relatos = r || []; bugErro = ""; }).catch(function (e) { bugErro = "Não consegui carregar os relatos (" + e.message + ")."; });
   }
@@ -34,7 +42,7 @@
     var l = emails.map(function (x) { return { x: x, c: conta(x.email) }; }).sort(function (a, b) { return (a.c ? 1 : 0) - (b.c ? 1 : 0); })
       .filter(function (o) { return !q || (o.x.ign + " " + o.x.email).toLowerCase().indexOf(q) >= 0; });
     var falta = emails.filter(function (x) { return !conta(x.email); }).length;
-    return '<h2 style="margin-top:28px">E-mails do Discord</h2><p class="mail">' + emails.length + (emails.length === 1 ? " pessoa informou" : " pessoas informaram") + " o e-mail; " +
+    return '<h2>E-mails do Discord</h2><p class="mail">' + emails.length + (emails.length === 1 ? " pessoa informou" : " pessoas informaram") + " o e-mail; " +
       (falta ? falta + (falta === 1 ? " ainda não entrou" : " ainda não entraram") + " no programa." : "todas já entraram no programa.") + "</p>" + (emErro ? '<div class="msg">' + esc(emErro) + "</div>" : "") +
       '<div class="lista">' + (l.length ? l.map(function (o) {
         var x = o.x, d = esc(x.discord_id), st = !o.c ? "pendente" : o.c.status === "liberado" ? "liberado" : o.c.status === "bloqueado" ? "bloqueado" : "pendente";
@@ -45,12 +53,42 @@
       }).join("") : '<div class="vazio">' + (emails.length ? "Nenhum e-mail nesta busca." : "Ninguém informou o e-mail no Discord ainda.") + "</div>") + "</div>";
   }
 
+  /* portais da Estrada atravessados sem o tempo ser lido (avalonrelato.go do overlay): motivo e o que fazer */
+  var MOT = {
+    sem_caixinha: ["A caixinha não apareceu", "Tirou fotos, mas nenhuma mostrava a caixinha do portal.", "Peça para deixar o mouse mais tempo em cima do portal."],
+    mouse_parado: ["Mouse parado", "A primeira foto não tinha a caixinha, e com o mouse parado o programa não tentou de novo.", "Precisa de correção no programa."],
+    caixinha_ilegivel: ["Caixinha ilegível", "A caixinha apareceu, mas o nome do mapa não foi reconhecido.", "Precisa melhorar a leitura. O print fica no PC da pessoa: ocr-auto.png."],
+    nome_sem_tempo: ["Leu o mapa, não o tempo", "O nome foi reconhecido, mas o tempo para fechar não.", "Precisa melhorar a leitura. O print fica no PC da pessoa: ocr-auto-semtempo.png."],
+    leu_outro_portal: ["Leu outro portal", "O mouse estava em cima de outro portal.", "Nada a corrigir."],
+    jogo_sem_foco: ["Jogo fora da frente", "O Albion não era a janela da frente.", "Nada a corrigir."],
+    longe_do_portal: ["Nenhum portal por perto", "O programa não conhece portal a menos de 60 m de onde a pessoa estava.", "Conferir a posição do portal nesse mapa."],
+    captura_falhou: ["A foto da tela falhou", "O Windows não entregou a imagem da tela.", "Ver o PC da pessoa."],
+    leitor_falhou: ["O leitor de texto falhou", "O leitor do Windows deu erro.", "Ver o erro abaixo e o PC da pessoa."],
+    atalho_lendo: ["Atalho em uso", "A leitura pelo atalho estava acontecendo na mesma hora.", "Nada a corrigir."],
+    sem_leitura: ["A leitura não rodou", "O programa não chegou a tentar nesse mapa.", "Se repetir, precisa de correção no programa."]
+  };
+  var PAS = { sem_caixa: "fotos sem a caixinha", sem_tempo: "leituras sem o tempo", lida: "leituras completas", parado: "vezes com o mouse parado", longe: "vezes longe de portal", sem_foco: "vezes com o jogo fora da frente", sem_foto: "fotos que falharam", ocupado: "vezes com o atalho em uso" };
+  function htmlPortais() {
+    var q = busca.trim().toLowerCase(), pessoa = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0], e = c && emails.filter(function (x) { return x.email === String(c.email).toLowerCase(); })[0]; return e ? e.ign : c ? c.nome || c.email : "conta apagada"; };
+    var mapa = function (m) { return mapas && mapas[m] ? mapas[m].replace(/ - /g, "-") + " (" + m + ")" : m; };
+    var l = portais.map(function (r) { return { r: r, d: r.dados || {}, quem: pessoa(r.por), par: mapa(r.de) + " → " + mapa(r.para) }; }).filter(function (o) { return !q || (o.quem + " " + o.par).toLowerCase().indexOf(q) >= 0; });
+    var conta = function (o) { return Object.keys(PAS).filter(function (k) { return o && +o[k]; }).map(function (k) { return +o[k] + " " + PAS[k]; }).join(", "); };
+    var lst = function (v) { return Array.isArray(v) ? v.map(String).join(" | ") : ""; };
+    return '<h2>Portais sem tempo</h2><p class="mail">Alguém atravessou um portal da Estrada e o tempo para fechar não foi lido. Os relatos somem em 30 dias.</p>' + (poErro ? '<div class="msg">' + esc(poErro) + "</div>" : "") +
+      '<div class="lista">' + (l.length ? l.map(function (o) {
+        var d = o.d, m = MOT[d.motivo] || [d.motivo || "Motivo desconhecido", "", ""], f = conta(d.fim), li = lst(d.linhas), le = lst(d.lidos);
+        return '<div class="conta"><div><div class="nome">' + esc(m[0]) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' +
+          (m[1] ? '<span style="color:var(--parch-2);font-size:15px">' + esc(m[1]) + " <b>" + esc(m[2]) + "</b></span>" : "") + (f ? "<span>No último minuto: " + esc(f) + "</span>" : "") + (li ? "<span>Texto lido: " + esc(li) + "</span>" : "") +
+          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
+      }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>";
+  }
+
   /* relatos de bug: tudo o que a pessoa escreveu passa por esc() */
   var ST = { novo: "Novo", andamento: "Em andamento", resolvido: "Resolvido", descartado: "Fechado" }, GR = { trava: "Não dá para usar", atrapalha: "Atrapalha", leve: "Detalhe" };
   function htmlRelatos() {
     var abertos = relatos.filter(function (r) { return r.status === "novo" || r.status === "andamento"; }), l = verTodos ? relatos : abertos;
     var nome = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0]; return c ? c.nome || c.email : "conta apagada"; };
-    return '<h2 style="margin-top:28px">Relatos de bug</h2><div class="barra"><div class="seg" role="group" aria-label="Filtrar relatos"><button data-a="bug-abertos" aria-pressed="' + !verTodos + '">Abertos<span class="n">' + abertos.length +
+    return '<h2>Relatos de bug</h2><div class="barra"><div class="seg" role="group" aria-label="Filtrar relatos"><button data-a="bug-abertos" aria-pressed="' + !verTodos + '">Abertos<span class="n">' + abertos.length +
       '</span></button><button data-a="bug-todos" aria-pressed="' + verTodos + '">Todos<span class="n">' + relatos.length + "</span></button></div></div>" + (bugErro ? '<div class="msg">' + esc(bugErro) + "</div>" : "") +
       '<div class="lista">' + (l.length ? l.map(function (r) {
         var id = esc(r.id), c = r.contexto || {}, bloco = function (t, v) { return v ? '<span style="white-space:pre-wrap;color:var(--parch-2);font-size:15px"><b>' + t + ":</b> " + esc(v) + "</span>" : ""; };
@@ -123,8 +161,8 @@
         return '<button data-f="' + s[0] + '" aria-pressed="' + (filtro === s[0]) + '">' + s[1] + '<span class="n">' + cnt + "</span></button>";
       }).join("") + "</div>";
 
-    var barra = '<div class="barra"><div class="campo"><label for="busca">Buscar</label><input type="search" id="busca" placeholder="Nome, e-mail ou PC" value="' + esc(busca) + '"></div>' +
-      '<div class="campo"><label>Mostrar</label>' + seg + "</div></div>";
+    var campo = '<div class="campo"><label for="busca">Buscar</label><input type="search" id="busca" placeholder="' + { contas: "Nome, e-mail ou PC", emails: "Nick ou e-mail", portais: "Pessoa ou mapa", bugs: "" }[aba] + '" value="' + esc(busca) + '"></div>';
+    var barra = '<div class="barra">' + campo + '<div class="campo"><label>Mostrar</label>' + seg + "</div></div>", soBusca = '<div class="barra">' + campo + "</div>";
 
     var lista = vis.length ? vis.map(function (c) {
       var u = esc(c.user_id), stc = STATUS[c.status] ? c.status : "pendente";
@@ -154,13 +192,32 @@
 
     var limpar = naoConf ? '<div class="card chave"><p>' + naoConf + (naoConf === 1 ? " conta criada ainda não confirmou" : " contas criadas ainda não confirmaram") +
       " o e-mail. Elas não aparecem na lista e são apagadas sozinhas depois de 24 horas.</p><div class=\"acoes\"><button data-a=\"limpar\">Apagar as de mais de 24 h</button></div></div>" : "";
-    app.innerHTML = chave + limpar + barra + (erro ? '<div class="msg">' + esc(erro) + "</div>" : "") + '<div class="lista">' + lista + "</div>" + htmlEmails() + htmlRelatos();
-    var inp = document.getElementById("busca");
+    var num = { contas: n.pendente, portais: portais.length, bugs: relatos.filter(function (r) { return r.status === "novo" || r.status === "andamento"; }).length,
+      emails: emails.filter(function (x) { return !contas.some(function (c) { return String(c.email).toLowerCase() === x.email; }); }).length };
+    var OQ = { contas: "esperando liberação", emails: "ainda não entraram", portais: "relatos", bugs: "abertos" };
+    var abas = '<div class="seg abas" role="tablist" aria-label="Seções do painel">' + ABAS.map(function (a) {
+      return '<button role="tab" id="aba-' + a[0] + '" data-t="' + a[0] + '" aria-selected="' + (aba === a[0]) + '" aria-controls="painel" tabindex="' + (aba === a[0] ? 0 : -1) + '">' + a[1] +
+        (num[a[0]] ? '<span class="n" title="' + num[a[0]] + " " + OQ[a[0]] + '">' + num[a[0]] + "</span>" : "") + "</button>";
+    }).join("") + "</div>";
+    var corpo = aba === "emails" ? soBusca + htmlEmails() : aba === "portais" ? soBusca + htmlPortais() : aba === "bugs" ? htmlRelatos() : chave + limpar + barra + '<div class="lista">' + lista + "</div>";
+    app.innerHTML = abas + (erro ? '<div class="msg">' + esc(erro) + "</div>" : "") + '<div id="painel" role="tabpanel" aria-labelledby="aba-' + aba + '">' + corpo + "</div>";
+    var inp = document.getElementById("busca"); if (!inp) return;
     inp.oninput = function () { busca = inp.value; var p = inp.selectionStart; desenhar(); var i2 = document.getElementById("busca"); i2.focus(); i2.setSelectionRange(p, p); };
   }
 
+  function trocaAba(t, foco) {
+    if (t !== aba) { aba = t; busca = ""; confirmar = ""; history.replaceState(null, "", "#" + t); desenhar(); }
+    if (foco) document.getElementById("aba-" + t).focus();
+  }
+  window.addEventListener("hashchange", function () { trocaAba(lerAba()); });
+  app.addEventListener("keydown", function (ev) {
+    if (!ev.target.getAttribute || !ev.target.getAttribute("data-t")) return;
+    var i = ABAS.map(function (a) { return a[0]; }).indexOf(aba), d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+    if (d) { ev.preventDefault(); trocaAba(ABAS[(i + d + ABAS.length) % ABAS.length][0], true); }
+  });
   app.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("button"); if (!b) return;
+    var t = b.getAttribute("data-t"); if (t) { trocaAba(t, true); return; }
     var f = b.getAttribute("data-f"); if (f) { filtro = f; desenhar(); return; }
     var a = b.getAttribute("data-a"), u = b.getAttribute("data-u");
     var bid = b.getAttribute("data-b");
