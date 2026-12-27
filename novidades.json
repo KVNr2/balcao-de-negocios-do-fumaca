@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T05:47:00Z",
+   "programa": "2.3.46",
+   "titulo": "Albion Overlay 2.3.46: nomes mais legíveis na Rede",
+   "itens": [
+    "Na aba Rede, o nome de cada mapa fica ao lado do símbolo, sem cobrir símbolos, linhas, tempos nem outros nomes.",
+    "Os nomes dos mapas agora são amarelos, para não se confundirem com as bordas e os tempos.",
+    "O tier VII e o VIII dos mapas da black zone agora aparecem em branco, como os outros."
+   ]
+  },
+  {
    "t": "2026-12-27T05:34:00Z",
    "programa": "2.3.45",
    "titulo": "Albion Overlay 2.3.45: mapa do N mais limpo",
