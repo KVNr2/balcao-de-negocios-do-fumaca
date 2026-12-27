@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T07:41:00Z",
+   "programa": "2.3.47",
+   "titulo": "Albion Overlay 2.3.47: Rearrumar sem linhas cruzadas",
+   "itens": [
+    "Na aba Rede, o botão Rearrumar agora abre as voltas (mapas ligados em círculo) sem cruzar as linhas.",
+    "As ligações ficam com tamanhos mais parecidos, então sobra espaço para ler o tempo de cada uma.",
+    "Rearrumar uma rede grande ficou mais rápido.",
+    "Se a sua rede já está desenhada com linhas cruzadas, clique em Rearrumar uma vez."
+   ]
+  },
+  {
    "t": "2026-12-27T05:47:00Z",
    "programa": "2.3.46",
    "titulo": "Albion Overlay 2.3.46: nomes mais legíveis na Rede",
