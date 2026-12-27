@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T01:27:00Z",
+   "programa": "2.3.42",
+   "titulo": "Albion Overlay 2.3.42: rede da Estrada de Avalon mais completa",
+   "itens": [
+    "O tempo dos portais é lido sozinho quando você passa o mouse em cima do portal, sem precisar do atalho. A leitura agora tenta os mesmos três jeitos do atalho e funciona até 60 m do portal.",
+    "Nomes de mapa lidos com erro são corrigidos sozinhos: cada parte do nome é comparada com os mapas do jogo, e um nome cortado é resolvido pela outra palavra ou pela travessia.",
+    "Na aba Rede, portal atravessado sem tempo lido aparece com linha tracejada por até 4 h. Grupos de mapas sem nenhum mapa da estrada não aparecem mais.",
+    "Na aba Rede, nova busca por nome ou número do mapa, e o Centralizar mostra só a rede onde você está, com zoom legível.",
+    "Itens sem ícone no jogo (troféus de abate, lembranças) ganham um ícone de reserva."
+   ]
+  },
+  {
    "t": "2026-12-26T17:35:00Z",
    "programa": "2.3.41",
    "titulo": "Albion Overlay 2.3.41: ajuste nos baús",
