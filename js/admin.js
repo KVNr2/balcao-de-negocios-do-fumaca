@@ -4,7 +4,7 @@
   "use strict";
   if (window.top !== window.self) { document.body.textContent = ""; return; } /* não funciona dentro de outro site */
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
-  var contas = [], relatos = [], bugErro = "", verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function data(t) {
@@ -22,8 +22,27 @@
     return Promise.all([get("acesso?select=*&order=criado_em.desc"), get("login_config?select=ativo,admin_email")])
       .then(function (r) { contas = r[0] || []; cfg = (r[1] || [])[0] || null; erro = ""; })
       .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; })
+      .then(function () { return get("acesso_lista?select=discord_id,ign,email,criado_em&order=criado_em.desc"); })
+      .then(function (r) { emails = r || []; emErro = ""; }).catch(function (e) { emErro = "Não consegui carregar os e-mails do Discord (" + e.message + ")."; })
       .then(function () { return get("bug_report?select=*&order=id.desc&limit=100"); })
       .then(function (r) { relatos = r || []; bugErro = ""; }).catch(function (e) { bugErro = "Não consegui carregar os relatos (" + e.message + ")."; });
+  }
+
+  /* e-mails informados no Discord (🔑-intuição): quem ainda não entrou só aparece aqui */
+  function htmlEmails() {
+    var q = busca.trim().toLowerCase(), conta = function (m) { return contas.filter(function (c) { return String(c.email).toLowerCase() === m; })[0]; };
+    var l = emails.map(function (x) { return { x: x, c: conta(x.email) }; }).sort(function (a, b) { return (a.c ? 1 : 0) - (b.c ? 1 : 0); })
+      .filter(function (o) { return !q || (o.x.ign + " " + o.x.email).toLowerCase().indexOf(q) >= 0; });
+    var falta = emails.filter(function (x) { return !conta(x.email); }).length;
+    return '<h2 style="margin-top:28px">E-mails do Discord</h2><p class="mail">' + emails.length + (emails.length === 1 ? " pessoa informou" : " pessoas informaram") + " o e-mail; " +
+      (falta ? falta + (falta === 1 ? " ainda não entrou" : " ainda não entraram") + " no programa." : "todas já entraram no programa.") + "</p>" + (emErro ? '<div class="msg">' + esc(emErro) + "</div>" : "") +
+      '<div class="lista">' + (l.length ? l.map(function (o) {
+        var x = o.x, d = esc(x.discord_id), st = !o.c ? "pendente" : o.c.status === "liberado" ? "liberado" : o.c.status === "bloqueado" ? "bloqueado" : "pendente";
+        return '<div class="conta"><div><div class="nome">' + esc(x.ign) + '<span class="selo ' + st + '">' + (!o.c ? "Ainda não entrou" : { liberado: "Liberado", bloqueado: "Bloqueado", pendente: "Esperando" }[st]) +
+          '</span></div><div class="mail">' + esc(x.email) + '</div><div class="info"><span>Informou em ' + data(x.criado_em) + '</span></div></div><div class="acoes">' +
+          (confirmar === "email:" + x.discord_id ? '<button class="perigo" data-a="email-sim" data-d="' + d + '">Confirmar: soltar' + (o.c && o.c.status === "liberado" ? " e tirar o acesso" : "") + '</button><button data-a="cancelar">Cancelar</button>'
+            : '<button data-a="email" data-d="' + d + '">Soltar e-mail</button>') + "</div></div>";
+      }).join("") : '<div class="vazio">' + (emails.length ? "Nenhum e-mail nesta busca." : "Ninguém informou o e-mail no Discord ainda.") + "</div>") + "</div>";
   }
 
   /* relatos de bug: tudo o que a pessoa escreveu passa por esc() */
@@ -135,7 +154,7 @@
 
     var limpar = naoConf ? '<div class="card chave"><p>' + naoConf + (naoConf === 1 ? " conta criada ainda não confirmou" : " contas criadas ainda não confirmaram") +
       " o e-mail. Elas não aparecem na lista e são apagadas sozinhas depois de 24 horas.</p><div class=\"acoes\"><button data-a=\"limpar\">Apagar as de mais de 24 h</button></div></div>" : "";
-    app.innerHTML = chave + limpar + barra + (erro ? '<div class="msg">' + esc(erro) + "</div>" : "") + '<div class="lista">' + lista + "</div>" + htmlRelatos();
+    app.innerHTML = chave + limpar + barra + (erro ? '<div class="msg">' + esc(erro) + "</div>" : "") + '<div class="lista">' + lista + "</div>" + htmlEmails() + htmlRelatos();
     var inp = document.getElementById("busca");
     inp.oninput = function () { busca = inp.value; var p = inp.selectionStart; desenhar(); var i2 = document.getElementById("busca"); i2.focus(); i2.setSelectionRange(p, p); };
   }
@@ -148,6 +167,8 @@
     if (a === "bug-todos" || a === "bug-abertos") { verTodos = a === "bug-todos"; desenhar(); return; }
     if (a === "bug-foto") { verFoto(bid); return; }
     if (a === "bug-st") { acao("admin_bug", { p_id: +bid, p_status: b.getAttribute("data-s") }, b); return; }
+    if (a === "email") { confirmar = "email:" + b.getAttribute("data-d"); desenhar(); return; }
+    if (a === "email-sim") { confirmar = ""; acao("admin_lista_soltar", { p_discord: b.getAttribute("data-d") }, b); return; }
     if (a === "cancelar") { confirmar = ""; desenhar(); }
     else if (a === "chave") { confirmar = "chave"; desenhar(); }
     else if (a === "chave-sim") { confirmar = ""; acao("admin_login_ativo", { p_ativo: !(cfg && cfg.ativo) }, b); }
