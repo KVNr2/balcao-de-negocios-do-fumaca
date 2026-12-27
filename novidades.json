@@ -1,6 +1,14 @@
 {
  "itens": [
   {
+   "t": "2026-12-27T16:53:00Z",
+   "programa": "2.3.49",
+   "titulo": "Albion Overlay 2.3.49: molduras do jogo de volta",
+   "itens": [
+    "As marcas de elites e aspectos de coleta voltaram a usar as molduras e os recursos do próprio Albion."
+   ]
+  },
+  {
    "t": "2026-12-27T16:46:00Z",
    "programa": "2.3.48",
    "titulo": "Albion Overlay 2.3.48: baú não some mais conforme o guarda",
