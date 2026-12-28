@@ -11,7 +11,7 @@
     document.documentElement.classList.add("dentro");
   }
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
-  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], lidos = [], verAcertos = false, poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
 
   /* uma aba por assunto; a escolhida fica no endereço (#portais), para voltar nela ao recarregar */
   var ABAS = [["contas", "Contas"], ["emails", "E-mails"], ["portais", "Portais"], ["bugs", "Bugs"]];
@@ -36,9 +36,10 @@
       .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; })
       .then(function () { return get("acesso_lista?select=discord_id,ign,email,criado_em&order=criado_em.desc"); })
       .then(function (r) { emails = r || []; emErro = ""; }).catch(function (e) { emErro = "Não consegui carregar os e-mails do Discord (" + e.message + ")."; })
-      .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&order=id.desc&limit=100"); })
-      .then(function (r) { portais = r || []; poErro = ""; }).catch(function (e) { poErro = "Não consegui carregar os portais sem tempo (" + e.message + ")."; })
-      .then(function () { if (mapas || !portais.length) return; return fetch("data/avalon.json").then(function (r) { return r.json(); }).then(function (l) { mapas = {}; l.forEach(function (m) { mapas[m.i] = m.n; }); }).catch(function () {}); })
+      .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=neq.lida&order=id.desc&limit=100"); })
+      .then(function (r) { portais = r || []; poErro = ""; return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=eq.lida&order=id.desc&limit=1000"); })
+      .then(function (r) { lidos = r || []; }).catch(function (e) { poErro = "Não consegui carregar os portais sem tempo (" + e.message + ")."; })
+      .then(function () { if (mapas || !portais.length && !lidos.length) return; return fetch("data/avalon.json").then(function (r) { return r.json(); }).then(function (l) { mapas = {}; l.forEach(function (m) { mapas[m.i] = m.n; }); }).catch(function () {}); })
       .then(function () { return get("bug_report?select=*&order=id.desc&limit=100"); })
       .then(function (r) { relatos = r || []; bugErro = ""; }).catch(function (e) { bugErro = "Não consegui carregar os relatos (" + e.message + ")."; });
   }
@@ -62,7 +63,7 @@
 
   /* portais da Estrada atravessados sem o tempo ser lido (avalonrelato.go do overlay): motivo e o que fazer */
   var MOT = {
-    sem_caixinha: ["A caixinha não apareceu", "Tirou fotos, mas nenhuma mostrava a caixinha do portal.", "Peça para deixar o mouse mais tempo em cima do portal."],
+    sem_caixinha: ["A caixinha não apareceu", "Nenhuma foto mostrava a caixinha do portal.", "Se repetir com a mesma pessoa, peça para deixar o mouse mais tempo em cima do portal."],
     mouse_parado: ["Mouse parado", "A primeira foto não tinha a caixinha, e com o mouse parado o programa não tentou de novo.", "Precisa de correção no programa."],
     caixinha_ilegivel: ["Caixinha ilegível", "A caixinha apareceu, mas o nome do mapa não foi reconhecido.", "Precisa melhorar a leitura. O print fica no PC da pessoa: ocr-auto.png."],
     nome_sem_tempo: ["Leu o mapa, não o tempo", "O nome foi reconhecido, mas o tempo para fechar não.", "Precisa melhorar a leitura. O print fica no PC da pessoa: ocr-auto-semtempo.png."],
@@ -74,20 +75,42 @@
     atalho_lendo: ["Atalho em uso", "A leitura pelo atalho estava acontecendo na mesma hora.", "Nada a corrigir."],
     sem_leitura: ["A leitura não rodou", "O programa não chegou a tentar nesse mapa.", "Se repetir, precisa de correção no programa."]
   };
-  var PAS = { sem_caixa: "fotos sem a caixinha", sem_tempo: "leituras sem o tempo", lida: "leituras completas", parado: "vezes com o mouse parado", longe: "vezes longe de portal", sem_foco: "vezes com o jogo fora da frente", sem_foto: "fotos que falharam", ocupado: "vezes com o atalho em uso", carregando: "vezes na tela de carregamento" };
+  var PAS = { sem_caixa: "fotos sem a caixinha", sem_tempo: "leituras sem o tempo", lida: "leituras completas", parado: "vezes com o mouse parado", sem_foco: "vezes com o jogo fora da frente", sem_foto: "fotos que falharam", ocupado: "vezes com o atalho em uso" };
+  var COMO = { auto: "pela leitura automática", atalho: "pelo atalho", clique: "por uma foto do clique", leve: "por uma foto tirada perto do portal", sabida: "já estava na Rede" };
+  var seg = function (n) { return String(+n || 0).replace(".", ",") + " s"; };
+  /* d.fotos só existe nos registros da versão que também manda os acertos: só esses entram na conta */
+  function fotosTxt(d) {
+    var f = d.fotos; if (!f) return d.cliques != null ? "<span>Fotos do clique lidas: " + esc(d.cliques) + "</span>" : "";
+    var c = (f.cliques || []).map(function (x) { return seg(x.antes) + " antes, a " + (+x.dist || 0) + " m do portal"; }).join("; ");
+    return "<span>Ficou perto do portal por " + esc(seg(d.perto_s)) + " antes de atravessar.</span><span>Fotos guardadas: " + ((+f.clique || 0) + (+f.leve || 0)) + " (" + (+f.clique || 0) + " de clique)" +
+      (f.lidas ? ", " + (+f.lidas) + " lidas em " + esc(seg(Math.round(f.ms / 100) / 10)) : "") + "</span>" + (c ? "<span>Cliques: " + esc(c) + "</span>" : "");
+  }
+  function lidosTxt(d) {
+    var l = d.leu || {}, t = "Tempo lido " + (COMO[l.como] || l.como || "?"); if (l.como === "sabida") return "O tempo já estava na Rede";
+    return t + ", " + seg(l.antes) + " antes de atravessar, a " + (+l.dist || 0) + " m do portal" + (l.como === "clique" ? " (" + (+l.atraso || 0) + " ms depois do clique)" : "");
+  }
   function htmlPortais() {
     var q = busca.trim().toLowerCase(), pessoa = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0], e = c && emails.filter(function (x) { return x.email === String(c.email).toLowerCase(); })[0]; return e ? e.ign : c ? c.nome || c.email : "conta apagada"; };
     var mapa = function (m) { return mapas && mapas[m] ? mapas[m].replace(/ - /g, "-") + " (" + m + ")" : m; };
     var l = portais.map(function (r) { return { r: r, d: r.dados || {}, quem: pessoa(r.por), par: mapa(r.de) + " → " + mapa(r.para) }; }).filter(function (o) { return !q || (o.quem + " " + o.par).toLowerCase().indexOf(q) >= 0; });
     var conta = function (o) { return Object.keys(PAS).filter(function (k) { return o && +o[k]; }).map(function (k) { return +o[k] + " " + PAS[k]; }).join(", "); };
     var lst = function (v) { return Array.isArray(v) ? v.map(String).join(" | ") : ""; };
-    return '<h2>Portais sem tempo</h2><p class="mail">Alguém atravessou um portal da Estrada e o tempo para fechar não foi lido. Os relatos somem em 30 dias.</p>' + (poErro ? '<div class="msg">' + esc(poErro) + "</div>" : "") +
+    var ac = lidos.map(function (r) { return { r: r, d: r.dados || {}, quem: pessoa(r.por), par: mapa(r.de) + " → " + mapa(r.para) }; });
+    var leu = ac.filter(function (o) { return (o.d.leu || {}).como !== "sabida"; }), falhou = portais.filter(function (r) { return (r.dados || {}).fotos; }).length, tot = leu.length + falhou, por = {};
+    leu.forEach(function (o) { var k = (o.d.leu || {}).como; por[k] = (por[k] || 0) + 1; });
+    var resumo = tot ? '<p class="mail" style="word-break:normal"><b>O tempo foi lido em ' + leu.length + " de " + tot + " travessias (" + Math.round(100 * leu.length / tot) + "%).</b> " +
+      Object.keys(COMO).filter(function (k) { return por[k]; }).map(function (k) { return por[k] + " " + COMO[k]; }).join(", ") + (ac.length > leu.length ? ". Fora da conta: " + (ac.length - leu.length) + (ac.length - leu.length === 1 ? " travessia em que" : " travessias em que") + " o tempo já estava na Rede" : "") + "." + (portais.length >= 100 || lidos.length >= 1000 ? " Só os registros mais novos entram na conta." : "") + "</p>" : "";
+    var acertos = ac.filter(function (o) { return !q || (o.quem + " " + o.par).toLowerCase().indexOf(q) >= 0; }).slice(0, 100);
+    var htmlAcertos = acertos.length ? '<div class="acoes" style="margin:16px 0"><button data-a="acertos" aria-expanded="' + verAcertos + '">' + (verAcertos ? "Esconder" : "Ver") + " acertos (" + acertos.length + (acertos.length === 100 ? " mais novos" : "") + ')</button></div>' + (verAcertos ? '<div class="lista">' + acertos.map(function (o) {
+      return '<div class="conta"><div><div class="nome">' + esc(lidosTxt(o.d)) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' + fotosTxt(o.d) + "<span>Tela " + esc((o.d.tela || []).join(" x ")) + ", versão " + esc(o.d.versao || "?") + "</span></div></div></div>";
+    }).join("") + "</div>" : "") : "";
+    return '<h2>Portais sem tempo</h2><p class="mail">Alguém atravessou um portal da Estrada e o tempo para fechar não foi lido. Os registros somem em 30 dias.</p>' + resumo + (poErro ? '<div class="msg">' + esc(poErro) + "</div>" : "") +
       '<div class="lista">' + (l.length ? l.map(function (o) {
         var d = o.d, m = MOT[d.motivo] || [d.motivo || "Motivo desconhecido", "", ""], f = conta(d.fim), li = lst(d.linhas), le = lst(d.lidos);
         return '<div class="conta"><div><div class="nome">' + esc(m[0]) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' +
           (m[1] ? '<span style="color:var(--parch-2);font-size:15px">' + esc(m[1]) + " <b>" + esc(m[2]) + "</b></span>" : "") + (f ? "<span>No último minuto: " + esc(f) + "</span>" : "") + (li ? "<span>Texto lido: " + esc(li) + "</span>" : "") +
-          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + (d.cliques != null ? "<span>Fotos do clique lidas: " + esc(d.cliques) + "</span>" : "") + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
-      }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>";
+          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + fotosTxt(d) + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
+      }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>" + htmlAcertos;
   }
 
   /* relatos de bug: tudo o que a pessoa escreveu passa por esc() */
@@ -229,6 +252,7 @@
     var a = b.getAttribute("data-a"), u = b.getAttribute("data-u");
     var bid = b.getAttribute("data-b");
     if (a === "bug-todos" || a === "bug-abertos") { verTodos = a === "bug-todos"; desenhar(); return; }
+    if (a === "acertos") { verAcertos = !verAcertos; desenhar(); return; }
     if (a === "bug-foto") { verFoto(bid); return; }
     if (a === "bug-st") { acao("admin_bug", { p_id: +bid, p_status: b.getAttribute("data-s") }, b); return; }
     if (a === "email") { confirmar = "email:" + b.getAttribute("data-d"); desenhar(); return; }

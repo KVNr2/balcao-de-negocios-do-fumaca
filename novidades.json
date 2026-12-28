@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T03:50:57Z",
+   "programa": "2.3.55",
+   "titulo": "Albion Overlay 2.3.55: tempo dos portais mesmo clicando rápido",
+   "itens": [
+    "O tempo do portal da Estrada deve entrar na Rede mais vezes, mesmo para quem passa o mouse e clica rápido: o programa agora tira mais fotos perto do portal e logo depois do clique.",
+    "Essas fotos não saem do seu PC e são apagadas logo depois. Elas só são lidas se o tempo do portal faltar depois que você atravessa.",
+    "Ao atravessar um portal, o programa agora também avisa quando o tempo foi lido, e não só quando falhou: mapas, como foi lido, hora e distância do portal em cada clique. Assim dá para medir os acertos. A Política de Privacidade foi atualizada."
+   ]
+  },
+  {
    "t": "2026-12-28T01:53:00Z",
    "programa": "2.3.54",
    "titulo": "Albion Overlay 2.3.54: Loot e DPS não se perdem ao reabrir",
