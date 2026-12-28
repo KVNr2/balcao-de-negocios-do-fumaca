@@ -83,7 +83,7 @@
     var f = d.fotos; if (!f) return d.cliques != null ? "<span>Fotos do clique lidas: " + esc(d.cliques) + "</span>" : "";
     var c = (f.cliques || []).map(function (x) { return seg(x.antes) + " antes, a " + (+x.dist || 0) + " m do portal"; }).join("; ");
     return "<span>Ficou perto do portal por " + esc(seg(d.perto_s)) + " antes de atravessar.</span><span>Fotos guardadas: " + ((+f.clique || 0) + (+f.leve || 0)) + " (" + (+f.clique || 0) + " de clique)" +
-      (f.lidas ? ", " + (+f.lidas) + " lidas em " + esc(seg(Math.round(f.ms / 100) / 10)) : "") + "</span>" + (c ? "<span>Cliques: " + esc(c) + "</span>" : "");
+      (f.lidas && f.caixa != null ? ", " + (+f.caixa || "nenhuma") + " com a caixinha" : "") + (f.lidas ? ", " + (+f.lidas) + " lidas em " + esc(seg(Math.round(f.ms / 100) / 10)) : "") + "</span>" + (c ? "<span>Cliques: " + esc(c) + "</span>" : "");
   }
   function lidosTxt(d) {
     var l = d.leu || {}, t = "Tempo lido " + (COMO[l.como] || l.como || "?"); if (l.como === "sabida") return "O tempo já estava na Rede";

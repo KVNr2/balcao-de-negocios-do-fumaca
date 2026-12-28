@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T07:48:15Z",
+   "programa": "2.3.58",
+   "titulo": "Albion Overlay 2.3.58: leitura dos portais da Estrada",
+   "itens": [
+    "O nome do mapa na caixinha do portal sai certo muito mais vezes. O programa agora acha a caixinha na tela e lê só a linha do nome, sem misturar com chat e minimapa.",
+    "O tempo para fechar é reconhecido pelo desenho de cada número, inclusive em vermelho, quando falta menos de uma hora.",
+    "Perto de portal, o programa trabalha menos: na maioria das vezes, sem caixinha na tela, ele nem tenta ler."
+   ]
+  },
+  {
    "t": "2026-12-28T05:29:54Z",
    "programa": "2.3.57",
    "titulo": "Albion Overlay 2.3.57: atalho do mapa de Avalon",
