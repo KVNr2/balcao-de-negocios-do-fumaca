@@ -2533,6 +2533,7 @@ textarea.aj-c{resize:vertical}.aj-c::placeholder{color:var(--smoke)}
 .pg-linha{display:flex;gap:10px}.pg-linha .aj-c{flex:1;min-width:0}
 .pg-ex{display:flex;flex-wrap:wrap;gap:8px}
 .pg-chip{font:500 14px var(--f-body);color:var(--parch-2);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer}.pg-chip:hover{border-color:var(--brass);color:var(--parch)}
+.pg-nova{margin:14px 0 4px}.pg-nova:not(:has(button:not([hidden]))){display:none}
 .pg-r{max-width:760px;padding:18px 0;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:10px}
 .pg-q{font:600 18px/1.3 var(--f-display);color:var(--parch);margin:0}
 .pg-txt{font-size:17px;line-height:1.55;color:var(--parch);display:flex;flex-direction:column;gap:8px}.pg-txt ul{margin:0;padding-left:20px}
