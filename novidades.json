@@ -1,12 +1,6 @@
 {
  "itens": [
   {
-<<<<<<< HEAD
-   "t": "2026-12-28T08:56:52Z",
-   "titulo": "Aba Perguntar",
-   "itens": [
-    "A aba Perguntar agora entende a pergunta do seu jeito, lembra da conversa e avisa quando a resposta não vem do catálogo do jogo."
-=======
    "t": "2026-12-28T08:59:41Z",
    "programa": "2.3.59",
    "titulo": "Albion Overlay 2.3.59: baú para todos e entrada pela black",
@@ -14,7 +8,13 @@
     "O contador do baú aberto na Estrada de Avalon aparece também para quem não viu o baú abrir, em até uns 20 segundos. Os dois precisam estar com o overlay.",
     "Ao entrar na Estrada pela royal ou pela black, o programa tenta ler o tempo do portal na hora da entrada. No resto do tempo, nesses mapas, ele não tira foto da tela para isso.",
     "Se o tempo não sair, passe o mouse no portal de volta quando chegar: a hora de fechar é a mesma dos dois lados."
->>>>>>> f63482e6 (Overlay 2.3.59: novidade, painel de portais (mundo aberto, botão do mouse) e privacidade)
+   ]
+  },
+  {
+   "t": "2026-12-28T08:56:52Z",
+   "titulo": "Aba Perguntar",
+   "itens": [
+    "A aba Perguntar agora entende a pergunta do seu jeito, lembra da conversa e avisa quando a resposta não vem do catálogo do jogo."
    ]
   },
   {
