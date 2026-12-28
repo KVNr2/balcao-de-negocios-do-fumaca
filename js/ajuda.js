@@ -7,8 +7,8 @@
   function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
   /* ---------- Perguntar ---------- */
-  var out = q("pgOut"), inp = q("pgQ"), bt = q("pgBt"), ocupado = false;
-  ["Receita da bolsa T4", "O que o Dragão Feérico dropa?", "O que faz a passiva da Capa de Martlock?", "Quanto tempo o minério T6 leva para reaparecer?"].forEach(function (t) {
+  var out = q("pgOut"), inp = q("pgQ"), bt = q("pgBt"), nova = q("pgNova"), ocupado = false, conversa = [];   // conversa: as últimas trocas vão junto, para "e a T5?" fazer sentido
+  ["Sou novo e quero coletar. Por onde começo?", "Se eu morrer na zona vermelha, perco tudo?", "O que mudou no último patch?", "Receita da bolsa T4"].forEach(function (t) {
     var b = mk("button", "pg-chip", t); b.type = "button"; b.onclick = function () { inp.value = t; perguntar(); }; q("pgEx").append(b);
   });
   /* só o básico que a IA costuma usar: listas com traço e **negrito** */
@@ -22,24 +22,30 @@
     });
     return box;
   }
-  var ORIGEM = { ia: "Escrita por IA com base nas fichas", guardada: "Escrita por IA com base nas fichas", ficha: "Direto do catálogo, sem IA", sem_ia: "Sem IA agora", nada: "" };
+  var ORIGEM = { ia: "Escrita por IA com base no catálogo", guardada: "Escrita por IA com base no catálogo", papo: "", ficha: "Direto do catálogo, sem IA", sem_ia: "Sem IA agora", nada: "" };
   var TIPO = { item: "Item", monstro: "Monstro", habilidade: "Habilidade", guia: "Guia do jogo", mapa: "Mapa", site: "Dados do site" };
+  if (nova) nova.onclick = function () { if (ocupado) return; conversa = []; nova.hidden = true; out.replaceChildren(); inp.placeholder = VAZIO; inp.focus(); };
+  var VAZIO = inp.placeholder;
   function perguntar() {
     var p = inp.value.trim(); if (ocupado) return;
     if (p.length < 3) { inp.focus(); return; }
-    ocupado = true; bt.disabled = true; bt.textContent = "Procurando…"; out.setAttribute("aria-busy", "true");
+    ocupado = true; bt.disabled = true; bt.textContent = "Pensando…"; out.setAttribute("aria-busy", "true");
     var car = mk("div", "pg-r"); car.append(mk("h3", "pg-q", p));
-    fetch(L.url + "/functions/v1/perguntar", { method: "POST", cache: "no-store", headers: { apikey: L.key, Authorization: "Bearer " + L.key, "Content-Type": "application/json" }, body: JSON.stringify({ pergunta: p }) })
+    fetch(L.url + "/functions/v1/perguntar", { method: "POST", cache: "no-store", headers: { apikey: L.key, Authorization: "Bearer " + L.key, "Content-Type": "application/json" }, body: JSON.stringify({ pergunta: p, conversa: conversa }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (!j.ok) { car.append(mk("p", "aj-erro", j.err || "Não consegui responder.")); return; }
         car.append(texto(j.resposta));
-        if (j.conferir && j.conferir.length) car.append(mk("p", "pg-conf", "Confira nas fichas: a IA calculou ou escreveu números que não estão lá (" + j.conferir.slice(0, 6).join("; ") + ")."));
+        if (j.modo !== "papo" && j.modo !== "sem_ia") {
+          conversa.push({ p: p, r: String(j.resposta).slice(0, 700) }); conversa = conversa.slice(-4);
+          if (nova) nova.hidden = false; inp.placeholder = "Continue o assunto ou pergunte outra coisa";
+        }
+        if (j.conferir && j.conferir.length) car.append(mk("p", "pg-conf", "Confira no catálogo: a IA calculou ou escreveu números que não estão lá (" + j.conferir.slice(0, 6).join("; ") + ")."));
         if (j.fichas && j.fichas.length) {
-          var d = mk("details", "pg-f"); d.append(mk("summary", "", j.fichas.length === 1 ? "Ver a ficha usada" : "Ver as " + j.fichas.length + " fichas usadas")); d.open = j.modo === "sem_ia";
+          var d = mk("details", "pg-f"); d.append(mk("summary", "", j.fichas.length === 1 ? "Ver o que a IA leu" : "Ver o que a IA leu (" + j.fichas.length + ")")); d.open = j.modo === "sem_ia";
           j.fichas.forEach(function (f) { var x = mk("div", "pg-fi"); x.append(mk("b", "", f.nome), mk("span", "tiny muted", " " + (TIPO[f.tipo] || "")), mk("pre", "", f.texto.replace(/^\[[^\]]*\]\s*/, ""))); d.append(x); });
           car.append(d);
         }
-        car.append(mk("p", "tiny muted", [ORIGEM[j.modo], "Jogo " + j.versao, j.restam != null ? "Restam " + j.restam + " perguntas hoje" : ""].filter(Boolean).join(" · ")));
+        car.append(mk("p", "tiny muted", [j.fora ? "Parte da resposta não veio do catálogo" : ORIGEM[j.modo], "Jogo " + j.versao, j.restam != null ? "Restam " + j.restam + " perguntas hoje" : ""].filter(Boolean).join(" · ")));
         inp.value = "";
       }).catch(function () { car.append(mk("p", "aj-erro", "Sem resposta do servidor. Confira a internet e tente de novo.")); })
       .then(function () { ocupado = false; bt.disabled = false; bt.textContent = "Perguntar"; out.removeAttribute("aria-busy"); out.prepend(car); while (out.children.length > 10) out.lastChild.remove(); });

@@ -70,7 +70,7 @@ async function simular(p) {
   /* 1c. Perguntar e Relatar um bug: servidor simulado; o texto da IA e o do servidor nunca viram HTML */
   { const p3 = await b.newPage({ viewport: { width: 390, height: 800 } }); const e3 = []; p3.on("pageerror", e => e3.push(e.message)); await simular(p3); const env = [];
     await p3.addInitScript(() => { const j = btoa(JSON.stringify({ sub: "00000000-0000-0000-0000-000000000001" })); localStorage.setItem("fumaca:sessao", JSON.stringify({ access: "a." + j + ".c", refresh: "r", exp: 4e9 })); });
-    await p3.route("**/functions/v1/perguntar", r => { const q = r.request().postDataJSON().pergunta; r.fulfill({ json: /limite/.test(q) ? { ok: false, err: "Você já fez 40 perguntas hoje." } :
+    await p3.route("**/functions/v1/perguntar", r => { const c0 = r.request().postDataJSON(), q = c0.pergunta; env.conversas = (env.conversas || []).concat([c0.conversa]); r.fulfill({ json: /limite/.test(q) ? { ok: false, err: "Você já fez 40 perguntas hoje." } :
       { ok: true, versao: "1.32.040", restam: 39, modo: "ia", resposta: "São **8x Tecido**:\n- item <img src=x onerror=window.XSS=1>", conferir: ["77"], fichas: [{ nome: "<b>Bolsa</b>", tipo: "item", id: "BAG", texto: "[item] Bolsa. x" }] } }); });
     await p3.route("**/rest/v1/rpc/bug_enviar", r => { env.push(r.request().postDataJSON().p); r.fulfill({ json: { ok: true, id: 7 } }); });
     await p3.route("**/rest/v1/bug_report**", r => r.fulfill({ json: env.length ? [{ id: 7, titulo: "<i>t</i>", status: "novo", criado_em: "2026-12-26T00:00:00Z" }] : [] }));
@@ -79,6 +79,9 @@ async function simular(p) {
     await p3.fill("#pgQ", "receita da bolsa"); await p3.click("#pgBt"); await p3.waitForSelector(".pg-r .pg-txt"); await p3.fill("#pgQ", "limite"); await p3.click("#pgBt"); await p3.waitForSelector(".pg-r .aj-erro");
     const r1 = await p3.evaluate(() => ({ xss: window.XSS, b: document.querySelector(".pg-txt b").textContent, li: document.querySelector(".pg-txt li").textContent, conf: !!document.querySelector(".pg-conf"), larg: document.documentElement.scrollWidth <= innerWidth, tags: document.querySelectorAll(".pg-fi b b").length }));
     conf("Perguntar mostra a resposta como texto, com aviso de número a conferir, e cabe no celular", !r1.xss && r1.b === "8x Tecido" && /<img/.test(r1.li) && r1.conf && r1.larg && !r1.tags, r1);
+    conf("a segunda pergunta leva a conversa; a primeira não", env.conversas.length === 2 && !env.conversas[0].length && env.conversas[1].length === 1 && env.conversas[1][0].p === "receita da bolsa", env.conversas);
+    await p3.click("#pgNova"); await p3.fill("#pgQ", "outra"); await p3.click("#pgBt"); await p3.waitForSelector(".pg-r .pg-txt"); const cn = await p3.evaluate(() => document.querySelectorAll(".pg-r").length);
+    conf("Começar outra conversa limpa a tela e esquece o assunto", cn === 1 && !env.conversas[2].length, [cn, env.conversas]);
     await p3.evaluate(() => document.getElementById("t-bug").click()); await p3.waitForTimeout(900);
     await p3.click("#bgForm .bg-pe .btn"); const vazio = await p3.textContent("#bgForm .aj-erro"); conf("relato vazio não é enviado", /título/.test(vazio) && !env.length, vazio);
     await p3.fill("#bgTit", "Janela some no ZvZ"); await p3.fill("#bgDes", "A janela some quando a luta começa");
