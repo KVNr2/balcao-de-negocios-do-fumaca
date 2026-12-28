@@ -355,6 +355,20 @@
   var avisos = [];
   function avisar() { avisos.forEach(function (f) { try { f(estado); } catch (e) {} }); }
 
+  /* atalho para a Administração no menu (Pedro, 27/12). É só um atalho: esconder não protege nada. Quem protege é o banco, que confere a
+     conta do administrador em cada leitura e em cada ação (login_eh_admin). Regras: o botão só nasce depois que o servidor responde que a
+     conta é a do administrador; nada disso fica guardado no navegador; sai do menu se a resposta mudar; não aparece dentro do overlay nem
+     em página de outro site. */
+  avisos.push(function (e) {
+    var b = document.getElementById("m-admin"), nav = document.querySelector("nav.tabs");
+    if (!(e.logado && e.admin === true) || SO_API || CONTA || NO_OVERLAY || window.top !== window.self || !nav) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement("button"); b.type = "button"; b.id = "m-admin"; b.setAttribute("role", "link"); b.title = "Administração (abre em outra aba)";
+    b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg><span class="tl">Administração</span>';
+    b.addEventListener("click", function () { window.open("admin.html", "_blank", "noopener"); });
+    nav.appendChild(b);
+  });
+
   function trancar(on) { document.documentElement.classList.toggle("lg-trava", !!on); }
   if (!SO_API && (CONTA || (ler(LS_ATIVO) === "1" && ler(LS_OK) !== "1"))) trancar(true);
 
