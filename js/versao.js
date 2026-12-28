@@ -99,9 +99,9 @@ async function renderVersao(){
         b.addEventListener("click",()=>ovAtualizar(b,msg));
         st2.append(b); }
       prog.append(st2);
-      prog.append(el("small",{class:"muted",text:"O Overlay também confere sozinho ao abrir."}));
+      prog.append(el("small",{class:"muted",text:"O Overlay também procura versão nova sozinho."}));
     } else
-    prog.append(el("div",{class:"v-st ok"},el("span",{class:"v-dot"}),el("span",{text:"O programa se atualiza sozinho ao abrir; não precisa recarregar o site."})));
+    prog.append(el("div",{class:"v-st ok"},el("span",{class:"v-dot"}),el("span",{text:"O programa se atualiza sozinho; não precisa recarregar o site."})));
   }catch(e){ prog.append(el("p",{class:"muted",text:"Não consegui ler a versão do programa agora."})); } })();
   /* commits mais novos que esta versão: o commit que gerou a versão é o último que mexeu em versao.json; o que veio depois ainda não entrou no ar */
   const pend=el("div",{class:"v-pend"}); box.append(pend); pend.append(el("small",{class:"muted",text:"Verificando se há atualizações a caminho…"}));

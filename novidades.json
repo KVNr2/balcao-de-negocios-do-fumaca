@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T04:33:18Z",
+   "programa": "2.3.56",
+   "titulo": "Albion Overlay 2.3.56: atualiza sozinho, sem atrapalhar",
+   "itens": [
+    "Das próximas versões em diante, o programa baixa a atualização em silêncio e só troca num bom momento: com o jogo fechado, ou numa cidade ou hideout sem luta no último minuto, com a janela do overlay fechada e fora da sala de voz. Para chegar nesta versão, a pergunta antiga ainda aparece uma última vez.",
+    "Se não achar um bom momento em 3 horas, ele avisa com uma faixa no topo da janela, com \"Atualizar agora\" e \"Depois\".",
+    "Se a versão nova não abrir, a anterior volta sozinha.",
+    "Prefere escolher a hora? Desligue \"Atualizar sozinho\" nas Configurações."
+   ]
+  },
+  {
    "t": "2026-12-28T03:50:57Z",
    "programa": "2.3.55",
    "titulo": "Albion Overlay 2.3.55: tempo dos portais mesmo clicando rápido",
