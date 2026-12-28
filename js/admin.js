@@ -79,7 +79,7 @@
         var d = o.d, m = MOT[d.motivo] || [d.motivo || "Motivo desconhecido", "", ""], f = conta(d.fim), li = lst(d.linhas), le = lst(d.lidos);
         return '<div class="conta"><div><div class="nome">' + esc(m[0]) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' +
           (m[1] ? '<span style="color:var(--parch-2);font-size:15px">' + esc(m[1]) + " <b>" + esc(m[2]) + "</b></span>" : "") + (f ? "<span>No último minuto: " + esc(f) + "</span>" : "") + (li ? "<span>Texto lido: " + esc(li) + "</span>" : "") +
-          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
+          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + (d.cliques != null ? "<span>Fotos do clique lidas: " + esc(d.cliques) + "</span>" : "") + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
       }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>";
   }
 
