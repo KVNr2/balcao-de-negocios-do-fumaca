@@ -358,15 +358,37 @@
   /* atalho para a Administração no menu (Pedro, 27/12). É só um atalho: esconder não protege nada. Quem protege é o banco, que confere a
      conta do administrador em cada leitura e em cada ação (login_eh_admin). Regras: o botão só nasce depois que o servidor responde que a
      conta é a do administrador; nada disso fica guardado no navegador; sai do menu se a resposta mudar; não aparece dentro do overlay nem
-     em página de outro site. */
-  avisos.push(function (e) {
-    var b = document.getElementById("m-admin"), nav = document.querySelector("nav.tabs");
-    if (!(e.logado && e.admin === true) || SO_API || CONTA || NO_OVERLAY || window.top !== window.self || !nav) { if (b) b.remove(); return; }
-    if (b) return;
-    b = document.createElement("button"); b.type = "button"; b.id = "m-admin"; b.setAttribute("role", "link"); b.title = "Administração (abre em outra aba)";
+     em página de outro site. Abre dentro do site, como as outras páginas (Pedro, 27/12 22:11): a admin.html vai num quadro da própria
+     página, e continua recusando qualquer outro lugar (admin.js). */
+  function adminAba() {
+    var nav = document.querySelector("nav.tabs"), b = document.createElement("button"), p = document.createElement("section");
+    b.type = "button"; b.id = "t-admin"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "p-admin"); b.setAttribute("aria-selected", "false"); b.tabIndex = -1;
     b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg><span class="tl">Administração</span>';
-    b.addEventListener("click", function () { window.open("admin.html", "_blank", "noopener"); });
-    nav.appendChild(b);
+    p.className = "panel"; p.id = "p-admin"; p.hidden = true; p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", "t-admin");
+    b.addEventListener("click", function () {
+      if (!p.firstChild) {
+        var f = document.createElement("iframe"); f.id = "adminQuadro"; f.title = "Administração"; f.style.cssText = "display:block;width:100%;border:0;min-height:60vh;background:transparent";
+        f.addEventListener("load", function () { /* o quadro cresce com o conteúdo: só a página rola */
+          var m = f.contentDocument && f.contentDocument.querySelector("main"); if (!m) return;
+          new ResizeObserver(function () { if (m.offsetHeight) f.style.height = m.offsetHeight + 8 + "px"; }).observe(m);
+        });
+        f.src = "admin.html"; p.appendChild(f);
+      }
+      var antes = store.get("tab"); showTab("t-admin"); store.set("tab", antes || "t-voce"); /* a escolha não fica guardada no navegador */
+    });
+    nav.appendChild(b); document.getElementById("p-bug").after(p); tabs.push(b);
+  }
+  function adminTira() {
+    var b = document.getElementById("t-admin"), p = document.getElementById("p-admin"); if (!b) return;
+    if (!p.hidden) showTab("t-voce");
+    tabs.splice(tabs.indexOf(b), 1); b.remove(); p.remove();
+  }
+  avisos.push(function admin(e) {
+    if (SO_API || CONTA || NO_OVERLAY || window.top !== window.self) return;
+    if (!(e.logado && e.admin === true)) { adminTira(); return; }
+    if (document.getElementById("t-admin")) return;
+    if (document.readyState !== "complete") { window.addEventListener("load", function () { admin(estado); }, { once: true }); return; } /* espera o menu (main.js) */
+    if (typeof tabs !== "undefined" && typeof showTab === "function") adminAba();
   });
 
   function trancar(on) { document.documentElement.classList.toggle("lg-trava", !!on); }

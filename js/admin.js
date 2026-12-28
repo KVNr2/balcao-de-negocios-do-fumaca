@@ -2,7 +2,14 @@
    Só a conta do admin (login_config.admin_email) enxerga as contas e consegue mudar alguma coisa: o banco confere. */
 (function () {
   "use strict";
-  if (window.top !== window.self) { document.body.textContent = ""; return; } /* não funciona dentro de outro site */
+  /* só abre sozinha ou no quadro que o próprio site cria na página Administração (login.js). Dentro de outro site, o navegador não deixa
+     ver o frameElement: a página fica vazia. */
+  var DENTRO = false;
+  if (window.top !== window.self) {
+    try { DENTRO = window.parent === window.top && !!window.frameElement && window.frameElement.id === "adminQuadro" && window.top.location.origin === location.origin; } catch (e) {}
+    if (!DENTRO) { document.body.textContent = ""; return; }
+    document.documentElement.classList.add("dentro");
+  }
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
   var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
 
@@ -240,5 +247,5 @@
     return L.checar().then(function (e) { return e.admin ? carregar() : null; }).then(desenhar);
   }
   tudo();
-  setInterval(function () { if (!document.hidden && L.estado().admin && !confirmar && !app.querySelector("[id^=foto-] img")) carregar().then(desenhar); }, 30000);
+  setInterval(function () { if (!document.hidden && !(DENTRO && !document.body.offsetWidth) && L.estado().admin && !confirmar && !app.querySelector("[id^=foto-] img")) carregar().then(desenhar); }, 30000);
 })();
