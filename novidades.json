@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T09:49:30Z",
+   "programa": "2.3.60",
+   "titulo": "Albion Overlay 2.3.60: Rede mais rápida e Loot corrigido",
+   "itens": [
+    "O botão Rearrumar da Rede não trava mais a tela. O desenho antigo continua visível até o novo ficar pronto.",
+    "Na Rede, agora dá para afastar o zoom até ver todos os mapas de uma vez. De muito longe, mapas e nomes ficam menores.",
+    "Dar zoom e arrastar a Rede ficou mais leve, mesmo com muitos mapas.",
+    "No Loot, às vezes um item aparecia repetido e outro sumia, e o valor de cada jogador saía errado. Isso foi corrigido.",
+    "A aba Ferramentas não fica mais pesada quando passa muito tempo aberta."
+   ]
+  },
+  {
    "t": "2026-12-28T08:59:41Z",
    "programa": "2.3.59",
    "titulo": "Albion Overlay 2.3.59: baú para todos e entrada pela black",
