@@ -39,7 +39,7 @@
       .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=neq.lida&order=id.desc&limit=100"); })
       .then(function (r) { portais = r || []; poErro = ""; return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=eq.lida&order=id.desc&limit=1000"); })
       .then(function (r) { lidos = r || []; }).catch(function (e) { poErro = "Não consegui carregar os portais sem tempo (" + e.message + ")."; })
-      .then(function () { if (mapas || !portais.length && !lidos.length) return; return fetch("data/avalon.json").then(function (r) { return r.json(); }).then(function (l) { mapas = {}; l.forEach(function (m) { mapas[m.i] = m.n; }); }).catch(function () {}); })
+      .then(function () { if (mapas || !portais.length && !lidos.length) return; return Promise.all(["data/avalon.json", "data/zones.json"].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); })).then(function (ls) { mapas = {}; ls.forEach(function (l) { l.forEach(function (m) { mapas[m.i] = m.n; }); }); }).catch(function () {}); })
       .then(function () { return get("bug_report?select=*&order=id.desc&limit=100"); })
       .then(function (r) { relatos = r || []; bugErro = ""; }).catch(function (e) { bugErro = "Não consegui carregar os relatos (" + e.message + ")."; });
   }
@@ -76,14 +76,15 @@
     sem_leitura: ["A leitura não rodou", "O programa não chegou a tentar nesse mapa.", "Se repetir, precisa de correção no programa."]
   };
   var PAS = { sem_caixa: "fotos sem a caixinha", sem_tempo: "leituras sem o tempo", lida: "leituras completas", parado: "vezes com o mouse parado", sem_foco: "vezes com o jogo fora da frente", sem_foto: "fotos que falharam", ocupado: "vezes com o atalho em uso" };
-  var COMO = { auto: "pela leitura automática", atalho: "pelo atalho", clique: "por uma foto do clique", leve: "por uma foto tirada perto do portal", sabida: "já estava na Rede" };
+  var COMO = { auto: "pela leitura automática", atalho: "pelo atalho", clique: "por uma foto do clique", leve: "por uma foto tirada perto do portal", sabida: "já estava na Rede", entrada: "na foto da entrada" };
   var seg = function (n) { return String(+n || 0).replace(".", ",") + " s"; };
   /* d.fotos só existe nos registros da versão que também manda os acertos: só esses entram na conta */
   function fotosTxt(d) {
     var f = d.fotos; if (!f) return d.cliques != null ? "<span>Fotos do clique lidas: " + esc(d.cliques) + "</span>" : "";
     var c = (f.cliques || []).map(function (x) { return seg(x.antes) + " antes, a " + (+x.dist || 0) + " m do portal"; }).join("; ");
-    return "<span>Ficou perto do portal por " + esc(seg(d.perto_s)) + " antes de atravessar.</span><span>Fotos guardadas: " + ((+f.clique || 0) + (+f.leve || 0)) + " (" + (+f.clique || 0) + " de clique)" +
-      (f.lidas && f.caixa != null ? ", " + (+f.caixa || "nenhuma") + " com a caixinha" : "") + (f.lidas ? ", " + (+f.lidas) + " lidas em " + esc(seg(Math.round(f.ms / 100) / 10)) : "") + "</span>" + (c ? "<span>Cliques: " + esc(c) + "</span>" : "");
+    return "<span>" + (d.mundo ? "Entrou pelo mundo aberto." : "Ficou perto do portal por " + esc(seg(d.perto_s)) + " antes de atravessar.") + "</span><span>Fotos guardadas: " + ((+f.clique || 0) + (+f.leve || 0)) + (d.mundo ? " (ao entrar)" : " (" + (+f.clique || 0) + " de clique)") +
+      (f.lidas && f.caixa != null ? ", " + (+f.caixa || "nenhuma") + " com a caixinha" : "") + (f.lidas ? ", " + (+f.lidas) + " lidas em " + esc(seg(Math.round(f.ms / 100) / 10)) : "") + "</span>" + (c && !d.mundo ? "<span>Cliques: " + esc(c) + "</span>" : "") +
+      (d.botao ? "<span>Botão do mouse apertado: esquerdo " + esc(seg(d.botao.esq)) + ", direito " + esc(seg(d.botao.dir)) + ", nos últimos " + esc(seg(d.botao.de)) + " perto do portal</span>" : "");
   }
   function lidosTxt(d) {
     var l = d.leu || {}, t = "Tempo lido " + (COMO[l.como] || l.como || "?"); if (l.como === "sabida") return "O tempo já estava na Rede";
