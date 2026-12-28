@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T15:27:09Z",
+   "programa": "2.3.61",
+   "titulo": "Albion Overlay 2.3.61: Rede em constelação e mapa de Avalon mais rápido",
+   "itens": [
+    "A Rede tem um desenho novo, em constelação: as redes aparecem interligadas, com todos os mapas do caminho a pé, com nome e tier.",
+    "A Rede ganhou o fundo do site, e os nomes dos mapas não ficam mais um em cima do outro.",
+    "O mapa de Avalon abre bem mais rápido, mesmo quando o site está lento.",
+    "Na Corrompida, a contagem de pontos até o boss foi corrigida. Se o boss morrer antes de você abrir todos os baús, a rota leva só aos que faltam, sem passar pelos mobs.",
+    "Quem joga com mais de um personagem agora tem uma ficha separada para cada um."
+   ]
+  },
+  {
    "t": "2026-12-28T09:49:30Z",
    "programa": "2.3.60",
    "titulo": "Albion Overlay 2.3.60: Rede mais rápida e Loot corrigido",
