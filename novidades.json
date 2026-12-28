@@ -1,6 +1,19 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T01:53:00Z",
+   "programa": "2.3.54",
+   "titulo": "Albion Overlay 2.3.54: Loot e DPS não se perdem ao reabrir",
+   "itens": [
+    "Se o programa fechar ou atualizar no meio da partida, Loot e DPS voltam por até 4 horas. Os contadores dos baús também voltam. Vale das próximas vezes: ao atualizar da 2.3.53 para esta, ainda zera.",
+    "Depois de reabrir no meio de um mapa, as marcas desse mapa e parte do dano só voltam quando você trocar de mapa.",
+    "Loot: o total do Resumo da sessão soma só a sua party. O baú aparece à parte, fora da conta.",
+    "Baú aberto que ainda tem itens não volta mais a aparecer como fechado depois de uma hora.",
+    "O minimapa é encontrado mesmo quando está arrastado para outro canto da tela.",
+    "Tempo dos portais: um horário já salvo não é mais trocado por uma leitura errada."
+   ]
+  },
+  {
    "t": "2026-12-28T00:05:00Z",
    "programa": "2.3.53",
    "titulo": "Albion Overlay 2.3.53: tempo dos portais da Estrada",
