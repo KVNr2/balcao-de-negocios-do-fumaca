@@ -74,7 +74,7 @@
     atalho_lendo: ["Atalho em uso", "A leitura pelo atalho estava acontecendo na mesma hora.", "Nada a corrigir."],
     sem_leitura: ["A leitura não rodou", "O programa não chegou a tentar nesse mapa.", "Se repetir, precisa de correção no programa."]
   };
-  var PAS = { sem_caixa: "fotos sem a caixinha", sem_tempo: "leituras sem o tempo", lida: "leituras completas", parado: "vezes com o mouse parado", longe: "vezes longe de portal", sem_foco: "vezes com o jogo fora da frente", sem_foto: "fotos que falharam", ocupado: "vezes com o atalho em uso" };
+  var PAS = { sem_caixa: "fotos sem a caixinha", sem_tempo: "leituras sem o tempo", lida: "leituras completas", parado: "vezes com o mouse parado", longe: "vezes longe de portal", sem_foco: "vezes com o jogo fora da frente", sem_foto: "fotos que falharam", ocupado: "vezes com o atalho em uso", carregando: "vezes na tela de carregamento" };
   function htmlPortais() {
     var q = busca.trim().toLowerCase(), pessoa = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0], e = c && emails.filter(function (x) { return x.email === String(c.email).toLowerCase(); })[0]; return e ? e.ign : c ? c.nome || c.email : "conta apagada"; };
     var mapa = function (m) { return mapas && mapas[m] ? mapas[m].replace(/ - /g, "-") + " (" + m + ")" : m; };
