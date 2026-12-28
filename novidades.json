@@ -1,6 +1,13 @@
 {
  "itens": [
   {
+   "t": "2026-12-28T08:56:52Z",
+   "titulo": "Aba Perguntar",
+   "itens": [
+    "A aba Perguntar agora entende a pergunta do seu jeito, lembra da conversa e avisa quando a resposta não vem do catálogo do jogo."
+   ]
+  },
+  {
    "t": "2026-12-28T07:48:15Z",
    "programa": "2.3.58",
    "titulo": "Albion Overlay 2.3.58: leitura dos portais da Estrada",
