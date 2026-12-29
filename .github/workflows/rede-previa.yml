@@ -5,7 +5,28 @@ on:
 permissions:
   contents: read
 jobs:
-  previa:
+  rede:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8766 >/dev/null 2>&1 &
+          sleep 2
+          FOTOS=/tmp/fotos node tests/rede.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos
+          path: /tmp/fotos
+          retention-days: 3
+  site:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -19,14 +40,4 @@ jobs:
       - run: |
           python3 -m http.server 8766 >/dev/null 2>&1 &
           sleep 2
-          FOTOS=/tmp/fotos node tests/rede.js
-      - run: |
-          python3 -m http.server 8766 >/dev/null 2>&1 &
-          sleep 2
           node tests/rodar.js
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fotos
-          path: /tmp/fotos
-          retention-days: 3
