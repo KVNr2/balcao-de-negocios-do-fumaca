@@ -521,7 +521,7 @@ function livepAplicar(j,nuvem){
   }
   if(!n) return;
   for(const [tg,ks] of toc) try{ dropOutliers(tg,ks); }catch(e){}
-  /* a memória das leituras (CROWD_MEM, SB_MEM) não é apagada aqui: o preço novo fica em LIVEP.ovr e é aplicado por cima dela em toda leitura.
+  /* a memória das leituras (CROWD_MEM, SBG) não é apagada aqui: o preço novo fica em LIVEP.ovr e é aplicado por cima dela em toda leitura.
      Apagar fazia a aba Mercado Negro reler tudo a cada preço visto no jogo (7.600 leituras em 20 min, 28/12/2026) */
   LIVEP.n+=n; LIVEP.fonte=nuvem?"nuvem":"jogo";
   if(LIVEP.ovr.size>5000){ const o=[...LIVEP.ovr].sort((x,y)=>x[1].t-y[1].t); for(let i=0;i<o.length-4000;i++) LIVEP.ovr.delete(o[i][0]); }
@@ -660,7 +660,51 @@ async function crowdMerge(url,j,strict){
 }
 /* Preços só do Supabase (Albion Overlay), sem passar pela API pública: usado pelo Mercado Negro.
    Devolve as linhas de market_latest (menor venda, maior pedido de compra, médias de 7 e 30 dias) dos itens, cidades e qualidades pedidos. */
-const SB_MEM=new Map(), SB_PEND=new Map();   // SB_PEND: leituras em andamento, para vários pedidos iguais ao mesmo tempo virarem um só
+const SB_PEND=new Map();   // leituras em andamento, para vários pedidos iguais ao mesmo tempo virarem um só
+/* Preços guardados (29/12/2026): cada pedaço já lido fica na memória e no navegador (IndexedDB "albion-precos") e só é relido inteiro uma vez por dia.
+   No meio disso o site pede ao banco só as linhas que mudaram. Antes a aba Mercado Negro baixava 168 mil linhas (4,5 MB) ao abrir e de novo a cada 5 min,
+   e em 5 min mudam umas 300. Um preço pode chegar ao banco com hora de até ~2 h atrás (varredura): por isso a conferência funda, a cada 15 min, volta 3 h. */
+const SBG={mem:new Map(),porItem:new Map(),visto:0,db:null,pronto:null,conf:null,INTEIRA:24*3600e3,FUNDA:15*60e3,FOLGA_F:3*3600e3,FOLGA_R:30*60e3,PAGS:40};
+const sbgMs=d=>d?(Date.parse(d)||0):0;
+/* hora de referência: nunca adiante do último preço visto no banco, para um relógio de PC adiantado não pular mudanças */
+const sbgHora=()=>SBG.visto?Math.min(Date.now(),SBG.visto):Date.now();
+function sbgLinha(e,r){ e.m.set(r.item_id+"|"+r.city+"|"+r.quality,r); const t=Math.max(sbgMs(r.sell_min_at),sbgMs(r.buy_max_at)); if(t>SBG.visto&&t<Date.now()+864e5) SBG.visto=t; }
+function sbgPoe(key,ids,locs,quals,rows,t,s){
+  sbgTira(key); const e={key,ids,locs:new Set(locs),quals:new Set(quals.map(Number)),m:new Map(),t,s,r:s};   /* t: leitura inteira; s: conferência funda; r: conferência rápida (horas do banco em s e r) */
+  for(const r of rows) sbgLinha(e,r); SBG.mem.set(key,e);
+  for(const i of ids){ let l=SBG.porItem.get(i); if(!l) SBG.porItem.set(i,l=new Set()); l.add(e); } return e;
+}
+function sbgTira(key){ const e=SBG.mem.get(key); if(!e) return; SBG.mem.delete(key); for(const i of e.ids){ const l=SBG.porItem.get(i); if(l) l.delete(e); } }
+const SBG_COL=["item_id","quality","city","sell_min","sell_min_at","sell_amt","buy_max","buy_max_at","buy_amt","avg7","avg7_n","avg30","avg30_n"];
+function sbgGrava(es){ if(!SBG.db||!es.length) return; try{ const st=SBG.db.transaction("p","readwrite").objectStore("p"); for(const e of es) st.put({k:e.key,ids:e.ids,locs:[...e.locs],quals:[...e.quals],t:e.t,s:e.s,l:[...e.m.values()].map(r=>SBG_COL.map(c=>r[c]))}); }catch(x){} }
+function sbgAbre(){ return SBG.pronto||(SBG.pronto=(async()=>{
+  try{
+    const db=await new Promise((ok,no)=>{ const r=indexedDB.open("albion-precos",1); r.onupgradeneeded=()=>r.result.createObjectStore("p",{keyPath:"k"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); r.onblocked=()=>no(new Error("ocupado")); setTimeout(()=>no(new Error("demorou")),3000); });
+    const tudo=await new Promise((ok,no)=>{ const q=db.transaction("p").objectStore("p").getAll(); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); setTimeout(()=>no(new Error("demorou")),5000); });
+    SBG.db=db; const agora=Date.now(), velhos=[];
+    for(const g of tudo){ if(!(agora-g.t<SBG.INTEIRA)||g.t>agora+6e4){ velhos.push(g.k); continue; }
+      const e=sbgPoe(g.k,g.ids,g.locs,g.quals,g.l.map(v=>{ const o={}; SBG_COL.forEach((c,i)=>o[c]=v[i]); return o; }),g.t,g.s); e.r=0; }   /* r=0: veio do disco, precisa de conferência funda antes de valer */
+    if(velhos.length){ const st=db.transaction("p","readwrite").objectStore("p"); velhos.forEach(k=>st.delete(k)); }
+  }catch(e){ /* sem IndexedDB (janela anônima, disco cheio): vale só a memória */ }
+})()); }
+/* confere no banco o que mudou desde a última vez e aplica em todos os pedaços guardados */
+function sbgConfere(base,hd){ return SBG.conf||(SBG.conf=(async()=>{
+  const es=[...SBG.mem.values()]; if(!es.length) return;
+  const hora=sbgHora(), s=Math.min(...es.map(e=>e.s)), funda=hora-s>SBG.FUNDA||es.some(e=>!e.r)||Date.now()-(SBG.ultF||0)>SBG.FUNDA, de=funda?s-SBG.FOLGA_F:Math.min(...es.map(e=>e.r))-SBG.FOLGA_R;
+  const x=new Date(de).toISOString(), qs=`&or=(sell_min_at.gt.${x},buy_max_at.gt.${x})&order=item_id,city,quality&limit=1000&offset=`, rows=[];
+  for(let n=0;;n++){
+    if(n>=SBG.PAGS){ for(const e of es) sbgTira(e.key); return; }   /* mudou coisa demais: sai mais barato ler inteiro só o que está na tela */
+    await sbSlot(); let j; try{ j=await sbGet(base+qs+n*1000,hd); } finally{ sbFree(); }
+    rows.push(...j); if(j.length<1000) break;
+  }
+  const mud=new Set();
+  for(const r of rows) for(const e of SBG.porItem.get(r.item_id)||[]) if(e.locs.has(r.city)&&e.quals.has(+r.quality)){
+    const v=e.m.get(r.item_id+"|"+r.city+"|"+r.quality); if(v&&v.sell_min_at===r.sell_min_at&&v.buy_max_at===r.buy_max_at&&v.sell_min===r.sell_min&&v.buy_max===r.buy_max) continue; sbgLinha(e,r); mud.add(e); }
+  for(const e of es){ e.r=hora; if(funda) e.s=hora; }
+  if(funda){ SBG.ultF=Date.now(); for(const e of es) e.sujo=e.sujo||mud.has(e); sbgGrava(es.filter(e=>e.sujo||e.s-(e.g||0)>3600e3).map(e=>{ e.sujo=false; e.g=e.s; return e; })); }
+  else for(const e of mud) e.sujo=true;
+  SBG.ult=Date.now();
+})().finally(()=>{ SBG.conf=null; })); }
 /* Leitura do Supabase com limite de tempo (SB_TIMEOUT ms) e até 3 tentativas (pausa 0,7 s/1,5 s) em caso de 5xx/429/travamento;
    se ainda falhar, lança erro e quem chamou desvia o resto para a API pública, em vez de ficar parado. */
 let SB_TIMEOUT=12e3;
@@ -689,14 +733,21 @@ async function sbRows(ids,locs,quals=[1]){
   const base=cfg.url.replace(/\/$/,"")+"/rest/v1/market_latest?select=item_id,quality,city,sell_min,sell_min_at,sell_amt,buy_max,buy_max_at,buy_amt,avg7,avg7_n,avg30,avg30_n";
   const out=[], parts=[], per=sbPorParte(locs.length,quals.length); for(let i=0;i<ids.length;i+=per) parts.push(ids.slice(i,i+per));
   const hd={apikey:cfg.key,Authorization:"Bearer "+cfg.key};
+  await sbgAbre();
+  /* algo do que foi pedido já está guardado: confere as mudanças se a última conferência passou de 45 s (10 s no "Atualizar preços", para pedidos seguidos não repetirem) */
+  const ja=parts.map(p=>SBG.mem.get(p.join(",")+"|"+locs.join(",")+"|"+quals.join(","))).filter(Boolean);
+  if(ja.length&&(ja.some(e=>!e.r)||!(Date.now()-(SBG.ult||0)<(FORCE?10e3:45e3)))){
+    /* banco fora do ar: o guardado conferido há menos de 30 min ainda serve; mais velho que isso, dá erro como antes */
+    try{ await sbgConfere(base,hd); }catch(e){ if(ja.some(e=>!e.r)||!(Date.now()-(SBG.ult||0)<30*60e3)) throw e; }
+  }
   await Promise.all(parts.map(async part=>{
-    const key=part.join(",")+"|"+locs.join(",")+"|"+quals.join(","); const hit=SB_MEM.get(key);
-    if(hit&&Date.now()-hit.t<(FORCE?10e3:45e3)){ out.push(...hit.r); return; }   /* "Atualizar preços" ignora a memória, menos a de poucos segundos atrás: vários tipos pedem a mesma lista de materiais em seguida */
+    const key=part.join(",")+"|"+locs.join(",")+"|"+quals.join(","), g=SBG.mem.get(key);
+    if(g&&Date.now()-g.t<SBG.INTEIRA){ out.push(...g.m.values()); return; }
     const junto=SB_PEND.get(key); if(junto){ out.push(...await junto); return; }
     const ler=(async()=>{
     const qs=`&item_id=in.(${part.map(encodeURIComponent).join(",")})&city=in.(${locs.map(encodeURIComponent).join(",")})&quality=in.(${quals.join(",")})&order=item_id,city,quality&limit=1000`;
-    const rows=[]; for(let off=0;off<10000;off+=1000){ await sbSlot(); let j; try{ j=await sbGet(base+qs+"&offset="+off,hd); } finally{ sbFree(); } rows.push(...j); if(j.length<1000) break; }
-    SB_MEM.set(key,{t:Date.now(),r:rows}); return rows; })();
+    const t=Date.now(), rows=[]; for(let off=0;off<10000;off+=1000){ await sbSlot(); let j; try{ j=await sbGet(base+qs+"&offset="+off,hd); } finally{ sbFree(); } rows.push(...j); if(j.length<1000) break; }
+    const e=sbgPoe(key,part,locs,quals,rows,t,0); e.s=e.r=e.g=Math.min(t,sbgHora()); if(!SBG.ult) SBG.ult=t; sbgGrava([e]); return rows; })();
     SB_PEND.set(key,ler); try{ out.push(...await ler); } finally{ SB_PEND.delete(key); }
   }));
   livepSbRows(out,ids,locs,quals);
