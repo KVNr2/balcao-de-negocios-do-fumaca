@@ -537,9 +537,23 @@
   /* ---- ciclo de presenca ---- */
   /* sala parada (10 consultas sem ninguém entrar, sair ou mudar e com todas as ligações fechadas): consulta a cada 2,5 s.
      Qualquer novidade volta para o ritmo normal. A presença no banco vale 20 s, então há folga. */
+  /* O banco só diz quem está na sala; o áudio vai direto entre as pessoas. Banco lento tira gente da lista (20 s sem responder) com a conversa
+     funcionando (28/12/2026). Então quem sumiu da lista só sai quando o áudio dele também para: enquanto chegam dados pela ligação, fica. */
+  function viva(c){ return !!c && c.ok && c.pc.connectionState === "connected"; }
+  function segura(id){
+    var c = conns[id]; if(!viva(c)) return false;
+    if(!c.falta) c.falta = { b: -1, vivo: Date.now() };
+    var f = c.falta;
+    c.pc.getStats().then(function(st){
+      var b = 0; st.forEach(function(r){ if(r.type === "candidate-pair") b += (r.bytesReceived || 0) + (r.responsesReceived || 0) + (r.requestsReceived || 0); });
+      if(b !== f.b){ f.b = b; f.vivo = Date.now(); }
+    }).catch(function(){});
+    return Date.now() - f.vivo < 5000;
+  }
   function agendarSync(g, demora){
     if(g !== gen || !dentro) return;
-    var espera = Math.max(150, (calmos >= 10 ? POLL_CALMO : POLL) - (demora || 0));
+    /* banco com erro: espera cada vez mais (até 15 s), para não piorar a sobrecarga */
+    var espera = falhas ? Math.min(15000, 1500 * Math.pow(2, falhas - 1)) : Math.max(150, (calmos >= 10 ? POLL_CALMO : POLL) - (demora || 0));
     timer = setTimeout(function(){ sync(g); }, espera);
   }
   function sync(g){
@@ -552,7 +566,9 @@
       falhas = 0;
       if(!r || !r.ok){ sair(r && r.err === "cheia" ? "A sala esta cheia (maximo de " + MAX + " pessoas)." : ((r && r.err) || "Perdi a conexao com a sala.")); return; }
       var antesIds = pessoas.map(function(p){ return p.eu; });
-      var antes = pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join(); pessoas = r.pessoas || [];
+      var antes = pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join(); var lista = r.pessoas || [], na = {}; lista.forEach(function(p){ na[p.eu] = 1; if(conns[p.eu]) conns[p.eu].falta = null; });
+      var segurando = pessoas.filter(function(p){ return p.eu !== eu && !na[p.eu] && segura(p.eu); });
+      pessoas = lista.concat(segurando);
       var depoisIds = pessoas.map(function(p){ return p.eu; });
       var ids = {}; pessoas.forEach(function(p){ ids[p.eu] = 1; });
       Object.keys(conns).forEach(function(k){ if(!ids[k]) fecharConn(k); });
@@ -574,10 +590,12 @@
       var mudou = antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join();
       if(mudou){ desenharGente(); desenharCanais(); }
       var ligando = pessoas.some(function(p){ return p.eu !== eu && !(conns[p.eu] && conns[p.eu].ok); });
-      calmos = mudou || ligando || (r.sinais || []).length ? 0 : calmos + 1;
+      calmos = mudou || ligando || segurando.length || (r.sinais || []).length ? 0 : calmos + 1;
       $("vzSt").textContent = pessoas.length + (pessoas.length === 1 ? " pessoa na sala" : " pessoas na sala"); $("vzSt").classList.add("on");
       if(Date.now() - usadoT > 300000){ usadoT = Date.now(); rpc("voz_usar", { p_sala: sala, p_eu: eu, p_privada: privadaNova }).then(listarCanais).catch(function(){}); }
-    }).catch(function(e){ if(g === gen && dentro && ++falhas >= 4){ sair("Nao consegui falar com o servidor das salas (" + ((e && e.message) || "erro") + "). Tente de novo em instantes."); } }).then(function(){ syncando = false; if(g === gen && dentro) agendarSync(g, Date.now() - t0); });
+    }).catch(function(e){ if(!(g === gen && dentro)) return; falhas++;
+      if(Object.keys(conns).some(function(k){ return viva(conns[k]); })){ $("vzSt").textContent = "servidor lento, a conversa continua"; return; }
+      if(falhas >= 4){ sair("Nao consegui falar com o servidor das salas (" + ((e && e.message) || "erro") + "). Tente de novo em instantes."); } }).then(function(){ syncando = false; if(g === gen && dentro) agendarSync(g, Date.now() - t0); });
   }
 
   /* ---- tela (interface) ---- */

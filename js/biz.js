@@ -120,7 +120,7 @@ async function ensureBM1(g,only=0){
 /* o que já foi carregado envelhece: ao abrir ou refazer a lista, relê as ordens do Mercado Negro (o valor mais recente vale) sem apagar a tela */
 function bmStaleCheck(g,only){
   const lks=(g==="*"&&!only)?[8,7,6,5,4].map(t=>[t,bmLk(g,t)]):[[only,bmLk(g,only)]];
-  for(const [t,lk] of lks){ if(!BM_LOADED.has(lk)||BM_REF[lk]||Date.now()-(BM_TS[lk]||0)<45e3) continue;
+  for(const [t,lk] of lks){ if(!BM_LOADED.has(lk)||BM_REF[lk]||Date.now()-(BM_TS[lk]||0)<5*60e3) continue;   /* os preços que mudam chegam sozinhos a cada 20 s (nuvemCiclo) e na hora pelo jogo; a releitura inteira é só a garantia */
     BM_REF[lk]=(g==="*"&&t?ensureBMTop(t,lk):ensureBM1(g,t||0)).catch(()=>false).finally(()=>{ delete BM_REF[lk]; }).then(ok=>{ if(ok&&!Object.keys(BM_REF).length) renderBM(true); }); }
 }
 /* T2 e T3 não estão na tabela de foco: estimativa pela razão entre tiers (cerca de 1,75 por tier) */

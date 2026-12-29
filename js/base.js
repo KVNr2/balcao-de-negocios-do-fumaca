@@ -521,7 +521,9 @@ function livepAplicar(j,nuvem){
   }
   if(!n) return;
   for(const [tg,ks] of toc) try{ dropOutliers(tg,ks); }catch(e){}
-  CROWD_MEM.clear(); SB_MEM.clear(); LIVEP.n+=n; LIVEP.fonte=nuvem?"nuvem":"jogo";
+  /* a memória das leituras (CROWD_MEM, SB_MEM) não é apagada aqui: o preço novo fica em LIVEP.ovr e é aplicado por cima dela em toda leitura.
+     Apagar fazia a aba Mercado Negro reler tudo a cada preço visto no jogo (7.600 leituras em 20 min, 28/12/2026) */
+  LIVEP.n+=n; LIVEP.fonte=nuvem?"nuvem":"jogo";
   if(LIVEP.ovr.size>5000){ const o=[...LIVEP.ovr].sort((x,y)=>x[1].t-y[1].t); for(let i=0;i<o.length-4000;i++) LIVEP.ovr.delete(o[i][0]); }
   if(ch) livepAgenda();   /* só redesenha se algum valor mudou de verdade */
 }
@@ -658,7 +660,7 @@ async function crowdMerge(url,j,strict){
 }
 /* Preços só do Supabase (Albion Overlay), sem passar pela API pública: usado pelo Mercado Negro.
    Devolve as linhas de market_latest (menor venda, maior pedido de compra, médias de 7 e 30 dias) dos itens, cidades e qualidades pedidos. */
-const SB_MEM=new Map();
+const SB_MEM=new Map(), SB_PEND=new Map();   // SB_PEND: leituras em andamento, para vários pedidos iguais ao mesmo tempo virarem um só
 /* Leitura do Supabase com limite de tempo (SB_TIMEOUT ms) e até 3 tentativas (pausa 0,7 s/1,5 s) em caso de 5xx/429/travamento;
    se ainda falhar, lança erro e quem chamou desvia o resto para a API pública, em vez de ficar parado. */
 let SB_TIMEOUT=12e3;
@@ -689,10 +691,13 @@ async function sbRows(ids,locs,quals=[1]){
   const hd={apikey:cfg.key,Authorization:"Bearer "+cfg.key};
   await Promise.all(parts.map(async part=>{
     const key=part.join(",")+"|"+locs.join(",")+"|"+quals.join(","); const hit=SB_MEM.get(key);
-    if(hit&&Date.now()-hit.t<45e3&&!FORCE){ out.push(...hit.r); return; }
+    if(hit&&Date.now()-hit.t<(FORCE?10e3:45e3)){ out.push(...hit.r); return; }   /* "Atualizar preços" ignora a memória, menos a de poucos segundos atrás: vários tipos pedem a mesma lista de materiais em seguida */
+    const junto=SB_PEND.get(key); if(junto){ out.push(...await junto); return; }
+    const ler=(async()=>{
     const qs=`&item_id=in.(${part.map(encodeURIComponent).join(",")})&city=in.(${locs.map(encodeURIComponent).join(",")})&quality=in.(${quals.join(",")})&order=item_id,city,quality&limit=1000`;
     const rows=[]; for(let off=0;off<10000;off+=1000){ await sbSlot(); let j; try{ j=await sbGet(base+qs+"&offset="+off,hd); } finally{ sbFree(); } rows.push(...j); if(j.length<1000) break; }
-    SB_MEM.set(key,{t:Date.now(),r:rows}); out.push(...rows);
+    SB_MEM.set(key,{t:Date.now(),r:rows}); return rows; })();
+    SB_PEND.set(key,ler); try{ out.push(...await ler); } finally{ SB_PEND.delete(key); }
   }));
   livepSbRows(out,ids,locs,quals);
   return out;
