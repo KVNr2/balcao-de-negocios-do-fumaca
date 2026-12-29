@@ -12,7 +12,7 @@ const LIB = { ativo: true, logado: true, status: "liberado", admin: false, email
 
 async function pagina(b, conta, op = {}) {
   const c = await b.newContext({ viewport: { width: op.w || 1440, height: op.h || 900 }, hasTouch: !!op.toque, isMobile: !!op.toque, deviceScaleFactor: op.toque ? 2 : 1 });
-  const p = await c.newPage(), x = { p, c, erros: [], pedidos: 0, auth: [], conta, falha: 0 };
+  const p = await c.newPage(), x = { p, c, erros: [], pedidos: 0, auth: [], conta, falha: 0, semLogin: !!op.semLogin };
   p.on("pageerror", e => x.erros.push(e.message));
   await p.route(/^https:\/\//, r => /fonts\.(googleapis|gstatic)\.com/.test(r.request().url()) && FOTOS ? r.continue() : r.abort());
   await p.route("**/api/v2/stats/**", r => r.fulfill({ json: [] }));
@@ -78,7 +78,7 @@ const vb = p => p.evaluate(() => document.getElementById("rdSvg").getAttribute("
     conf("erro do banco vira aviso e a rede volta depois", !x.erros.length, x.erros); await x.c.close(); }
   { const x = await pagina(b, LIB, { vazia: true }); await x.p.waitForFunction(() => /Nenhuma ligação/.test(document.getElementById("rdSt")?.textContent || "")); conf("rede vazia explica como ela se enche", await x.p.evaluate(() => /Albion Overlay/.test(document.getElementById("rdVz").textContent) && !document.getElementById("rdVz").hidden), 0); await x.c.close(); }
 
-  { const x = await pagina(b, LIB, { hash: "#avalon", antes: () => { if (!localStorage.getItem("rede:pos")) localStorage.setItem("rede:pos", '{"v":2,"p":{"TNL-001":{"x":1,"y":1}},"l":{}}'); } }); await x.p.waitForTimeout(800); x.semLogin = true; await x.p.click("#t-rede");
+  { const x = await pagina(b, LIB, { hash: "#avalon", semLogin: true, antes: () => { if (!localStorage.getItem("rede:pos")) localStorage.setItem("rede:pos", '{"v":2,"p":{"TNL-001":{"x":1,"y":1}},"l":{}}'); } }); await x.p.waitForTimeout(800); await x.p.click("#t-rede");
     await x.p.waitForFunction(() => /sem resposta/.test(document.getElementById("rdSt")?.textContent || "")); const g = await x.p.evaluate(() => !!localStorage.getItem("rede:pos")); conf("login sem resposta não apaga o desenho guardado", g && !x.pedidos, [g, x.pedidos]); await x.c.close(); }
 
   /* 4. celular: cabe na tela, dois dedos aproximam */
