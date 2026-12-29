@@ -157,6 +157,8 @@ html.em-atual .av-card{margin:0}
 
       <button role="tab" id="t-avalon" aria-controls="p-avalon" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v5.5M12 15v5.5M3.5 12H9M15 12h5.5"/></svg><span class="tl">Avalon</span><em class="fl">Estradas</em></button>
 
+      <button role="tab" id="t-rede" aria-controls="p-rede" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8.5 6.5l7 1M7 8.3l1.4 7.2M16.6 10.1l-5.8 6.2"/></svg><span class="tl">Rede</span><em class="fl">Portais abertos</em></button>
+
       <button role="tab" id="t-portais" aria-controls="p-portais" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="6" ry="8.5"/><path d="M12 7.5c1.8 1.2 2.5 2.8 2.5 4.5S13.8 15.3 12 16.5"/><path d="M4 20.5h16"/></svg><span class="tl">Portais</span><em class="fl">Terras Ancestrais</em></button>
 
       <span class="grp" aria-hidden="true">Combate</span>
@@ -932,6 +934,18 @@ html.em-atual .av-card{margin:0}
     <div class="tbl"><table id="ckTable" class="nosort"></table></div>
 
     <p class="tiny muted">Taxa da estação estimada pela nutrição: a da comida vem do jogo; a da poção é a soma da nutrição dos ingredientes, por poção. Confira o valor que aparece no jogo.</p>
+
+  </section>
+
+
+
+  <!-- REDE -->
+
+  <section class="panel" id="p-rede" role="tabpanel" aria-labelledby="t-rede" hidden>
+
+    <p class="aside">Os portais da Estrada de Avalon que a guilda já passou ou leu, com o tempo que falta para cada um fechar, e o caminho a pé até a cidade mais perto. Entram sozinhos, pelo Albion Overlay de quem está jogando. Arraste para andar, aproxime com a roda do mouse ou com dois dedos, e segure um mapa para mudar ele de lugar.</p>
+
+    <div id="rdCorpo"></div>
 
   </section>
 
@@ -2107,6 +2121,8 @@ html.em-atual .av-card{margin:0}
 <script src="js/avalon.js?v=8ac89b4b"></script>
 
 <script src="js/portais.js?v=8ac89b4b"></script>
+
+<script src="js/rede.js?v=8ac89b4b"></script>
 
 <script src="js/oficina.js?v=8ac89b4b"></script>
 
