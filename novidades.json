@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-29T21:51:09Z",
+   "programa": "3.0.1",
+   "titulo": "Albion Overlay 3.0.1: sem abrir como Administrador",
+   "itens": [
+    "O overlay não roda mais como Administrador. O Windows só pede a permissão uma vez, na instalação, para o programa ler a rede do jogo.",
+    "Quem já tem o overlay não precisa fazer nada: a atualização ajusta tudo, inclusive o Iniciar com o Windows.",
+    "Se uma versão nova não abrir no seu PC, a anterior volta sozinha.",
+    "Os ícones no minimapa (baús de Avalon, Safari e Lair) agora vêm com 90% de opacidade. Antes eram 60%. Quem escolheu outro valor continua com o seu, e dá para mudar em Ajustes."
+   ]
+  },
+  {
    "t": "2026-12-29T20:49:56Z",
    "programa": "3.0.0",
    "titulo": "Albion Overlay 3.0: janela própria e portais de Avalon com aviso",
