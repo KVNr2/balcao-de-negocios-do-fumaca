@@ -26,7 +26,7 @@ async function pagina(b, conta, op = {}) {
   return x;
 }
 const pronta = p => p.waitForFunction(() => document.querySelectorAll("#rdSvg .rd-n").length > 0, null, { timeout: 60000 });
-const foto = async (p, nome) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await p.screenshot({ path: path.join(FOTOS, nome + ".png") }); } };
+const foto = async (p, nome) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await p.screenshot({ path: path.join(FOTOS, nome + ".jpg"), type: "jpeg", quality: 82 }); } };
 const vb = p => p.evaluate(() => document.getElementById("rdSvg").getAttribute("viewBox").split(" ").map(Number));
 
 (async () => {

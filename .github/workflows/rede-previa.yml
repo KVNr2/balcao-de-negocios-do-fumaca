@@ -21,11 +21,7 @@ jobs:
           sleep 2
           FOTOS=/tmp/fotos node tests/rede.js
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fotos
-          path: /tmp/fotos
-          retention-days: 3
+        run: for f in /tmp/fotos/*; do echo "FOTO $(basename $f)"; base64 -w 4000 $f; echo FIMFOTO; done
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 15
