@@ -664,7 +664,7 @@ const SB_PEND=new Map();   // leituras em andamento, para vários pedidos iguais
 /* Preços guardados (29/12/2026): cada pedaço já lido fica na memória e no navegador (IndexedDB "albion-precos") e só é relido inteiro uma vez por dia.
    No meio disso o site pede ao banco só as linhas que mudaram. Antes a aba Mercado Negro baixava 168 mil linhas (4,5 MB) ao abrir e de novo a cada 5 min,
    e em 5 min mudam umas 300. Um preço pode chegar ao banco com hora de até ~2 h atrás (varredura): por isso a conferência funda, a cada 15 min, volta 3 h. */
-const SBG={mem:new Map(),porItem:new Map(),visto:0,db:null,pronto:null,conf:null,INTEIRA:24*3600e3,FUNDA:15*60e3,FOLGA_F:3*3600e3,FOLGA_R:30*60e3,PAGS:40};
+const SBG={mem:new Map(),porItem:new Map(),visto:0,db:null,pronto:null,conf:null,INTEIRA:24*3600e3,FUNDA:15*60e3,FOLGA_F:3*3600e3,FOLGA_R:30*60e3,PAGS:90,POUCO:30e3};
 const sbgMs=d=>d?(Date.parse(d)||0):0;
 /* hora de referência: nunca adiante do último preço visto no banco, para um relógio de PC adiantado não pular mudanças */
 const sbgHora=()=>SBG.visto?Math.min(Date.now(),SBG.visto):Date.now();
@@ -691,6 +691,8 @@ function sbgAbre(){ return SBG.pronto||(SBG.pronto=(async()=>{
 function sbgConfere(base,hd){ return SBG.conf||(SBG.conf=(async()=>{
   const es=[...SBG.mem.values()]; if(!es.length) return;
   const hora=sbgHora(), s=Math.min(...es.map(e=>e.s)), funda=hora-s>SBG.FUNDA||es.some(e=>!e.r)||Date.now()-(SBG.ultF||0)>SBG.FUNDA, de=funda?s-SBG.FOLGA_F:Math.min(...es.map(e=>e.r))-SBG.FOLGA_R;
+  /* pouca coisa guardada (sem o Mercado Negro): a conferência funda traz ~20 mil linhas do banco todo, então reler só o que se usa gasta menos */
+  if(funda&&es.reduce((n,e)=>n+e.m.size,0)<SBG.POUCO){ for(const e of es) sbgTira(e.key); return; }
   const x=new Date(de).toISOString(), qs=`&or=(sell_min_at.gt.${x},buy_max_at.gt.${x})&order=item_id,city,quality&limit=1000&offset=`, rows=[];
   for(let n=0;;n++){
     if(n>=SBG.PAGS){ for(const e of es) sbgTira(e.key); return; }   /* mudou coisa demais: sai mais barato ler inteiro só o que está na tela */
@@ -733,7 +735,7 @@ async function sbRows(ids,locs,quals=[1]){
   const base=cfg.url.replace(/\/$/,"")+"/rest/v1/market_latest?select=item_id,quality,city,sell_min,sell_min_at,sell_amt,buy_max,buy_max_at,buy_amt,avg7,avg7_n,avg30,avg30_n";
   const out=[], parts=[], per=sbPorParte(locs.length,quals.length); for(let i=0;i<ids.length;i+=per) parts.push(ids.slice(i,i+per));
   const hd={apikey:cfg.key,Authorization:"Bearer "+cfg.key};
-  await sbgAbre();
+  await sbgAbre(); const novos=[];
   /* algo do que foi pedido já está guardado: confere as mudanças se a última conferência passou de 45 s (10 s no "Atualizar preços", para pedidos seguidos não repetirem) */
   const ja=parts.map(p=>SBG.mem.get(p.join(",")+"|"+locs.join(",")+"|"+quals.join(","))).filter(Boolean);
   if(ja.length&&(ja.some(e=>!e.r)||!(Date.now()-(SBG.ult||0)<(FORCE?10e3:45e3)))){
@@ -747,9 +749,10 @@ async function sbRows(ids,locs,quals=[1]){
     const ler=(async()=>{
     const qs=`&item_id=in.(${part.map(encodeURIComponent).join(",")})&city=in.(${locs.map(encodeURIComponent).join(",")})&quality=in.(${quals.join(",")})&order=item_id,city,quality&limit=1000`;
     const t=Date.now(), rows=[]; for(let off=0;off<10000;off+=1000){ await sbSlot(); let j; try{ j=await sbGet(base+qs+"&offset="+off,hd); } finally{ sbFree(); } rows.push(...j); if(j.length<1000) break; }
-    const e=sbgPoe(key,part,locs,quals,rows,t,0); e.s=e.r=e.g=Math.min(t,sbgHora()); if(!SBG.ult) SBG.ult=t; sbgGrava([e]); return rows; })();
+    const e=sbgPoe(key,part,locs,quals,rows,t,0); e.s=e.r=e.g=Math.min(t,sbgHora()); novos.push(e); if(!SBG.ult) SBG.ult=SBG.ultF=t; sbgGrava([e]); return rows; })();
     SB_PEND.set(key,ler); try{ out.push(...await ler); } finally{ SB_PEND.delete(key); }
   }));
+  for(const e of novos) e.s=e.r=e.g=Math.min(e.t,sbgHora());   /* só no fim da leitura se conhece o preço mais novo do banco */
   livepSbRows(out,ids,locs,quals);
   return out;
 }
