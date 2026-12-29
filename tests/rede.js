@@ -17,7 +17,7 @@ async function pagina(b, conta, op = {}) {
   await p.route(/^https:\/\//, r => /fonts\.(googleapis|gstatic)\.com/.test(r.request().url()) && FOTOS ? r.continue() : r.abort());
   await p.route("**/api/v2/stats/**", r => r.fulfill({ json: [] }));
   await p.route("**/rest/v1/**", r => r.fulfill({ json: [] }));
-  await p.route("**/rest/v1/rpc/login_status", r => r.fulfill({ json: x.conta }));
+  await p.route("**/rest/v1/rpc/login_status", r => x.semLogin ? r.abort() : r.fulfill({ json: x.conta }));
   await p.route("**/rest/v1/rpc/avalon_conexoes", r => { x.pedidos++; x.auth.push(r.request().headers().authorization || "");
     return x.falha ? r.fulfill({ status: x.falha, json: {} }) : r.fulfill({ json: op.vazia ? [] : linhas() }); });
   if (conta.logado) await p.addInitScript(() => localStorage.setItem("fumaca:sessao", JSON.stringify({ access: "a.b.c", refresh: "r", exp: 4e9 })));
@@ -26,7 +26,7 @@ async function pagina(b, conta, op = {}) {
   return x;
 }
 const pronta = p => p.waitForFunction(() => document.querySelectorAll("#rdSvg .rd-n").length > 0, null, { timeout: 60000 });
-const foto = async (p, nome) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await p.screenshot({ path: path.join(FOTOS, nome + ".jpg"), type: "jpeg", quality: 82 }); } };
+const foto = async (p, nome, so) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await (so ? p.locator(so) : p).screenshot({ path: path.join(FOTOS, nome + ".jpg"), type: "jpeg", quality: 82 }); } };
 const vb = p => p.evaluate(() => document.getElementById("rdSvg").getAttribute("viewBox").split(" ").map(Number));
 
 (async () => {
@@ -45,7 +45,7 @@ const vb = p => p.evaluate(() => document.getElementById("rdSvg").getAttribute("
       l.forEach((a, i) => l.slice(i + 1).forEach(c => { if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 3 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 5) n++; })); return n; });
     conf("nomes não ficam um em cima do outro", bate <= 1, bate);
     /* zoom, arrastar, procurar, centralizar */
-    const v0 = await vb(p); await p.click("#rdMenos"); await p.click("#rdMenos"); await p.click("#rdMenos"); await p.click("#rdMenos"); await p.click("#rdMenos"); const v1 = await vb(p); await p.waitForTimeout(300); await foto(p, "2-computador-tudo");
+    const v0 = await vb(p), longe = async n => { for (let i = 0; i < n; i++) await p.click("#rdMenos"); }; await longe(2); await p.waitForTimeout(300); await foto(p, "2-computador-tudo", "#rdCorpo"); await longe(3); const v1 = await vb(p);
     conf("afastar aumenta a vista", v1[2] > v0[2] * 4, [v0, v1]);
     const bx = await p.locator("#rdSvg").boundingBox(); await p.mouse.move(bx.x + 300, bx.y + 200); await p.mouse.down(); await p.mouse.move(bx.x + 420, bx.y + 260, { steps: 5 }); await p.mouse.up(); const v2 = await vb(p);
     conf("arrastar anda pela rede", v2[0] < v1[0] && v2[1] < v1[1] && Math.abs(v2[2] - v1[2]) < 1, [v1, v2]);
@@ -77,6 +77,9 @@ const vb = p => p.evaluate(() => document.getElementById("rdSvg").getAttribute("
     await x.p.click("#t-rede"); await x.p.waitForFunction(() => /erro 500/.test(document.getElementById("rdSt")?.textContent || "")); x.falha = 0; await x.p.evaluate(() => document.getElementById("t-avalon").click()); await x.p.waitForTimeout(10500); await x.p.click("#t-rede"); await pronta(x.p);
     conf("erro do banco vira aviso e a rede volta depois", !x.erros.length, x.erros); await x.c.close(); }
   { const x = await pagina(b, LIB, { vazia: true }); await x.p.waitForFunction(() => /Nenhuma ligação/.test(document.getElementById("rdSt")?.textContent || "")); conf("rede vazia explica como ela se enche", await x.p.evaluate(() => /Albion Overlay/.test(document.getElementById("rdVz").textContent) && !document.getElementById("rdVz").hidden), 0); await x.c.close(); }
+
+  { const x = await pagina(b, LIB, { hash: "#avalon", antes: () => { if (!localStorage.getItem("rede:pos")) localStorage.setItem("rede:pos", '{"v":2,"p":{"TNL-001":{"x":1,"y":1}},"l":{}}'); } }); await x.p.waitForTimeout(800); x.semLogin = true; await x.p.click("#t-rede");
+    await x.p.waitForFunction(() => /sem resposta/.test(document.getElementById("rdSt")?.textContent || "")); const g = await x.p.evaluate(() => !!localStorage.getItem("rede:pos")); conf("login sem resposta não apaga o desenho guardado", g && !x.pedidos, [g, x.pedidos]); await x.c.close(); }
 
   /* 4. celular: cabe na tela, dois dedos aproximam */
   { const x = await pagina(b, LIB, { w: 390, h: 844, toque: true }), p = x.p; await pronta(p); await p.waitForTimeout(1500);

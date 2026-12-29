@@ -34,7 +34,7 @@ function rdJunta(l){ /* ligações do banco + caminhos a pé, no formato que o d
   return {mapas:nos,conexoes:l}; }
 
 /* ---------- acesso ---------- */
-var LG=window.FumacaLogin, visto=false;
+var LG=window.FumacaLogin, visto=false, respondeu=false; /* respondeu: o servidor já disse quem é a conta */
 function rdPode(e){ return !!e.logado&&(!e.ativo||e.status==="liberado"||e.admin===true); }
 function rdApaga(){ RD.j=null; RD.g=null; RD.pos={}; RD.lig={}; RD.vb=null; RD.sig=""; RD.t=0; RD.acha=null; Object.keys(RDW.anda).forEach(function(c){ RDW.anda[c](); }); RDW.feito={};
   try{ localStorage.removeItem("rede:pos"); }catch(e){} var sv=$("rdSvg"); if(sv){ sv.innerHTML=""; sv._h=sv._s=""; } }
@@ -59,7 +59,7 @@ function rdMonta(){ var p=$("p-rede"); if(p.dataset.ok) return; p.dataset.ok="1"
 function rdPuxa(){
   if(!LG) return Promise.resolve(); RD.t=Date.now();
   /* na primeira vez espera o servidor dizer quem é a conta; depois quem avisa é o login (aoMudar) */
-  return (visto?Promise.resolve(LG.estado()):LG.checar()).then(function(e){ visto=true;
+  return (visto?Promise.resolve(LG.estado()):LG.checar()).then(function(e){ if(!respondeu) throw new Error("login"); visto=true; /* sem resposta não é o mesmo que sem acesso: não apaga nada */
     if(!rdPode(e)){ rdFecha(e); return; }
     return Promise.all([LG.rpc("avalon_conexoes",{p_mapa:null}),rdMapas()]).then(function(r){
       if(!rdPode(LG.estado())) return; /* a conta saiu enquanto a resposta vinha */
@@ -426,7 +426,7 @@ new MutationObserver(function(){ if(!painel.hidden) renderRede(); }).observe(pai
 if(!painel.hidden) renderRede();
 setInterval(function(){ if(rdVisivel()) rdPuxa(); },CADA);
 document.addEventListener("visibilitychange",function(){ if(rdVisivel()&&Date.now()-RD.t>CADA) rdPuxa(); });
-if(LG) LG.aoMudar(function(e){ if(!rdPode(e)){ rdFecha(e); return; } if(!RD.j&&visto&&rdVisivel()) rdPuxa(); });
+if(LG) LG.aoMudar(function(e){ respondeu=true; if(!rdPode(e)){ rdFecha(e); return; } if(!RD.j&&visto&&rdVisivel()) rdPuxa(); });
 
 var css=document.createElement("style"); css.textContent=`
 .rd{display:flex;flex-direction:column;gap:10px}
