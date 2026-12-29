@@ -1,6 +1,16 @@
 {
  "itens": [
   {
+   "t": "2026-12-29T04:33:11Z",
+   "programa": "2.3.62",
+   "titulo": "Overlay 2.3.62: menos bloqueio do antivírus",
+   "itens": [
+    "O Windows Defender estava bloqueando o overlay por engano. Mudamos a forma como ele se instala, se atualiza e lê a tela para diminuir isso.",
+    "O programa agora mostra nome, autor e versão no Windows.",
+    "Se o seu overlay sumiu ou não abre, baixe de novo pelo site."
+   ]
+  },
+  {
    "t": "2026-12-28T15:27:09Z",
    "programa": "2.3.61",
    "titulo": "Albion Overlay 2.3.61: Rede em constelação e mapa de Avalon mais rápido",
