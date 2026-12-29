@@ -11,7 +11,7 @@
     document.documentElement.classList.add("dentro");
   }
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
-  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], lidos = [], verAcertos = false, poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], lidos = [], atalhos = [], atErro = "", verAcertos = false, poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
 
   /* uma aba por assunto; a escolhida fica no endereço (#portais), para voltar nela ao recarregar */
   var ABAS = [["contas", "Contas"], ["emails", "E-mails"], ["portais", "Portais"], ["bugs", "Bugs"]];
@@ -39,6 +39,8 @@
       .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=neq.lida&order=id.desc&limit=100"); })
       .then(function (r) { portais = r || []; poErro = ""; return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=eq.lida&order=id.desc&limit=1000"); })
       .then(function (r) { lidos = r || []; }).catch(function (e) { poErro = "Não consegui carregar os portais sem tempo (" + e.message + ")."; })
+      .then(function () { return get("avalon_atalho?select=resultado,por,criado_em&order=id.desc&limit=1000"); })
+      .then(function (r) { atalhos = r || []; atErro = ""; }).catch(function (e) { atErro = "Não consegui carregar os usos do atalho (" + e.message + ")."; })
       .then(function () { if (mapas || !portais.length && !lidos.length) return; return Promise.all(["data/avalon.json", "data/zones.json"].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); })).then(function (ls) { mapas = {}; ls.forEach(function (l) { l.forEach(function (m) { mapas[m.i] = m.n; }); }); }).catch(function () {}); })
       .then(function () { return get("bug_report?select=*&order=id.desc&limit=100"); })
       .then(function (r) { relatos = r || []; bugErro = ""; }).catch(function (e) { bugErro = "Não consegui carregar os relatos (" + e.message + ")."; });
@@ -90,6 +92,17 @@
     var l = d.leu || {}, t = "Tempo lido " + (COMO[l.como] || l.como || "?"); if (l.como === "sabida") return "O tempo já estava na Rede";
     return t + ", " + seg(l.antes) + " antes de atravessar, a " + (+l.dist || 0) + " m do portal" + (l.como === "clique" ? " (" + (+l.atraso || 0) + " ms depois do clique)" : "");
   }
+  /* usos do atalho de Avalon (avalonatalhorelato.go do overlay, da 3.0 em diante): quantos leram e quem usa */
+  var AT = { leu_tudo: ["leu o mapa e o tempo", "leram o mapa e o tempo"], so_nome: ["leu só o mapa", "leram só o mapa"], nada: ["não leu nada", "não leram nada"], ignorado: ["foi apertado durante outra leitura", "foram apertados durante outra leitura"], sem_mapa: ["leu, mas o overlay não sabia o mapa de saída", "leram, mas o overlay não sabia o mapa de saída"] };
+  function htmlAtalho(pessoa) {
+    var conta = function (l) { return Object.keys(AT).map(function (k) { var n = l.filter(function (r) { return r.resultado === k; }).length; return n ? n + " " + AT[k][n > 1 ? 1 : 0] : ""; }).filter(Boolean).join(", "); };
+    var por = {}; atalhos.forEach(function (r) { (por[r.por] = por[r.por] || []).push(r); });
+    if (atErro) return '<h2>Usos do atalho</h2><div class="msg">' + esc(atErro) + "</div>";
+    return '<h2>Usos do atalho</h2><p class="mail" style="word-break:normal">' + (atalhos.length ? "<b>" + atalhos.length + (atalhos.length === 1 ? " uso" : " usos") + (atalhos.length >= 1000 ? " mais novos" : " em 30 dias") + ":</b> " + esc(conta(atalhos)) + "." : "Nenhum uso registrado. Só a versão 3.0 em diante manda.") + "</p>" +
+      (atalhos.length ? '<div class="lista">' + Object.keys(por).sort(function (a, b) { return por[b].length - por[a].length; }).map(function (u) {
+        return '<div class="conta"><div><div class="nome">' + esc(pessoa(u)) + '</div><div class="mail" style="word-break:normal">' + por[u].length + (por[u].length === 1 ? " uso, em " : " usos, o último em ") + data(por[u][0].criado_em) + "<br>" + esc(conta(por[u])) + "</div></div></div>";
+      }).join("") + "</div>" : "");
+  }
   function htmlPortais() {
     var q = busca.trim().toLowerCase(), pessoa = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0], e = c && emails.filter(function (x) { return x.email === String(c.email).toLowerCase(); })[0]; return e ? e.ign : c ? c.nome || c.email : "conta apagada"; };
     var mapa = function (m) { return mapas && mapas[m] ? mapas[m].replace(/ - /g, "-") + " (" + m + ")" : m; };
@@ -111,7 +124,7 @@
         return '<div class="conta"><div><div class="nome">' + esc(m[0]) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' +
           (m[1] ? '<span style="color:var(--parch-2);font-size:15px">' + esc(m[1]) + " <b>" + esc(m[2]) + "</b></span>" : "") + (f ? "<span>No último minuto: " + esc(f) + "</span>" : "") + (li ? "<span>Texto lido: " + esc(li) + "</span>" : "") +
           (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + fotosTxt(d) + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
-      }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>" + htmlAcertos;
+      }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>" + htmlAcertos + htmlAtalho(pessoa);
   }
 
   /* relatos de bug: tudo o que a pessoa escreveu passa por esc() */
@@ -200,6 +213,7 @@
       var met = String(c.metodo || "").split(",").map(function (m) { return m === "google" ? "Google" : m === "email" ? "e-mail e senha" : m; }).filter(Boolean).join(" e ");
       var info = (met ? "<span>Entra com " + esc(met) + "</span>" : "") + "<span>Primeiro acesso em " + data(c.criado_em) + "</span>" +
         (c.ultimo_acesso ? "<span>Último acesso em " + data(c.ultimo_acesso) + "</span>" : "") +
+        (c.versao ? "<span>Overlay " + esc(c.versao) + "</span>" : "") +
         (c.disp_id
           ? "<span>PC do overlay: " + esc(c.disp_nome || "sem nome") + ", preso desde " + data(c.disp_vinculado_em) +
             (c.disp_ultimo_uso ? "; usado por último em " + data(c.disp_ultimo_uso) : "") + "</span>"
