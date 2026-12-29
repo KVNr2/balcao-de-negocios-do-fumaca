@@ -21,6 +21,7 @@ sed -i "s/^const appVersion = \".*\"/const appVersion = \"$1\"/" "$FONTE/update.
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cp -r "$FONTE"/. "$TMP"/
 rm -rf "$TMP/siteov"; mkdir -p "$TMP/siteov"; echo "O overlay usa o site publicado." > "$TMP/siteov/LEIA-ME.txt"
+[ ! -d "$TMP/tools/recurso" ] || (cd "$TMP" && go run ./tools/recurso)   # nome, autor e versão dentro do exe
 (cd "$TMP" && GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H=windowsgui -s -w" -o "$SITE/AlbionOverlay.exe" .)
 cp AlbionOverlay.exe AlbionSpecs.exe
 SHA="$(sha256sum AlbionOverlay.exe | cut -d' ' -f1)"
