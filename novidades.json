@@ -1,6 +1,19 @@
 {
  "itens": [
   {
+   "t": "2026-12-29T20:49:56Z",
+   "programa": "3.0.0",
+   "titulo": "Albion Overlay 3.0: janela própria e portais de Avalon com aviso",
+   "itens": [
+    "A tela principal e os painéis de item e do mapa de Avalon agora abrem numa janela própria do programa, e os painéis aparecem mais rápido. Se ela não funcionar no seu PC, o overlay volta sozinho ao modo antigo.",
+    "Um defeito numa função não deve mais fechar o overlay inteiro.",
+    "O tempo dos portais da Estrada de Avalon deve ser lido mais vezes, também quando você entra pela black.",
+    "Um aviso no alto da tela mostra quando passar o mouse no portal e qual tempo foi salvo.",
+    "Portal que já está na Rede com o tempo não é gravado de novo quando você passa por ele.",
+    "Para corrigir o programa, o overlay passa a enviar a versão que você usa e o resultado de cada uso do atalho de Avalon, sem imagem. Está na página de Privacidade."
+   ]
+  },
+  {
    "t": "2026-12-29T20:45:16Z",
    "titulo": "Rede da Estrada de Avalon agora no site",
    "itens": [
