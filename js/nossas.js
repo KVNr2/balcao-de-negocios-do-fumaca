@@ -17,6 +17,13 @@ const NB_ICO={cima:"M12 19V5M6 11l6-6 6 6",baixo:"M12 5v14M6 13l6 6 6-6",seta:"M
 const nbIco=n=>{ const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); s.setAttribute("class","nb-ico nb-ico-"+n);
   const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",NB_ICO[n]||""); s.append(p); return s; };
 const nbApi=(path,o={})=>fetch(NB_CFG.url.replace(/\/$/,"")+"/rest/v1/"+path,{...o,headers:{apikey:NB_CFG.key,Authorization:"Bearer "+NB_CFG.key,"Content-Type":"application/json",...(o.headers||{})}});
+
+/* nbApiAuth: usa o token do usuário logado (via FumacaLogin) para chamadas autenticadas */
+async function nbApiAuth(path,o={}){
+  const token=await window.FumacaLogin?.token?.();
+  if(!token) throw new Error("Usuário não logado");
+  return fetch(NB_CFG.url.replace(/\/$/,"")+"/rest/v1/"+path,{...o,headers:{apikey:NB_CFG.key,Authorization:"Bearer "+token,"Content-Type":"application/json",...(o.headers||{})}});
+}
 function nbVote(id){ const v=nbVotes(); v.has(id)?v.delete(id):v.add(id); try{ store.set("nb:votes",JSON.stringify([...v])); }catch(e){} }
 /* composição = um grupo de builds publicadas como uma entrada só. Vive na mesma tabela das builds (data.tipo = "comp"). */
 const nbIsComp = b => !!b && (b.tipo==="comp" || (!b.w && Array.isArray(b.p) && Array.isArray(b.o)));
@@ -68,7 +75,7 @@ async function nbLoad(){
       const [rb,rv,rm,rmAll]=await Promise.all([
         nbApi("nb_builds?select=id,data,user_id,created_at&order=created_at.desc&limit=300"),
         nbApi("rpc/nb_totais",{method:"POST",body:"{}"}),
-        nbApi("rpc/nb_meus_votos",{method:"POST",body:JSON.stringify({p_voter:nbVoter()})}),
+        nbApiAuth("rpc/nb_meus_votos",{method:"POST",body:JSON.stringify({p_voter:nbVoter()})}),
         nbApi("rpc/nb_listar",{method:"POST",body:"{}"})  // todas as builds (leitura pública)
       ]);
       if(!rb.ok) throw 0;
@@ -95,7 +102,7 @@ function nbVoteBtn(b){
   vb.append(el("span",{class:"nb-arrow",text:"▲"}),el("b",{text:String(nbVotesOf(b))}),el("small",{text:"votos"}));
   vb.addEventListener("click",async()=>{ const had=nbVotes().has(b.id); nbVote(b.id);
     if(b.cloud){ b.votos=Math.max(0,(+b.votos||0)+(had?-1:1)); nbRender(); try{ /* o código de quem votou é segredo: votar e tirar voto só pelas funções do banco (24/11) */
-      await nbApi(had?"rpc/nb_tirar_voto":"rpc/nb_votar",{method:"POST",body:JSON.stringify({p_build:b.id,p_voter:nbVoter()})}); }catch(e){} }
+      await nbApiAuth(had?"rpc/nb_tirar_voto":"rpc/nb_votar",{method:"POST",body:JSON.stringify({p_build:b.id,p_voter:nbVoter()})}); }catch(e){} }
     else nbRender(); });
   return vb;
 }
@@ -107,16 +114,16 @@ const nbPodeEditar=b=>!!(NB_CLOUD&&b&&b.cloud&&b.id&&b.user_id===nbUserId());
 /* cria build nova (RPC nb_criar) ou edita existente (RPC nb_editar_usuario); devolve true/false */
 async function nbEnviar(id,data,editar){
   if(editar){
-    const r=await nbApi("rpc/nb_editar_usuario",{method:"POST",body:JSON.stringify({p_id:id,p_data:data})});
+    const r=await nbApiAuth("rpc/nb_editar_usuario",{method:"POST",body:JSON.stringify({p_id:id,p_data:data})});
     return r.ok&&(await r.json())===true;
   }
-  const r=await nbApi("rpc/nb_criar",{method:"POST",body:JSON.stringify({p_data:data})});
+  const r=await nbApiAuth("rpc/nb_criar",{method:"POST",body:JSON.stringify({p_data:data})});
   if(!r.ok) return false;
   const novoId=await r.json(); data.id=novoId; return true;
 }
 /* apaga build do usuário logado */
 async function nbApagar(id){
-  const r=await nbApi("rpc/nb_apagar_usuario",{method:"POST",body:JSON.stringify({p_id:id})});
+  const r=await nbApiAuth("rpc/nb_apagar_usuario",{method:"POST",body:JSON.stringify({p_id:id})});
   return r.ok&&(await r.json())===true;
 }
 /* build publicada -> dados iniciais do formulário de build (Set 1 / Set 2, skills, qualidade, extras) */
