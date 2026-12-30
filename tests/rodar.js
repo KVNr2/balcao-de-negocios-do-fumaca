@@ -142,6 +142,10 @@ const { simular, precoBase } = require("./simular.js");
     for (let i = 0; i < 100 && !document.querySelector("#bView button"); i++) await esp(100);
     const botoes = [...document.querySelectorAll("#bView button")].map(x => x.textContent.trim());
     const origem = [...document.querySelectorAll("#bSrc button")].map(x => x.textContent.trim());
+    /* 30/12/2026: os dois switches (origem e tipo) viraram uma escolha só, com quatro opções */
+    const uma = document.getElementById("bOque"), opcoes = [...uma.querySelectorAll("b")].map(x => x.textContent), aVista = e => e.getClientRects().length > 0;
+    const umaEscolha = aVista(uma) && !aVista(document.getElementById("bSrc")) && !aVista(document.getElementById("bView")) && uma.querySelectorAll('[aria-pressed="true"]').length === 1;
+    uma.children[1].click(); const vaiComp = bView === "comp" && uma.children[1].getAttribute("aria-pressed") === "true"; uma.children[0].click(); const volta0 = bView === "build";
     const estiloAtivo = sel => { const b = document.querySelector(sel + '[aria-pressed="true"]'); if (!b) return null;
       const s = getComputedStyle(b); return [s.backgroundColor, s.boxShadow, s.borderColor].join("|"); };
     const switchPadrao = estiloAtivo("#bSrc button") === estiloAtivo("#bView button");
@@ -156,7 +160,7 @@ const { simular, precoBase } = require("./simular.js");
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const cards = [...document.querySelectorAll("#bComps .ccard")];
     const ref = document.querySelector("#bList .bcard"), cs = cards[0] && getComputedStyle(cards[0]), rs = ref && getComputedStyle(ref);
-    const r = { botoes, origem, switchPadrao, mesmoComponente, dourado, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
+    const r = { botoes, origem, opcoes, umaEscolha: umaEscolha && vaiComp && volta0, switchPadrao, mesmoComponente, dourado, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
       listaEscondida: document.getElementById("bList").hidden,
       estrela: (() => { const card = cards[0], star = card && card.querySelector(".favstar");
         if (!card || !star) return false; const cr = card.getBoundingClientRect(), sr = star.getBoundingClientRect();
@@ -177,7 +181,7 @@ const { simular, precoBase } = require("./simular.js");
   });
   conf("Builds da comunidade: vista separada de composições com cards no padrão das abas",
     compView.botoes.join("|") === "Individuais|Composições" && compView.origem.join("|") === "Pela comunidade|Nossas" &&
-    compView.switchPadrao && compView.mesmoComponente && compView.dourado && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
+    compView.umaEscolha && compView.opcoes.length === 4 && compView.switchPadrao && compView.mesmoComponente && compView.dourado && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
     compView.tiles > 0 && compView.classe && compView.padrao && compView.t8 && compView.botao && compView.fonte && compView.grind &&
     compView.estrela && compView.volta, compView);
 
@@ -509,21 +513,17 @@ const { simular, precoBase } = require("./simular.js");
     const titulo = bloco && bloco.querySelector(".filter-block-h strong");
     const est = getComputedStyle(bloco), body = bloco.querySelector(".filter-body");
     const linhas = [...body.querySelectorAll(".filter-row")].filter(x => !x.hidden);
-    const rotulos = linhas.map(x => x.querySelector(".filter-l").getBoundingClientRect().right);
-    const controles = linhas.map(x => x.lastElementChild.getBoundingClientRect().left);
-    const alinhado = xs => Math.max(...xs) - Math.min(...xs) <= 1;
+    const alturas = new Set(linhas.map(x => Math.round(x.getBoundingClientRect().bottom / 12))).size;
     const sumario = bloco.querySelector(":scope > summary.filter-block-h");
     const eraAccordion = bloco.tagName === "DETAILS" && bloco.open && !!sumario;
     sumario.click(); const fechou = !bloco.open; sumario.click(); const reabriu = bloco.open;
     return { titulo: titulo && titulo.textContent.trim(), dentro: !!bloco && !!bloco.querySelector("#bCont") && !!bloco.querySelector("#bWeapons"),
       semFundo: est.backgroundColor === "rgba(0, 0, 0, 0)" && est.borderTopWidth === "0px" &&
         getComputedStyle(body).backgroundColor === "rgba(0, 0, 0, 0)",
-      colunas: getComputedStyle(body).gridTemplateColumns.split(" ").length,
-      rotulosAlinhados: alinhado(rotulos), controlesAlinhados: alinhado(controles), eraAccordion, fechou, reabriu };
+      alturas, sumarioFora: !sumario.getClientRects().length, eraAccordion, fechou, reabriu };
   });
-  conf("Builds: filtros em accordion, agrupados e alinhados, sem fundo mais claro",
-    bFiltros.titulo === "Filtros" && bFiltros.dentro && bFiltros.semFundo && bFiltros.colunas === 2 &&
-    bFiltros.rotulosAlinhados && bFiltros.controlesAlinhados &&
+  conf("Builds: filtros numa linha só no computador, sem fundo próprio",
+    bFiltros.titulo === "Filtros" && bFiltros.dentro && bFiltros.semFundo && bFiltros.alturas <= 2 && bFiltros.sumarioFora &&
     bFiltros.eraAccordion && bFiltros.fechou && bFiltros.reabriu, bFiltros);
 
   /* 8a. PvP: um painel de filtros e funções em dropbox com várias checkboxes */
@@ -537,9 +537,7 @@ const { simular, precoBase } = require("./simular.js");
     const body = painel.querySelector(".filter-body");
     const linhas = [...body.querySelectorAll(".filter-row")].filter(g => !g.hidden);
     const grupos = linhas.map(g => g.querySelector(".filter-l").textContent.trim());
-    const rotulos = linhas.map(x => x.querySelector(".filter-l").getBoundingClientRect().right);
-    const controles = linhas.map(x => x.lastElementChild.getBoundingClientRect().left);
-    const alinhado = xs => Math.max(...xs) - Math.min(...xs) <= 1;
+    const alturas = new Set(linhas.map(x => Math.round(x.getBoundingClientRect().bottom / 12))).size;
     const switchJusto = id => {
       const x = document.getElementById(id);
       const soma = [...x.querySelectorAll(":scope > button")].reduce((a, b) => a + b.getBoundingClientRect().width, 0);
@@ -572,8 +570,7 @@ const { simular, precoBase } = require("./simular.js");
     const res = { painel: !!painel && titulo && titulo.textContent.trim() === "Filtros", faixasAntigas, grupos,
       eraAccordion, fechou, reabriu,
       semFundo: getComputedStyle(painel).backgroundColor === "rgba(0, 0, 0, 0)" && getComputedStyle(body).backgroundColor === "rgba(0, 0, 0, 0)",
-      colunas: getComputedStyle(body).gridTemplateColumns.split(" ").length,
-      rotulosAlinhados: alinhado(rotulos), controlesAlinhados: alinhado(controles), switchesJustos,
+      alturas, switchesJustos,
       fundosIguais, conteudoDropbox, caixasConteudo, eraDropbox, botoesRole,
       caixas, nomes, abriu, marcou, selecionadas: pvR.size,
       resumo: role.querySelector(".msel-v").textContent.trim(), contagem: document.getElementById("pvCount").textContent,
@@ -581,10 +578,10 @@ const { simular, precoBase } = require("./simular.js");
     pvR.clear(); renderPvp(); await esp(150);
     return res;
   });
-  conf("PvP: filtros em accordion, alinhados e switches ajustados, funções em dropbox",
+  conf("PvP: filtros em até duas linhas, switches ajustados, funções em dropbox",
     pvFiltros.painel && pvFiltros.faixasAntigas === 0 && pvFiltros.semFundo && pvFiltros.fundosIguais &&
     pvFiltros.eraAccordion && pvFiltros.fechou && pvFiltros.reabriu &&
-    pvFiltros.colunas === 2 && pvFiltros.rotulosAlinhados && pvFiltros.controlesAlinhados && pvFiltros.switchesJustos &&
+    pvFiltros.alturas <= 3 && pvFiltros.switchesJustos &&
     pvFiltros.grupos.join("|") === "Conteúdo|Grupo|Lista|Função|Ordem|Ações|Situação" &&
     pvFiltros.eraDropbox && pvFiltros.botoesRole === 1 && pvFiltros.caixas === 5 &&
     pvFiltros.conteudoDropbox && pvFiltros.caixasConteudo === 5 &&
@@ -630,8 +627,7 @@ const { simular, precoBase } = require("./simular.js");
     const viewBotoes = [...document.querySelectorAll("#nbBox .nb-view button")].map(b => b.textContent.trim());
     /* Nossas não pode repetir os switches da comunidade nem mostrar as builds dela, mesmo após renderBuilds() */
     const origemNossas = [...document.querySelectorAll("#bSrc button")].map(b => b.textContent.trim()).join("|") === "Pela comunidade|Nossas";
-    const vistasVisiveis = [...document.querySelectorAll("#p-builds .seg")].filter(s => !s.hidden && s.offsetParent !== null &&
-      [...s.querySelectorAll("button")].some(b => b.textContent.trim() === "Individuais")).length;
+    const vistasVisiveis = document.querySelectorAll('#bOque [aria-pressed="true"]').length;
     const estilo = sel => { const b = document.querySelector(sel + '[aria-pressed="true"]'); if (!b) return null;
       const s = getComputedStyle(b); return [s.backgroundColor, s.boxShadow, s.borderColor].join("|"); };
     const switchPadrao = estilo("#bSrc button") === estilo("#nbBox .nb-view button");

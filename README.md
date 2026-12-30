@@ -20,7 +20,8 @@ Site do grupo para fazer prata no Albion Online (servidor Américas).
 - `js/guia.js`: a frase que explica cada página, embaixo do título.
 - `js/tour.js`: o tour de cada aba (botão "Tour desta aba"), que tomou o lugar do quadro "Como usar". Mudou uma aba? Mude os passos dela aqui.
 - `js/inicio.js` e `css/inicio.css`: a página inicial, a busca de páginas (Ctrl + K) e o visual do tour.
-- `js/voz.js` e `css/live.css`: as salas de voz, com o chat de cada sala.
+- `js/voz.js` e `css/live.css`: as salas de voz, com o chat de cada sala. O banco avisa na hora quando algo muda (Supabase Realtime); o aviso não leva conteúdo, e sem ele o site volta a perguntar.
+- `js/partes.js`: quais arquivos cada aba baixa ao abrir. Arquivo que só uma aba usa entra aqui, não no `index.html`.
 - `css/fontes.css` e `fontes/`: as letras do site (El Messiri e Alegreya Sans, licença aberta), servidas daqui mesmo.
 - `js/oficina.js`: oficina de craft (receitas, custo, lucro, vendas por dia), comparador de mercado e quadro de detalhe do item.
 - `js/main.js`: troca de páginas e inicialização.
@@ -45,7 +46,7 @@ O site não aparece em buscadores (`robots.txt` e `noindex`). Publicação: Sett
 Albion Online é da Sandbox Interactive, sem ligação com este site.
 
 ## Testes
-Com `python3 -m http.server 8766` rodando na raiz: `node tests/rodar.js` (contas), `node tests/rede.js` (Rede) e `node tests/telas.js` (Início, tours, salas de voz, chat e peso da página). Nada sai para a internet.
+Com `python3 -m http.server 8766` rodando na raiz: `node tests/rodar.js` (contas), `node tests/rede.js` (Rede), `node tests/telas.js` (Início, tours, salas de voz, chat e peso da página) e `node tests/partes.js` (cada aba abre com o código certo). Nada sai para a internet.
 
 ## Versão dos arquivos
 Depois de mexer em `css/`, `js/` ou `data/`, rode `./carimbo.sh`. Ele troca o `?v=` de todos os arquivos no `index.html` para os navegadores dos amigos baixarem a versão nova.

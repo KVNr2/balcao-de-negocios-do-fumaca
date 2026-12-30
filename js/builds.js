@@ -683,6 +683,7 @@ function renderBuilds(){
   /* em Nossas, a vista da comunidade (switches, filtros e cards) não pode aparecer de novo */
   const nos=typeof window.nbOrigem==="function"&&window.nbOrigem()==="nos";
   if(vw){ vw.hidden=nos; segButtons(vw,[["build","Individuais"],["comp","Composições"]],bView,k=>{ if(k!==bView){ cOpen=null; bOpen=null; } bView=k; renderBuilds(); }); }
+  if(typeof bqPinta==="function") bqPinta();
   const cb=$("bComps"); if(cb) cb.hidden=nos||bView!=="comp";
   /* os filtros de conteúdo/arma continuam visíveis nas duas vistas; só a lista de builds sai */
   const bl=$("bList"); if(bl) bl.hidden=nos||bView==="comp";

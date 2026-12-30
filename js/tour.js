@@ -170,12 +170,11 @@ const TOURS = {
     ["#ptAdd", "Salve", "O lembrete entra na lista de baixo. O aviso aparece nesta página ou, com o Albion Overlay aberto, por cima do jogo, com som."]],
   "p-builds": [
     [null, "O que dá para fazer em Builds", "", {lista:["Ver as builds mais votadas de cada conteúdo", "Saber o custo e o IP com a sua ficha", "Copiar a build direto para o Albion", "Criar builds e composições da guilda"]}],
-    ["#bSrc", "Da comunidade ou nossas", "Pela comunidade traz as mais votadas. Nossas mostra as que a guilda criou."],
-    ["#bView", "Uma build ou o grupo todo", "Individuais mostra uma por vez. Composições junta as builds de uma party."],
+    ["#bOque", "Escolha o que quer ver", "Builds são de uma pessoa. Composições juntam as builds de um grupo. As da comunidade são as mais votadas, e as Nossas são criadas aqui no site."],
     ["#bFilters", "Escolha o conteúdo e a arma", "Dá para marcar mais de um. Também dá para ver só as linhas de arma em que você tem spec."],
     [["#bList .bcard", "#bCount"], "Leia o cartão", "As peças, a comida, a poção, os votos e o IP aproximado com a sua ficha."],
     [["#bList .bc-tog", "#bCount"], "Abra os detalhes", "Habilidades, custo na cidade e no tier que você escolher, e Copiar para o Albion: no jogo, abra Loadouts e cole."],
-    ["#bSrc", "Crie a sua", "Em Nossas, use Criar build e clique em cada casa para escolher a peça. Ao salvar, o grupo vê e pode votar."]],
+    ["#bOque button:nth-child(3)", "Crie a sua", "Em Nossas builds, use Criar build e clique em cada casa para escolher a peça. Ao salvar, o grupo vê e pode votar."]],
   "p-zvz": [
     [null, "O que dá para fazer em Build ZvZ", "", {lista:["Ver as armas mais usadas nas maiores lutas recentes", "Abrir as builds de cada arma", "Ver como cada aliança monta a composição"]}],
     ["#zView", "Armas ou composições", "Armas e builds mostra peça por peça. Composições mostra como cada lado divide os jogadores por função."],

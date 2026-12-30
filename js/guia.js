@@ -37,7 +37,7 @@ const GUIA = {
   // os textos longos de cada página ficam recolhidos em "Mais detalhes"
   for(const id of Object.keys(GUIA)){
     const panel=document.getElementById(id); if(!panel) continue;
-    const asides=[...panel.querySelectorAll(":scope > p.aside")];
+    const asides=[...panel.querySelectorAll(":scope > p.aside,:scope > p.nota-fonte")];
     if(asides.length){ const m=document.createElement("details"); m.className="more"; m.innerHTML="<summary>Mais detalhes</summary>"; asides[0].replaceWith(m); m.append(...asides); }
   }
   try{ localStorage.removeItem("guiaFechado"); localStorage.removeItem("guiaVisto"); }catch(e){}
@@ -55,3 +55,6 @@ window.Tour=(function(){
   if(bt) bt.addEventListener("click",()=>{ bt.setAttribute("aria-busy","true"); Promise.resolve(T.abre(pagina())).catch(()=>{ if(typeof toast==="function") toast("Não consegui abrir o tour. Confira a sua conexão."); }).then(()=>bt.removeAttribute("aria-busy")); });
   return T;
 })();
+
+/* filtros de Builds, ZvZ e PVP: no computador ficam sempre à vista, numa linha; no celular começam recolhidos */
+{ const cel=matchMedia("(max-width:760px)"), aj=()=>document.querySelectorAll("details.filter-block").forEach(d=>{ d.open=!cel.matches; }); aj(); cel.addEventListener("change",aj); }
