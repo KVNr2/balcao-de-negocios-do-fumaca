@@ -28,8 +28,8 @@ function nbVote(id){ const v=nbVotes(); v.has(id)?v.delete(id):v.add(id); try{ s
 /* composição = um grupo de builds publicadas como uma entrada só. Vive na mesma tabela das builds (data.tipo = "comp"). */
 const nbIsComp = b => !!b && (b.tipo==="comp" || (!b.w && Array.isArray(b.p) && Array.isArray(b.o)));
 
-/* user_id do usuário logado (vem do FumacaLogin) */
-function nbUserId(){ try{ const e=window.FumacaLogin?.estado(); return e?.logado ? e.email : null; }catch(e){ return null; } }
+/* user_id do usuário logado (vem do FumacaLogin) - retorna UUID */
+function nbUserId(){ try{ const e=window.FumacaLogin?.estado(); return e?.logado ? e.id : null; }catch(e){ return null; } }
 /* Composição em vagas: cada vaga é 1 jogador e tem de 1 a NB_OPC_MAX builds como opção (a primeira é a padrão).
    Formato novo: c.v=[{f:"Healer",e:"💚",g:"p"|"o",b:[build,...]}]. As antigas (só c.p/c.o) viram uma vaga por build. */
 const NB_OPC_MAX=4;
