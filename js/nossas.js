@@ -1,4 +1,4 @@
-﻿﻿/* ================= Builds: "Builds da comunidade" x "Nossas builds" (pasta builds/) ================= */
+﻿/* ================= Builds: "Builds da comunidade" x "Nossas builds" (pasta builds/) ================= */
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null, nbSubVaga=null, nbSubBuild=null;
 /* Builds consulta a origem para n├úo repetir a vista da comunidade dentro de Nossas */
@@ -450,10 +450,10 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       if(sel[s]){ const im=fullImg(sel[s],"nico kx-big"); if(im) cell.append(im);
         const auto=!!CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"");
         if(auto){ const ov=el("div",{class:"kx-ov"}), bdg=consImg(sel[s],"kx-sm nb-consi"); if(bdg){ ov.append(bdg); cell.append(ov); } }
-        else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=nSk(s), ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm")); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
+        else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=nSk(s), ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(SETS[cs].sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm")); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
       else cell.append(el("span",{class:"nb-plus",text:"+"}),el("small",{text:lab}));
       if(sel[s]){ const volta=cs===1&&!!SETS[0].sel[s]&&!(s==="o"&&is2h(0)), rt=volta?"Voltar para a pe├ºa do Set 1":"Remover "+lab.toLowerCase(), x=el("span",{class:"nb-x",role:"button",tabindex:"0",title:rt,"aria-label":rt,text:"Ô£ò"});
-        const rm=ev=>{ ev.stopPropagation(); ev.preventDefault(); delete sel[s]; delete sk[s]; if(curPick&&curPick[0]===s){ curPick=null; pick.textContent=""; } draw(); };
+        const rm=ev=>{ ev.stopPropagation(); ev.preventDefault(); delete sel[s]; delete SETS[cs].sk[s]; if(curPick&&curPick[0]===s){ curPick=null; pick.textContent=""; } draw(); };
         x.addEventListener("click",rm); x.addEventListener("keydown",ev=>{ if(ev.key==="Enter"||ev.key===" ") rm(ev); }); cell.append(x); }
       cell.addEventListener("click",()=>openPick(s,lab)); grid.append(cell); }); drawSets(); drawEx(); drawQ(); };
   /* qualidade de cada pe├ºa de equipamento (vale para os dois sets); "todas" aplica a todas de uma vez */
@@ -476,7 +476,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       c.addEventListener("click",()=>openPick(x,lab)); row.append(c); }); exBox.append(row); };
   const openPick=(s,lab)=>{ curPick=[s,lab]; pick.textContent=""; if(matchMedia("(max-width:1100px)").matches) pick.scrollIntoView({block:"nearest",behavior:"smooth"}); const q=el("input",{type:"search",placeholder:`Buscar ${lab.toLowerCase()}ÔÇª`}), t=el("select",{"aria-label":"Tier"}), e=el("select",{"aria-label":"Encantamento"}), res=el("div",{class:"nb-res"}), spk=el("div",{class:"nb-sk"});
     (["p","f"].includes(s)?[1,2,3,4,5,6,7,8]:[2,3,4,5,6,7,8]).forEach(n=>t.append(el("option",{value:n,text:"T"+n}))); t.value="8"; (["p","f"].includes(s)?[0,1,2,3]:[0,1,2,3,4]).forEach(n=>e.append(el("option",{value:n,text:n?"."+n:"sem encanto"})));
-    const head=el("div",{class:"nb-ph"}); head.append(el("b",{text:lab}),q,t,e); if(sel[s]){ const cl=el("button",{type:"button",class:"bc-more",text:"Remover pe├ºa"}); cl.addEventListener("click",()=>{ delete sel[s]; delete sk[s]; pick.textContent=""; draw(); }); head.append(cl); }
+    const head=el("div",{class:"nb-ph"}); head.append(el("b",{text:lab}),q,t,e); if(sel[s]){ const cl=el("button",{type:"button",class:"bc-more",text:"Remover pe├ºa"}); cl.addEventListener("click",()=>{ delete sel[s]; delete SETS[cs].sk[s]; pick.textContent=""; draw(); }); head.append(cl); }
     const ok=el("button",{type:"button",class:"bc-more",text:"Fechar"}); ok.addEventListener("click",()=>{ pick.textContent=""; }); head.append(ok); pick.append(head,res,spk);
     const drawSk=()=>{ spk.textContent=""; if(!sel[s]) return;
       /* po├º├úo, comida e capa: o efeito vem junto com o item e n├úo ├® escolhido */
@@ -493,21 +493,21 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       if(s==="w"){
         const eSkillOpts = o[2]; // ├¡ndice 2 = E skill
         if(eSkillOpts && eSkillOpts.length>0){
-          sk[s]=sk[s]||[]; 
-          if(!sk[s][2]){ // s├│ auto-seleciona se ainda n├úo tiver nada
-            sk[s][2] = eSkillOpts[0];
+          SETS[cs].sk[s]=SETS[cs].sk[s]||[]; 
+          if(!SETS[cs].sk[s][2]){ // s├│ auto-seleciona se ainda n├úo tiver nada
+            SETS[cs].sk[s][2] = eSkillOpts[0];
           }
         }
       }
       o.forEach((list,i)=>{ if(!list.length) return; const grp=el("div",{class:"nb-skg"}); grp.append(el("h5",{class:"nb-skl",text:posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}));
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const inf=(SKD.s||{})[v]||[]; const nome=spellName(v), desc=spellDesc(v);
           const isESkill = s==="w" && i===2; // E skill da arma (├¡ndice 2)
-          const b=el("button",{type:"button",class:"nb-skcard"+((sk[s]||[])[i]===v?" on":""),"aria-pressed":String((sk[s]||[])[i]===v), disabled: isESkill}); 
+          const b=el("button",{type:"button",class:"nb-skcard"+((SETS[cs].sk[s]||[])[i]===v?" on":""),"aria-pressed":String((SETS[cs].sk[s]||[])[i]===v), disabled: isESkill}); 
           const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm"));
           const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:nome}),el("small",{text:desc}));
           b.append(ic,tx); 
           if(!isESkill){ // E skill travada: n├úo permite clicar
-            b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=sk[s][i]===v?undefined:v; draw(); drawSk(); });
+            b.addEventListener("click",()=>{ SETS[cs].sk[s]=SETS[cs].sk[s]||[]; SETS[cs].sk[s][i]=SETS[cs].sk[s][i]===v?undefined:v; draw(); drawSk(); });
           } else {
             b.title = "Habilidade E da arma (travada)";
             b.setAttribute("aria-label", "Habilidade E da arma (travada)");
@@ -527,7 +527,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       cnt.textContent=`${out.length} ${out.length===1?"item":"itens"}`;
       if(!out.length) res.append(el("p",{class:"muted small",text:"Nada encontrado neste tier. Troque o tier ou o filtro."}));
       out.forEach(o=>{ const b=el("button",{type:"button",class:"nb-it"}); const tt=Math.max(...[...o.tiers].filter(n=>n<=+t.value),...[...o.tiers].slice(0,1)); b.append(fullImg(`T${tt}_${o.c}${o.ench&&+e.value?"@"+e.value:""}`,"nico nb-ri")||"",el("span",{text:o.nome}));
-        b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete sk[s]; sel[s]=nid; if(s==="w"&&D2.test(nid)) SETS.forEach((st,i)=>{ if(is2h(i)){ delete st.sel.o; delete st.sk.o; } }); draw(); drawSk(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
+        b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete SETS[cs].sk[s]; sel[s]=nid; if(s==="w"&&D2.test(nid)) SETS.forEach((st,i)=>{ if(is2h(i)){ delete st.sel.o; delete st.sk.o; } }); draw(); drawSk(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
     [q,t,e].forEach(n=>n.addEventListener("input",show)); show(); q.focus({preventScroll:true}); };
   draw(); drawSets(); NB_REFRESH=()=>{ draw(); if(curPick) openPick(curPick[0],curPick[1]); };
   const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:editando?"Salvar altera├º├Áes":"Salvar build"});
