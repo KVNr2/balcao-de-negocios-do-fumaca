@@ -297,7 +297,7 @@ async function nbImportAlbion(bar){
   warn.remove(); nbForm(p);
 }
 function nbRender(){
-  /* nossas.js roda antes de ui.js (pgSlice) e zvz.js (zimg): se o site abriu já em Nossas, espera o fim do carregamento */
+  /* precisa de ip.js e zvz.js: em js/partes.js, nossas.js vem depois deles */
   if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",()=>{ if(nbSrc==="nos") nbRender(); },{once:true}); return; }
   const box=$("nbBox"); if(!box) return; box.textContent=""; if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); } nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});

@@ -18,7 +18,7 @@ const { simular, precoBase } = require("./simular.js");
     await p.evaluate(t => { const x = document.getElementById(t); if (x) x.click(); }, t); await p.waitForTimeout(2500); }
   conf("páginas abrem sem erro de script", erros.length === 0, erros.slice(0, 5));
 
-  /* 1b. Abrir o site já em Nossas: nossas.js renderiza e precisa de pgSlice (ui.js) e zimg (zvz.js), que vêm depois dele. */
+  /* 1b. Abrir o site já em Nossas: nossas.js renderiza ao entrar e precisa de pgSlice (ui.js) e zimg (zvz.js). */
   const p2 = await b.newPage({ viewport: { width: 1440, height: 1000 } });
   const erros2 = []; p2.on("pageerror", e => erros2.push(e.message));
   await simular(p2);

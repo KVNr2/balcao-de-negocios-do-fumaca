@@ -4,8 +4,8 @@
    Os arquivos continuam sendo scripts comuns, no mesmo espaço global: aqui só muda QUANDO eles entram.
    - Arquivo novo que só uma aba usa: ponha o nome em PARTES_ORDEM e na aba dele em PARTES_ABA, sem <script> no index.html.
    - Quem está no index.html e chama algo daqui confere antes com typeof, ou espera pede(...). tests/partes.js confere isso. */
-const PARTES_ORDEM=["builds","nossas","ip","zvz","pvp","tour","avalon","portais","rede","oficina","patch","plano","pesca","transporte","rotacao","menucraft","ajuda","voz"];
-const PARTES_COMBATE=["builds","nossas","ip","zvz","pvp"];
+const PARTES_ORDEM=["builds","ip","zvz","pvp","nossas","tour","avalon","portais","rede","oficina","patch","plano","pesca","transporte","rotacao","menucraft","ajuda","voz"];
+const PARTES_COMBATE=["builds","ip","zvz","pvp","nossas"];
 const PARTES_ABA={
   "t-craft":["oficina"],"t-refino":["oficina"],"t-mk":["oficina"],"t-mercado":["oficina"],"t-cozinha":["oficina"],"t-encantar":["oficina"],"t-fazenda":["oficina"],
   "t-pesca":["oficina","pesca"],"t-plano":["oficina","plano"],"t-transp":["oficina","transporte"],"t-rot":["oficina","rotacao"],
