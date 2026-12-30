@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T09:38:36Z",
+   "programa": "3.0.4",
+   "titulo": "Menu do overlay acompanha o site novo",
+   "itens": [
+    "O menu do overlay agora segue a ordem do site novo: Patch do jogo ficou em Combate, depois de Builds.",
+    "Versão e novidades e Fontes dos dados ganharam entrada própria em Sobre o site, com os nomes do site."
+   ]
+  },
+  {
    "t": "2026-12-30T05:31:31Z",
    "titulo": "ZvZ atualizado de novo, metamorfos completos e arma no Set 2",
    "itens": [
