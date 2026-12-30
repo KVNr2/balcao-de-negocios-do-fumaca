@@ -2080,6 +2080,7 @@ function renderCaca(){ arvoreSecao($("pfCaca"),"cacaSum",({ico,cartao})=>{ const
    Uma opção pode ter sub:[{k,t,n,ic}] (família e armas): marcar a família vale por todas; abrir a seta deixa escolher uma a uma.
    shared = Set externo (mselUI); immediate = aplica ao marcar (mselUI) em vez de só no "Pronto" (msel). */
 function mselCore(host,o){
+  if(host._mselLimpa) host._mselLimpa();
   host.textContent=""; host.classList.remove("seg","wrap"); host.classList.add("msel"); host.removeAttribute("role");
   const sel=o.shared||new Set(o.sel||[]), opts=()=>o.opts||[], todas=()=>opts().flatMap(x=>x.sub?[x,...x.sub]:[x]);
   const name=k=>{ const x=todas().find(p=>String(p.k)===String(k)); return x?x.t:String(k); };
@@ -2120,7 +2121,9 @@ function mselCore(host,o){
   lim.addEventListener("click",()=>muda([])); ft.append(lim,ok); p.append(ft);
   const ini=[...sel].sort().join("|");
   /* se o filtro recria o host, os listeners do widget antigo nao podem mais mexer no novo */
+  const ao=e=>{ if(e.target!==host) return; if(o.onChange) o.onChange([...sel]); };
   const soltar=()=>{ document.removeEventListener("pointerdown",fora,true); document.removeEventListener("keydown",esc,true); };
+  host._mselLimpa=()=>{ soltar(); host.removeEventListener("change",ao); };
   const fechar=foco=>{ if(p.hidden) return; p.hidden=true; b.setAttribute("aria-expanded","false"); soltar();
     if(foco) b.focus(); const now=[...sel].sort().join("|"); if(now!==ini&&!o.immediate) muda([...sel]); };
   const fora=e=>{ if(!host.isConnected){ soltar(); return; } if(!host.contains(e.target)) fechar(false); }, esc=e=>{ if(!host.isConnected){ soltar(); return; } if(e.key==="Escape"){ e.preventDefault(); fechar(true); } };
@@ -2128,7 +2131,7 @@ function mselCore(host,o){
   ok.addEventListener("click",()=>fechar(true));
   if(q) q.addEventListener("input",filtrar);
   host.append(b,p);
-  host.addEventListener("change",()=>{ if(o.onChange) o.onChange([...sel]); });
+  host.addEventListener("change",ao);
   Object.defineProperty(host,"value",{configurable:true,
     get:()=>[...sel].sort((a,c)=>typeof a==="number"&&typeof c==="number"?a-c:String(a).localeCompare(String(c))).join(","),
     set:x=>{ sel.clear(); String(x||"").split(",").forEach(z=>{ z=z.trim(); if(z!==""&&todas().some(y=>String(y.k)===z)) sel.add(typeof opts()[0].k==="number"?+z:z); }); paint(); }});

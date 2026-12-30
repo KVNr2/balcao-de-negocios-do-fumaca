@@ -57,6 +57,18 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     conf("filtro: uma arma só mostra só ela", !!r.uma && !/,/.test(r.uma) && r.so, r); conf("filtro: a busca acha a arma dentro da família", /^Queda Santa$/i.test(r.busca), r.busca);
     conf("Da comunidade sem erro de script", !p.erros.length, p.erros); await p.context().close(); };
 
+  /* Pedro 30/12: pesquisar a arma e clicar no resultado fechava o filtro sem aplicar (o change do campo de busca subia para o host). */
+  const filtroBusca = async () => { const p = await abre("builds"); const h = p.locator("#bWeapons");
+    for (let i = 0; i < 60 && !(await h.locator(".msel-g").count()); i++) await esp(100);
+    await h.locator(".msel-b").click(); await esp(200);
+    await h.locator(".msel-q").fill("sussurrante"); await esp(350);
+    const vis = await p.evaluate(() => [...document.querySelectorAll("#bWeapons .msel-o")].filter(x => x.getClientRects().length && !x.closest("[hidden]")).map(x => x.textContent.trim()));
+    await h.locator(".msel-o", { hasText: "Sussurrante" }).click(); await esp(300);
+    await h.locator(".msel-f .btn").click(); await esp(600);
+    const r = await p.evaluate(() => ({ linha: bLine.slice(), valor: document.getElementById("bWeapons").value, resumo: document.querySelector("#bWeapons .msel-v").textContent, cards: document.querySelectorAll("#bList .bcard").length, esperado: GB.filter(b => armaBate(bLine, armasDe(b))).length, aberto: !document.querySelector("#bWeapons .msel-p").hidden }));
+    conf("filtro: pesquisar e clicar no resultado aplica a arma", vis.some(x => /Sussurrante/.test(x)) && r.linha.length === 1 && r.linha[0] === "2H_LONGBOW_UNDEAD" && r.valor === r.linha[0] && /^Arco Sussurrante/.test(r.resumo) && !r.aberto && r.cards > 0 && r.cards === r.esperado, { vis, r });
+    conf("filtro com busca sem erro de script", !p.erros.length, p.erros); await p.context().close(); };
+
   const zvz = async () => { const p = await abre("zvz", true, 200); await p.evaluate(() => document.querySelector("#zList .bc-tog").click()); await esp(500); await p.evaluate(() => document.querySelector("#zList .zc-builds .bcard .bc-tog").click()); await esp(900);
     const r = await p.evaluate(() => { const c = document.querySelector("#zList .bcard.open"), t = c.innerText; return { aviso: (document.getElementById("zParado") || {}).textContent, copiar: /Copiar para o Albion/.test(t), pecas: c.querySelectorAll(".kb-slot.is-equipped").length, skills: c.querySelectorAll(".kx-sk-i").length, sobra: /overcharge|Cidade|Qualidade|Item power|IP médio/i.test(t) || !!c.querySelector(".bld-cost,.ip-badge,.kx-side") || !!document.querySelector("#p-zvz .bld-geral"), larg: document.documentElement.scrollWidth, fora: [...document.querySelectorAll("#p-zvz *")].filter(x => { const r = x.getBoundingClientRect(); return r.width && r.right > 387; }).length }; });
     conf("ZvZ: a build aberta tem só peças, habilidades e copiar", r.copiar && r.pecas > 5 && r.skills > 0 && !r.sobra, r); conf("ZvZ: avisa quando os dados estão parados", /há 8 dias/.test(r.aviso || ""), r.aviso);
@@ -64,6 +76,6 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     const n = await abre("zvz", false, 3); conf("ZvZ em dia não mostra aviso", await n.evaluate(() => !!document.querySelector("#zList .zcard") && !document.getElementById("zParado"))); await n.context().close(); };
 
   const pvp = async () => { const p = await abre("pvp", true); await p.evaluate(() => document.querySelector("#pvList .bcard .bc-tog").click()); await esp(1500); const l = await p.evaluate(() => document.documentElement.scrollWidth); conf("PvP no celular não passa da largura da tela", l <= 386, l); await p.context().close(); };
-  await Promise.all([nossas(), filtro(), zvz(), pvp()].map((x, i) => x.catch(e => falhas.push(["Nossas", "filtro", "ZvZ", "PvP"][i] + " parou: " + e.message))));
+  await Promise.all([nossas(), filtro(), filtroBusca(), zvz(), pvp()].map((x, i) => x.catch(e => falhas.push(["Nossas", "filtro", "filtro com busca", "ZvZ", "PvP"][i] + " parou: " + e.message))));
   await b.close(); ok.forEach(x => console.log("ok   " + x)); falhas.forEach(x => console.log("FALHA " + x)); console.log(`\n${ok.length} testes de builds passaram${falhas.length ? ", " + falhas.length + " falharam" : ""}.`); process.exit(falhas.length ? 1 : 0);
 })();
