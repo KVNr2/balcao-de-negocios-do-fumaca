@@ -1,5 +1,4 @@
 /* ================= Builds: "Builds da comunidade" x "Nossas builds" (pasta builds/) ================= */
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 let nbLine=[], NB_REPO=null, NB_ALL=[], nbOpen=null, nbCont=[], nbSort="votos", nbSrc="com", nbView="build", nbBackComp=null, nbSubVaga=null, nbSubBuild=null;
 /* Builds consulta a origem para não repetir a vista da comunidade dentro de Nossas */
 window.nbOrigem = () => nbSrc;
@@ -17,19 +16,10 @@ const NB_ICO={cima:"M12 19V5M6 11l6-6 6 6",baixo:"M12 5v14M6 13l6 6 6-6",seta:"M
 const nbIco=n=>{ const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); s.setAttribute("class","nb-ico nb-ico-"+n);
   const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",NB_ICO[n]||""); s.append(p); return s; };
 const nbApi=(path,o={})=>fetch(NB_CFG.url.replace(/\/$/,"")+"/rest/v1/"+path,{...o,headers:{apikey:NB_CFG.key,Authorization:"Bearer "+NB_CFG.key,"Content-Type":"application/json",...(o.headers||{})}});
-
-/* nbApiAuth: usa o token do usuário logado (via FumacaLogin) para chamadas autenticadas */
-async function nbApiAuth(path,o={}){
-  const token=await window.FumacaLogin?.token?.();
-  if(!token) throw new Error("Usuário não logado");
-  return fetch(NB_CFG.url.replace(/\/$/,"")+"/rest/v1/"+path,{...o,headers:{apikey:NB_CFG.key,Authorization:"Bearer "+token,"Content-Type":"application/json",...(o.headers||{})}});
-}
+/* js/login.js põe o token de quem está logado em toda chamada ao banco: nada a fazer aqui */
 function nbVote(id){ const v=nbVotes(); v.has(id)?v.delete(id):v.add(id); try{ store.set("nb:votes",JSON.stringify([...v])); }catch(e){} }
 /* composição = um grupo de builds publicadas como uma entrada só. Vive na mesma tabela das builds (data.tipo = "comp"). */
 const nbIsComp = b => !!b && (b.tipo==="comp" || (!b.w && Array.isArray(b.p) && Array.isArray(b.o)));
-
-/* user_id do usuário logado (vem do FumacaLogin) - retorna UUID */
-function nbUserId(){ try{ const e=window.FumacaLogin?.estado(); return e?.logado ? e.id : null; }catch(e){ return null; } }
 /* Composição em vagas: cada vaga é 1 jogador e tem de 1 a NB_OPC_MAX builds como opção (a primeira é a padrão).
    Formato novo: c.v=[{f:"Healer",e:"💚",g:"p"|"o",b:[build,...]}]. As antigas (só c.p/c.o) viram uma vaga por build. */
 const NB_OPC_MAX=4;
@@ -70,30 +60,21 @@ const nbArmas = b => nbIsComp(b)?nbMembers(b).flatMap(m=>{ const x=nbResolve(m);
 async function nbLoad(){
   if(NB_REPO) return;
   NB_REPO=[]; try{ NB_CFG=await need("nuvem"); NB_CLOUD=!!(NB_CFG.url&&NB_CFG.key); }catch(e){ NB_CLOUD=false; }
-  if(NB_CLOUD){
-    try{
-      const [rv,rm,rmAll]=await Promise.all([
-        nbApi("rpc/nb_totais",{method:"POST",body:"{}"}),
-        nbApiAuth("rpc/nb_meus_votos",{method:"POST",body:JSON.stringify({p_voter:nbVoter()})}),
-        nbApi("rpc/nb_listar",{method:"POST",body:"{}"})  // todas as builds (leitura pública)
-      ]);
-      const rb=await nbApi("rpc/nb_listar",{method:"POST",body:"{}"}); // usa o mesmo RPC para buscar builds
-      if(!rb.ok) throw 0;
-      const bs=await rb.json(), tot={};
-      (rv.ok?await rv.json():[]).forEach(x=>tot[x.build_id]=x.n);
-      const mine=rm.ok?(await rm.json()).map(x=>typeof x==="string"?x:x.nb_meus_votos||x.build_id):[];
-      try{ store.set("nb:votes",JSON.stringify(mine)); }catch(e){}
-      const rmAllData=rmAll.ok?await rmAll.json():[];
-      const meusIds=new Set(rmAllData.filter(x=>x.user_id===nbUserId()).map(x=>x.id));
-      NB_REPO=bs.map(x=>({...x.data,id:x.id,user_id:x.user_id,votos:tot[x.id]||0,cloud:true,meu:meusIds.has(x.id)}));
-      nbRefreshAll(); return;
-    }catch(e){ NB_CLOUD=false; NB_REPO=[]; }
-  }
+  if(NB_CLOUD){ try{ const rpc=(f,o)=>nbApi("rpc/"+f,{method:"POST",body:JSON.stringify(o||{})}), [r0,rv,rm]=await Promise.all([rpc("nb_listar"),rpc("nb_totais"),rpc("nb_meus_votos",{p_voter:nbVoter()})]);
+      if(!r0.ok) throw 0; let bs=await r0.json(); const tot={}; (rv.ok?await rv.json():[]).forEach(x=>tot[x.build_id]=x.n);
+      /* builds de antes do login: a chave que ficou neste navegador prova quem criou, e o banco liga a build à conta */
+      if(!nbLoad._assumiu){ nbLoad._assumiu=1; const ch=nbChaves(), l=Object.fromEntries(bs.filter(x=>!x.meu&&ch[x.id]).map(x=>[x.id,ch[x.id]]));
+        if(Object.keys(l).length) try{ const ra=await rpc("nb_assumir",{p_chaves:l}); if(ra.ok&&(await ra.json())>0){ const r2=await rpc("nb_listar"); if(r2.ok) bs=await r2.json(); } }catch(e){} }
+      const mine=rm.ok?(await rm.json()).map(x=>typeof x==="string"?x:x.nb_meus_votos||x.build_id):[]; try{ store.set("nb:votes",JSON.stringify(mine)); }catch(e){}
+      NB_REPO=bs.map(x=>({...x.data,id:x.id,votos:tot[x.id]||0,cloud:true,meu:x.meu===true})); nbRefreshAll(); return; }catch(e){ NB_CLOUD=false; NB_REPO=[]; } }
   try{ const r=await fetch(`builds/index.json?v=${VER}`); const idx=r.ok?await r.json():[];
     const all=await Promise.all(idx.map(f=>fetch(`builds/${f}?v=${VER}`).then(x=>x.ok?x.json():null).catch(()=>null)));
     NB_REPO=all.filter(b=>b&&b.id&&(b.w||nbIsComp(b))).map(b=>({...b,repo:true})); }catch(e){}
   nbRefreshAll();
 }
+/* entrou, saiu ou trocou de conta com a página aberta: a lista vem de novo, para "por você" e os botões valerem para a conta certa */
+{ const L=window.FumacaLogin, quem=()=>{ const e=L.estado(); return e.logado?e.email:""; }; if(L&&L.aoMudar){ let era=quem();
+  L.aoMudar(()=>{ const q=quem(); if(q===era) return; era=q; nbLoad._assumiu=0; if(!NB_REPO) return; NB_REPO=null; nbLoad().then(()=>{ if(nbSrc==="nos") nbRender(); }); }); } }
 function nbRefreshAll(){ NB_ALL=[...(NB_REPO||[]),...nbMine().filter(m=>!(NB_REPO||[]).some(r=>r.id===m.id)).map(b=>({...b,local:true}))]; nbPrepAll(); window.NB_ALL=NB_ALL; }
 nbRefreshAll();
 const nbVotesOf=b=>b.cloud?(+b.votos||0):(+b.votos||0)+(nbVotes().has(b.id)?1:0);
@@ -103,30 +84,23 @@ function nbVoteBtn(b){
   vb.append(el("span",{class:"nb-arrow",text:"▲"}),el("b",{text:String(nbVotesOf(b))}),el("small",{text:"votos"}));
   vb.addEventListener("click",async()=>{ const had=nbVotes().has(b.id); nbVote(b.id);
     if(b.cloud){ b.votos=Math.max(0,(+b.votos||0)+(had?-1:1)); nbRender(); try{ /* o código de quem votou é segredo: votar e tirar voto só pelas funções do banco (24/11) */
-      await nbApiAuth(had?"rpc/nb_tirar_voto":"rpc/nb_votar",{method:"POST",body:JSON.stringify({p_build:b.id,p_voter:nbVoter()})}); }catch(e){} }
+      await nbApi(had?"rpc/nb_tirar_voto":"rpc/nb_votar",{method:"POST",body:JSON.stringify({p_build:b.id,p_voter:nbVoter()})}); }catch(e){} }
     else nbRender(); });
   return vb;
 }
 /* ---- edição do que já foi publicado ----
-   Com login no site: o usuário autenticado é o dono. O banco guarda user_id na build.
-   Editar/Apagar = RPCs nb_editar_usuario / nb_apagar_usuario que conferem o user_id. */
+   O dono é a conta logada: quem confere é o banco (nb_criar, nb_editar_usuario, nb_apagar_usuario), que também põe o nome do autor.
+   nb:chaves é de antes do login: serve só para ligar as builds antigas à conta (nb_assumir). */
 const NB_PLACA=/^PASSIVE_PLATEARMOR_/;   // passiva própria da armadura de placa (3ª habilidade do peito)
-const nbPodeEditar=b=>!!(NB_CLOUD&&b&&b.cloud&&b.id&&b.user_id===nbUserId());
-/* cria build nova (RPC nb_criar) ou edita existente (RPC nb_editar_usuario); devolve true/false */
-async function nbEnviar(id,data,editar){
-  if(editar){
-    const r=await nbApiAuth("rpc/nb_editar_usuario",{method:"POST",body:JSON.stringify({p_id:id,p_data:data})});
-    return r.ok&&(await r.json())===true;
-  }
-  const r=await nbApiAuth("rpc/nb_criar",{method:"POST",body:JSON.stringify({p_data:data})});
-  if(!r.ok) return false;
-  const novoId=await r.json(); data.id=novoId; return true;
-}
-/* apaga build do usuário logado */
-async function nbApagar(id){
-  const r=await nbApiAuth("rpc/nb_apagar_usuario",{method:"POST",body:JSON.stringify({p_id:id})});
-  return r.ok&&(await r.json())===true;
-}
+const nbChaves=()=>{ try{ return JSON.parse(store.get("nb:chaves")||"{}")||{}; }catch(e){ return {}; } };
+const nbPodeEditar=b=>!!(NB_CLOUD&&b&&b.cloud&&b.id&&b.meu);
+const nbRpc=async(f,o)=>{ const r=await nbApi("rpc/"+f,{method:"POST",body:JSON.stringify(o)}); return r.ok?r.json():null; };
+/* publica (devolve o id novo) ou, com editar=true, altera a publicada (devolve o mesmo id); não deu: "" */
+const nbEnviar=async(id,data,editar)=>editar?(await nbRpc("nb_editar_usuario",{p_id:id,p_data:data}))===true?id:"":(await nbRpc("nb_criar",{p_data:data}))||"";
+const nbApagar=async id=>(await nbRpc("nb_apagar_usuario",{p_id:id}))===true;
+/* "Vai aparecer como": o nome que o banco vai pôr na build */
+const nbLinhaAutor=pre=>{ const p=el("p",{class:"muted small nb-autor"}); if(pre&&pre.au){ p.textContent="Autor: "+pre.au; return p; }
+  p.textContent="O autor é a sua conta."; if(NB_CLOUD) nbRpc("nb_nome_autor",{}).then(n=>{ if(n) p.textContent="Vai aparecer como: "+n; }).catch(()=>{}); return p; };
 /* build publicada -> dados iniciais do formulário de build (Set 1 / Set 2, skills, qualidade, extras) */
 /* habilidades salvas da arma -> posição certa (Q, W, E, passiva), mesmo quando alguma ficou sem escolher */
 const nbSkArma=(id,l)=>{ const o=SKS&&SKS.i[semTier(id)]; if(!o) return [...l]; const p=[]; l.forEach((v,i)=>{ const k=o.findIndex(x=>x.includes(v)); p[k<0?i:k]=v; }); return p; };
@@ -147,7 +121,7 @@ function nbPreDeBuild(b){
 async function nbPublicar(b,bt){
   bt.disabled=true; bt.textContent="Publicando…";
   try{ const o=JSON.parse(nbJson(b)); delete o.id;
-    if(!(await nbEnviar(b.id,o,false))) throw 0; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); NB_REPO=null; await nbLoad(); nbRender(); }
+    const novo=await nbEnviar(b.id,o,false); if(!novo) throw 0; if(nbOpen===b.id) nbOpen=novo; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); NB_REPO=null; await nbLoad(); nbRender(); }
   catch(e){ bt.disabled=false; bt.textContent="Falhou, tentar de novo"; }
 }
 function nbAcoesLocais(b,act){
@@ -156,13 +130,13 @@ function nbAcoesLocais(b,act){
   const nome=nbIsComp(b)?"composição":"build";
   const dl=el("button",{type:"button",class:"bc-more",text:"Baixar arquivo"}); dl.addEventListener("click",()=>nbExport(b));
   const cp=el("button",{type:"button",class:"bc-more",text:"Copiar código"}); cp.addEventListener("click",()=>{ navigator.clipboard&&navigator.clipboard.writeText(nbJson(b)); cp.textContent="Copiado"; setTimeout(()=>cp.textContent="Copiar código",1500); });
-  if(NB_CLOUD && b.meu){
-    const rm=el("button",{type:"button",class:"bc-more nb-del",text:"Apagar"}); rm.addEventListener("click",async()=>{ if(!confirm(`Apagar esta ${nome}?`)) return; if(await nbApagar(b.id)){ NB_REPO=null; await nbLoad(); nbRender(); } }); act.append(rm);
-  } else if(!NB_CLOUD) {
-    const rm=el("button",{type:"button",class:"bc-more nb-del",text:"Apagar"}); rm.addEventListener("click",()=>{ if(!confirm(`Apagar esta ${nome} do seu navegador?`)) return; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); nbRefreshAll(); nbRender(); });
-    act.append(dl,cp,rm);
-  }
-  if(NB_CLOUD && !b.meu){ const pb=el("button",{type:"button",class:"bc-more nb-new",text:"Publicar para todos"}); pb.addEventListener("click",()=>nbPublicar(b,pb)); act.prepend(pb); }
+  /* só no navegador: apagar daqui; publicada por você: apagar do banco */
+  const rm=el("button",{type:"button",class:"bc-more nb-del",text:"Apagar"}); rm.addEventListener("click",async()=>{
+    if(b.local){ if(!confirm(`Apagar esta ${nome} do seu navegador?`)) return; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); nbRefreshAll(); nbRender(); return; }
+    if(!confirm(`Apagar esta ${nome} para todos? Não dá para desfazer.`)) return; rm.disabled=true; rm.textContent="Apagando…";
+    if(await nbApagar(b.id).catch(()=>false)){ NB_REPO=null; await nbLoad(); nbRender(); } else { rm.disabled=false; rm.textContent="Não deu, tentar de novo"; } });
+  if(NB_CLOUD) act.append(rm); else act.append(dl,cp,rm);
+  if(NB_CLOUD&&b.local){ const pb=el("button",{type:"button",class:"bc-more nb-new",text:"Publicar para todos"}); pb.addEventListener("click",()=>nbPublicar(b,pb)); act.prepend(pb); }
 }
 function nbCard(b){
   const open=nbOpen===b.id;
@@ -170,8 +144,7 @@ function nbCard(b){
   top.append(gbShow(b,fullImg(b.w,"nico zbig")));
   mid.append(el("h4",{text:b.t}));
   nbConts(b).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"}))); if(nbConts(b).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(b).length-3)}));
-  const souEu=b.user_id===nbUserId(); const autor=souEu?"Você":(b.au||"Balcão do Fumaça");
-  meta.append(el("span",{class:"tag mute"+(souEu?" good":""),text:"por "+esc(autor)}));
+  meta.append(el("span",{class:"tag "+(b.meu?"good":"mute"),text:"por "+(b.meu?"você":b.au||"Balcão do Fumaça")}));
   { const t=gbSpecTag(b); if(t) meta.append(t); const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`})); }
   if(b.w2){ const s2=armasDe(b)[1], so2=nbLine.length&&!armaBate(nbLine,armasDe(b).slice(0,1)); if(s2!==b.wc) meta.append(el("span",{class:"tag"+(so2?" good":" mute"),title:so2?"A arma do filtro está no Set 2 desta build":"Arma da alternativa",text:"Set 2: "+codeName(s2)})); }
   if(b.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
@@ -262,8 +235,7 @@ function nbCompCard(c){
   const nOpc=vs.filter(v=>v.b.length>1).length;
   meta.append(el("span",{class:"tag",text:nbCompIntervalo(c)}),el("span",{class:"tag mute",text:`${vs.length} ${vs.length===1?"vaga":"vagas"}`}));
   if(nOpc) meta.append(el("span",{class:"tag mute",text:`${nOpc} com opções`}));
-  const souEu=c.user_id===nbUserId(); const autor=souEu?"Você":(c.au||"Balcão do Fumaça");
-  meta.append(el("span",{class:"tag mute"+(souEu?" good":""),text:"por "+esc(autor)}));
+  meta.append(el("span",{class:"tag "+(c.meu?"good":"mute"),text:"por "+(c.meu?"você":c.au||"Balcão do Fumaça")}));
   if(c.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (c.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
   rt.append(nbVoteBtn(c)); top.append(rt); card.append(top);
@@ -275,7 +247,7 @@ function nbCompCard(c){
   cp.addEventListener("click",async e=>{ e.stopPropagation(); try{ await navigator.clipboard.writeText(nbCompTexto(c)); cp.textContent="Copiado"; }catch(er){ cp.textContent="Não deu para copiar"; } setTimeout(()=>cp.textContent="Copiar para a party",1800); });
   act.append(cp);
   if(!open) gbCardClick(card,()=>{ nbOpen=c.id; nbSubVaga=null; nbSubBuild=null; nbRender(); });
-  if((c.local&&!NB_CLOUD)||nbPodeEditar(c)){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar",title:c.cloud?"Você publicou esta composição neste navegador":"Você é o autor desta composição"}); ed.addEventListener("click",e=>{ e.stopPropagation(); nbFormComp(c); }); act.append(ed); }
+  if((c.local&&!NB_CLOUD)||nbPodeEditar(c)){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar",title:"Você é o autor desta composição"}); ed.addEventListener("click",e=>{ e.stopPropagation(); nbFormComp(c); }); act.append(ed); }
   nbAcoesLocais(c,act); card.append(act);
   if(open){ const det=el("div",{class:"nb-cp-det"});
     const subB=nbSubBuild&&nbSubBuild.c===c.id?nbResolve(nbSubBuild.m):null;
@@ -347,7 +319,7 @@ function nbRender(){
   /* precisa de ip.js e zvz.js: em js/partes.js, nossas.js vem depois deles */
   if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",()=>{ if(nbSrc==="nos") nbRender(); },{once:true}); return; }
   const box=$("nbBox"); if(!box) return; 
-  if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); return; }
+  if(!nbRender._l){ nbRender._l=1; box.textContent=""; box.append(el("p",{class:"muted",text:"Carregando as builds…"})); nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); return; }
   box.textContent=""; nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});
   const view=el("div",{class:"seg nb-src nb-view",role:"group","aria-label":"O que mostrar"});
@@ -401,7 +373,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   if(pre&&pre.sel2) Object.assign(SETS[1].sel,pre.sel2);
   if(pre&&pre.sk1) Object.assign(SETS[0].sk,pre.sk1);
   if(pre&&pre.sk2) Object.assign(SETS[1].sk,pre.sk2);
-  const uid=nbUserId(), uname=window.FumacaLogin?.estado()?.nome||uid; const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Lamina Aclarada para Fame Farm"}); if(pre&&pre.t) nome.value=pre.t;
+  const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Lamina Aclarada para Fame Farm"}); if(pre&&pre.t) nome.value=pre.t;
   /* conteúdo: várias opções; características: etiquetas que aparecem no cartão */
   /* caixa de seleção múltipla (estilo SelectCheckboxMenu): botão com resumo, painel com marcar todos, filtro e lista de caixas */
   const msel=(opts,{max,ph,ini})=>{ const st=new Set((ini||[]).filter(v=>opts.some(o=>o[0]===v)).slice(0,max||99)), box=el("div",{class:"ms"}), tr=el("button",{type:"button",class:"ms-tr","aria-haspopup":"listbox","aria-expanded":"false"}), val=el("span",{class:"ms-val"}); tr.append(val,el("span",{class:"ms-ar",text:"▾","aria-hidden":"true"}));
@@ -421,7 +393,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   const K=msel(NB_TIPOS,{ph:"Selecione um ou mais tipos (os mesmos do bot da guilda)…",ini:pre&&pre.ks}), T=msel(["PvE","PvP","Solo","Grupo","Fame Farm","Tank","Healer","DPS","Suporte","Mobilidade"].map(x=>[x,x]),{max:6,ph:"Selecione até 6 características…",ini:pre&&pre.tg});
   const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"}); if(pre&&pre.desc) ds.value=pre.desc;
   const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da build",nome)); body.append(g1);
-  if(uid){ const av=el("div",{class:"nb-g"}); av.append(el("span",{class:"muted small",text:"Publicado por: "+esc(uname)})); body.append(av); }
+  body.append(nbLinhaAutor(pre&&pre.edit));
   { const l1=el("div",{class:"nb-f nb-wide"}); l1.append(el("span",{text:"Tipo (escolha um ou mais)"}),K.box); const l2=el("div",{class:"nb-f nb-wide"}); l2.append(el("span",{text:"Características (opcional, aparecem como etiquetas no cartão)"}),T.box); body.append(l1,l2); } body.append(fld("Descrição",ds));
   body.append(el("h4",{text:"Peças e habilidades"}),el("p",{class:"muted small",text:"Clique em uma casa para escolher a peça e as habilidades dela. No Set 2 você monta uma alternativa, trocando a arma e as peças que quiser."}));
   let SKD={i:{},s:{}}; try{ SKD=await skLoad()||SKD; }catch(e){}
@@ -536,8 +508,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   draw(); drawSets(); NB_REFRESH=()=>{ draw(); if(curPick) openPick(curPick[0],curPick[1]); };
   const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:editando?"Salvar alterações":"Salvar build"});
   save.addEventListener("click",()=>{ if(!nome.value.trim()||!SETS[0].sel.w){ err.hidden=false; err.textContent="Dê um nome à build e escolha pelo menos a arma."; return; }
-    const autor=uname||"Visitante";
-    const b={id:editando?pre.edit.id:nbId(nome.value),t:nome.value.trim(),au:autor,ks:[...K.st],k:[...K.st][0]||"",tg:[...T.st],desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:editando?(+pre.edit.votos||0):0};
+    const b={id:editando?pre.edit.id:nbId(nome.value),t:nome.value.trim(),au:editando&&pre.edit.au||"",ks:[...K.st],k:[...K.st][0]||"",tg:[...T.st],desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:editando?(+pre.edit.votos||0):0};
     /* Set 1 = recomendado, Set 2 = alternativa (peças, e habilidades de arma/elmo/peito/botas) */
     const S1=SETS[0], S2=SETS[1], K2={};
     for(const [x] of NB_SLOTS){ if(x==="w"){ b.w=S1.sel.w; if(S2.sel.w) b.w2=S2.sel.w; continue; }
@@ -547,10 +518,10 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     if(Object.keys(K2).length) b.sk=K2;
     { const Q={}; for(const k in QS) if(pecaDe(k)&&QS[k]>1) Q[k]=QS[k]; if(Object.keys(Q).length) b.q=Q; }
     { const X={}; for(const [x] of NB_EXTRAS) if(S1.sel[x]) X[x]=S1.sel[x]; if(Object.keys(X).length) b.x=X; }
-    try{ store.set("nbAuthor",autor); }catch(e){} const fim=()=>{ nbOpen=b.id; nbRender(); setTimeout(()=>{ const c=document.querySelector("#nbBox .bcard.open"); if(c) c.scrollIntoView({block:"center",behavior:"smooth"}); },100); };
+    const fim=()=>{ nbOpen=b.id; nbRender(); setTimeout(()=>{ const c=document.querySelector("#nbBox .bcard.open"); if(c) c.scrollIntoView({block:"center",behavior:"smooth"}); },100); };
     if(NB_CLOUD){ save.disabled=true; save.textContent=editando?"Salvando…":"Publicando…"; const o={...b}; delete o.id; delete o.votos;
       if(editando){ nbEnviar(b.id,o,true).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ err.hidden=false; err.textContent="Não consegui salvar a edição agora. Tente de novo em instantes."; save.disabled=false; save.textContent="Salvar alterações"; }); return; }
-      nbEnviar(b.id,o,false).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine(); a.unshift(b); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a build ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent="Salvar build"; nbRender(); }); return; }
+      nbEnviar(b.id,o,false).then(async novo=>{ if(!novo) throw 0; b.id=novo; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine(); a.unshift(b); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a build ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent="Salvar build"; nbRender(); }); return; }
     const a=nbMine(); a.unshift(b); nbSaveMine(a); fim(); });
   const cancel=el("button",{type:"button",class:"bc-more",text:"Cancelar"}); cancel.addEventListener("click",()=>dlg.close());
   body.append(err,el("div",{class:"nb-act nb-btns"}),save,cancel);
@@ -588,15 +559,14 @@ async function nbFormComp(pre){
   const fld=(lab,node)=>{ const l=el("label",{class:"nb-f"}); l.append(el("span",{text:lab}),node); return l; };
   if(!GBC){ const espera=el("p",{class:"muted small",text:"Abrindo a lista de conteúdos…"}); body.append(espera);
     try{ const d=await need("builds-grind"); GBC=d.conteudos||[]; }catch(e){} finally{ espera.remove(); } }
-  const uid=nbUserId(), uname=window.FumacaLogin?.estado()?.nome||uid; const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Comp de Brumas 5v5"});
+  const nome=el("input",{type:"text",maxlength:"80",placeholder:"Ex.: Comp de Brumas 5v5"});
   if(pre) nome.value=pre.t||"";
   const K=nbMultiCheck(NB_TIPOS,"Selecione um ou mais tipos (os mesmos do bot da guilda)…");
   if(pre) (pre.ks||[pre.k||""]).forEach(k=>K.st.add(k));
   const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"}); if(pre&&pre.desc) ds.value=pre.desc;
   const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da composição",nome));
-  if(uid){ const av=el("div",{class:"nb-g"}); av.append(el("span",{class:"muted small",text:"Publicado por: "+esc(uname)})); body.append(av); }
   const lk=el("div",{class:"nb-f nb-wide"}); lk.append(el("span",{text:"Tipo (escolha um ou mais)"}),K.box);
-  body.append(g1,lk,fld("Descrição",ds));
+  body.append(g1,nbLinhaAutor(pre),lk,fld("Descrição",ds));
 
   /* ---- estado: vagas, cada uma com 1..NB_OPC_MAX builds ---- */
   const snap=m=>{ const b=nbResolve(m); return b?nbSnapBuild(b):null; };
@@ -691,17 +661,15 @@ async function nbFormComp(pre){
     const ord=[...prontas.filter(v=>v.g==="p"),...prontas.filter(v=>v.g==="o")];
     const v=ord.map(x=>({f:(x.f||"").trim()||(x.b[0].t||""),e:x.e||"",g:x.g,n:x.n||1,b:x.b.slice(0,NB_OPC_MAX)}));
     const min=nbJog(v.filter(x=>x.g==="p")), max=nbJog(v);
-    const autor=uname||"Visitante";
-    const c={...(pre||{}),tipo:"comp",id:pre&&pre.id||nbId(nome.value),t:nome.value.trim(),au:autor,ks:[...K.st],k:[...K.st][0]||"",desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:pre&&pre.votos||0,min,max,v,
+    const c={...(pre||{}),tipo:"comp",id:pre&&pre.id||nbId(nome.value),t:nome.value.trim(),au:pre&&pre.au||"",ks:[...K.st],k:[...K.st][0]||"",desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:pre&&pre.votos||0,min,max,v,
       /* p/o: a opção padrão de cada vaga, para leitores antigos contarem os jogadores certo */
       p:v.filter(x=>x.g==="p").flatMap(x=>Array(x.n).fill(x.b[0])),o:v.filter(x=>x.g==="o").flatMap(x=>Array(x.n).fill(x.b[0]))};
-    delete c.local; delete c.repo; delete c.cloud; delete c._qs; delete c._qi; delete c._refresh;
-    try{ store.set("nbAuthor",autor); }catch(e){}
+    delete c.local; delete c.repo; delete c.cloud; delete c.meu; delete c.user_id; delete c._qs; delete c._qi; delete c._refresh;
     const fim=()=>{ nbView="comp"; nbSubVaga=null; nbSubBuild=null; try{ store.set("nb:view",nbView); }catch(e){} nbOpen=c.id; nbRender(); setTimeout(()=>{ const card=document.querySelector("#nbBox .bcard.open"); if(card) card.scrollIntoView({behavior:"smooth",block:"center"}); },100); };
     const editarPublicada=!!(pre&&pre.cloud&&nbPodeEditar(pre));
     if(NB_CLOUD){ save.disabled=true; save.textContent=editarPublicada?"Salvando…":"Publicando…"; const o2={...c}; delete o2.id; delete o2.votos;
       if(editarPublicada){ nbEnviar(c.id,o2,true).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ err.hidden=false; err.textContent="Não consegui salvar a edição agora. Tente de novo em instantes."; save.disabled=false; save.textContent="Salvar alterações"; }); return; }
-      nbEnviar(c.id,o2,false).then(async ok=>{ if(!ok) throw 0; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a composição ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent=pre?"Salvar alterações":"Salvar composição"; }); return; }
+      nbEnviar(c.id,o2,false).then(async novo=>{ if(!novo) throw 0; c.id=novo; NB_REPO=null; await nbLoad(); fim(); }).catch(()=>{ const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); err.hidden=false; err.textContent="Não consegui publicar agora; a composição ficou salva só no seu navegador. Use \"Publicar para todos\" depois."; save.disabled=false; save.textContent=pre?"Salvar alterações":"Salvar composição"; }); return; }
     const a=nbMine().filter(x=>x.id!==c.id); a.unshift(c); nbSaveMine(a); fim(); });
   const cancel=el("button",{type:"button",class:"bc-more",text:"Cancelar"}); cancel.addEventListener("click",()=>dlg.close());
   const acts=el("div",{class:"nb-act nb-cp-act"}); acts.append(save,cancel); body.append(err,acts);

@@ -351,7 +351,7 @@
     "#lg-tela .lg-link:hover{color:var(--saffron,#e8ab45)}" +
     "#lg-tela .lg-g{width:18px;height:18px;background:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}";
 
-  var estado = { ativo: false, logado: false, status: "", admin: false, email: "", nome: "", id: "" };
+  var estado = { ativo: false, logado: false, status: "", admin: false, email: "", nome: "" };
   var avisos = [];
   function avisar() { avisos.forEach(function (f) { try { f(estado); } catch (e) {} }); }
 
@@ -518,17 +518,7 @@
   function checar() {
     if (checando) return checando;
     checando = rpc("login_status").then(function (j) {
-      // Extrai user_id (UUID) do JWT token se disponível
-      var userId = "";
-      try {
-        var ses = JSON.parse(ler(LS) || "null");
-        if (ses && ses.access) {
-          var payload = JSON.parse(atob(ses.access.split(".")[1]));
-          userId = payload.sub || "";
-        }
-      } catch (e) {}
-      
-      estado = { ativo: !!j.ativo, logado: !!j.logado, status: String(j.status || ""), admin: !!j.admin, email: String(j.email || ""), nome: String(j.nome || ""), id: userId };
+      estado = { ativo: !!j.ativo, logado: !!j.logado, status: String(j.status || ""), admin: !!j.admin, email: String(j.email || ""), nome: String(j.nome || "") };
       gravar(LS_ATIVO, estado.ativo ? "1" : "0");
       var ok = !estado.ativo || (estado.logado && estado.status === "liberado");
       gravar(LS_OK, ok ? "1" : null);
