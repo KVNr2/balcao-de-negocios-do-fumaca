@@ -718,7 +718,16 @@ function nbInit(){
     if(troca&&typeof renderBuilds==="function") renderBuilds(); if(typeof bqPinta==="function") bqPinta(); };
   set((()=>{ try{ return store.get("bSrc")==="nos"?"nos":"com"; }catch(e){ return "com"; } })());
 }
-nbInit();
+/* Aguarda guia.js criar .aside antes de inicializar (evita race condition) */
+function nbInitDeferred(){
+  const p=$("p-builds");
+  if(!p) return setTimeout(nbInitDeferred, 50);
+  const aside=p.querySelector(".aside");
+  if(!aside) return setTimeout(nbInitDeferred, 50);
+  nbInit();
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", nbInitDeferred);
+else nbInitDeferred();
 
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>{ if(NB_REFRESH&&document.querySelector("#nbBox .nb-form")) NB_REFRESH(); else if(nbSrc==="nos"&&!$("nbBox").hidden) nbRender(); },0)));
 / /   f o r c e   r e b u i l d   1 2 / 3 0 / 2 0 2 6   1 4 : 0 2 : 3 5  
