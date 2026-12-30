@@ -73,7 +73,7 @@ async function nbLoad(){
   if(NB_CLOUD){
     try{
       const [rb,rv,rm,rmAll]=await Promise.all([
-        nbApi("nb_builds?select=id,data,user_id,created_at&order=created_at.desc&limit=300"),
+        nbApiAuth("nb_builds?select=id,data,user_id,created_at&order=created_at.desc&limit=300"),
         nbApi("rpc/nb_totais",{method:"POST",body:"{}"}),
         nbApiAuth("rpc/nb_meus_votos",{method:"POST",body:JSON.stringify({p_voter:nbVoter()})}),
         nbApi("rpc/nb_listar",{method:"POST",body:"{}"})  // todas as builds (leitura pública)
