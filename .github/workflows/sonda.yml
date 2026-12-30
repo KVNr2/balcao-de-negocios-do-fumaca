@@ -1,0 +1,13 @@
+name: Sonda ZvZ (teste, nao publica nada)
+on:
+  push:
+    branches: [sonda-zvz]
+permissions:
+  contents: read
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I sonda.py
