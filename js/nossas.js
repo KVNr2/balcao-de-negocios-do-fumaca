@@ -345,7 +345,9 @@ async function nbImportAlbion(bar){
 function nbRender(){
   /* precisa de ip.js e zvz.js: em js/partes.js, nossas.js vem depois deles */
   if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",()=>{ if(nbSrc==="nos") nbRender(); },{once:true}); return; }
-  const box=$("nbBox"); if(!box) return; box.textContent=""; if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); } nbRefreshAll();
+  const box=$("nbBox"); if(!box) return; 
+  if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); return; }
+  box.textContent=""; nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});
   const view=el("div",{class:"seg nb-src nb-view",role:"group","aria-label":"O que mostrar"});
   segButtons(view,[["build","Builds"],["comp","Composições"]],nbView,v=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbSubVaga=null; nbSubBuild=null; nbRender(); });
@@ -487,15 +489,22 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         return; }
       if(!["w","h","a","s"].includes(s)) return; const o=spellOpts(s,sel[s]); if(!o.some(x=>x.length)){ if(!/GATHERER|_TOOL_/.test(sel[s])) spk.append(el("p",{class:"muted small",text:"Não tenho a lista de habilidades desta peça."})); return; }
       const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
+      // Auto-selecionar E skill da arma ANTES de renderizar (fora do loop)
+      if(s==="w"){
+        const eSkillOpts = o[2]; // índice 2 = E skill
+        if(eSkillOpts && eSkillOpts.length>0){
+          sk[s]=sk[s]||[]; 
+          if(!sk[s][2]){ // só auto-seleciona se ainda não tiver nada
+            sk[s][2] = eSkillOpts[0];
+          }
+        }
+      }
       o.forEach((list,i)=>{ if(!list.length) return; const grp=el("div",{class:"nb-skg"}); grp.append(el("h5",{class:"nb-skl",text:posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}));
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const inf=(SKD.s||{})[v]||[]; const nome=spellName(v), desc=spellDesc(v);
           const isESkill = s==="w" && i===2; // E skill da arma (índice 2)
           const b=el("button",{type:"button",class:"nb-skcard"+((sk[s]||[])[i]===v?" on":""),"aria-pressed":String((sk[s]||[])[i]===v), disabled: isESkill}); 
           const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm"));
           const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:nome}),el("small",{text:desc}));
-          if(isESkill && list.length>0){ // Auto-selecionar E skill da arma
-            sk[s]=sk[s]||[]; if(sk[s][i]!==v){ sk[s][i]=v; }
-          }
           b.append(ic,tx); 
           if(!isESkill){ // E skill travada: não permite clicar
             b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=sk[s][i]===v?undefined:v; draw(); drawSk(); });
