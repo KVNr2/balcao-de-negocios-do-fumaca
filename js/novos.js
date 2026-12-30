@@ -81,7 +81,7 @@ function setupEN(){
   sel.addEventListener("change",()=>{ store.set("enGroup",sel.value); renderEN(); });
 }
 let EN_TOK=0;
-async function renderEN(partial=false){
+async function renderEN(partial=false){ if(partesFaltam("t-encantar")) return;
   const note=$("enNote"), tb=$("enTable");
   if(!BM||!GEAR){ note.textContent="Abrindo os dados das peças…"; try{ [BM,GEAR]=await Promise.all([BM||need("bm"),GEAR||need("gear")]); }catch(e){ note.textContent="Não consegui abrir os dados das peças."; return; } }
   setupEN(); const FAVON=!!(window.FAV&&FAV.on("encantar")); const g=$("enGroup").value, t=FAVON?0:enTierSel;
@@ -234,7 +234,7 @@ function fzFil(kind){
   if(kind==="prod") return [{k:"minP",lab:"Lucro mínimo por animal por dia",step:100,get:m=>m.profit},{k:"minPct",lab:"Lucro % mínimo",step:1,get:m=>{ const c=m.food.n*m.food.p; return c>0?m.profit/c*100:null; }},v];
   return [{k:"minP",lab:"Lucro mínimo por animal",step:1000,get:fzP},{k:"minDay",lab:"Lucro por dia, no mínimo",step:100,get:m=>fzP(m)/m.days},{k:"minPct",lab:"Lucro % mínimo",step:1,get:m=>{ const c=m.bp+m.food.n*m.food.p; return c>0?fzP(m)/c*100:null; }},{k:"minSpf",lab:"Prata por foco, no mínimo",step:1,get:m=>m.spf},v];
 }
-async function renderFZ(){
+async function renderFZ(){ if(partesFaltam("t-fazenda")) return;
   const tb=$("fzTable"), note=$("fzNote"), bar=$("fzFil");
   if(!FARM){ note.textContent="Abrindo os dados da fazenda…"; try{ FARM=await need("farm"); }catch(e){ note.textContent="Não consegui abrir os dados da fazenda."; return; } }
   if(!FZ_LOADED){ tb.textContent=""; note.textContent="Consultando sementes, colheitas e animais…"; const ok=await ensureFZ(); if(!ok){ note.textContent="Não consegui consultar os preços agora."; return; } }

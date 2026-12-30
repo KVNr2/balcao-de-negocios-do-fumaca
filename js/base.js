@@ -416,6 +416,9 @@ const VER = document.documentElement.dataset.v || "1";
    esvazia DATA_P: a próxima vez que uma aba pedir um arquivo, vem o novo, sem recarregar a página (carimbo.sh) */
 let VERD = document.documentElement.dataset.d || VER;
 const DATA_P = {};
+/* usados por várias abas: código do item como a API pede e unidades por dia */
+const nk = id => id.replace(/_LEVEL(\d)$/,"_LEVEL$1@$1");
+const fmtU = v => v==null?"…":v<0?"—":v<1?"<1":v<10?dec(v):fmt(Math.round(v));
 function need(name){ return DATA_P[name] || (DATA_P[name] = fetch(`data/${name}.json?v=${VERD}`).then(r=>{ if(!r.ok) throw new Error(name); return r.json(); })); }
 function dadosNovos(d){ if(!d||d===VERD) return false; VERD=d; for(const k in DATA_P) delete DATA_P[k]; return true; }
 /* cache das respostas da API: 10 min para preços, 6 h para histórico */
@@ -832,7 +835,7 @@ async function loadLive(force){
     const hh=when.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
     if(!force){ const o=DATA.itens||{}; for(const k in o) if(!(k in itens)) itens[k]=o[k]; }   /* atualização automática: mantém o que o Mercado já consultou */
     DATA={geradoEm:new Date().toISOString(),janela:`ao vivo, ${hh}`,ouro,itens}; LIVE_GEN++; LIVE=true; loadedFam.clear();
-    COOK_LOADED=false; if(force||Date.now()-LOADED_AT>40*60e3){ BM_LOADED.clear(); EN_LOADED.clear(); LOADED_AT=Date.now(); } if(typeof TR_LOADED!=="undefined") TR_LOADED.clear(); if(typeof ROT_LOADED!=="undefined") ROT_LOADED.clear(); PLANKS_LOADED=false; WK_LOADED=false; FZ_LOADED=false; OF.loaded.clear(); if(force){ MK_SEEN.clear(); for(const q in PQ) PQ[q]={}; } if(typeof BMQ!=="undefined") for(const k in BMQ) delete BMQ[k]; applyMeta(); recompute(true); btn.classList.remove("busy"); btnTxt("Atualizar preços"); setTimeout(()=>{ try{ warmBM(!!force); }catch(e){} },400); if(!$("p-cozinha").hidden) renderCook(); if($("p-transp")&&!$("p-transp").hidden) renderTransp(); if($("p-rot")&&!$("p-rot").hidden) renderRot(); if(!$("p-mapas").hidden) renderMaps(); if(!$("p-mercado").hidden) renderBM(); if(!$("p-trab").hidden) renderWK(); if(!$("p-fazenda").hidden) renderFZ(); if(!$("p-encantar").hidden) renderEN(); if(!$("p-craft").hidden) renderOf(); if(!$("p-mk").hidden) renderMk();
+    COOK_LOADED=false; if(force||Date.now()-LOADED_AT>40*60e3){ BM_LOADED.clear(); EN_LOADED.clear(); LOADED_AT=Date.now(); } if(typeof TR_LOADED!=="undefined") TR_LOADED.clear(); if(typeof ROT_LOADED!=="undefined") ROT_LOADED.clear(); PLANKS_LOADED=false; WK_LOADED=false; FZ_LOADED=false; if(typeof OF!=="undefined") OF.loaded.clear(); if(force){ if(typeof MK_SEEN!=="undefined") MK_SEEN.clear(); for(const q in PQ) PQ[q]={}; } if(typeof BMQ!=="undefined") for(const k in BMQ) delete BMQ[k]; applyMeta(); recompute(true); btn.classList.remove("busy"); btnTxt("Atualizar preços"); setTimeout(()=>{ try{ warmBM(!!force); }catch(e){} },400); if(!$("p-cozinha").hidden) renderCook(); if($("p-transp")&&!$("p-transp").hidden&&typeof renderTransp==="function") renderTransp(); if($("p-rot")&&!$("p-rot").hidden&&typeof renderRot==="function") renderRot(); if(!$("p-mapas").hidden) renderMaps(); if(!$("p-mercado").hidden) renderBM(); if(!$("p-trab").hidden) renderWK(); if(!$("p-fazenda").hidden) renderFZ(); if(!$("p-encantar").hidden) renderEN(); if(!$("p-craft").hidden&&typeof renderOf==="function") renderOf(); if(!$("p-mk").hidden&&typeof renderMk==="function") renderMk();
   }catch(e){ FORCE=false; $("when").textContent="sem conexão, usando os salvos"; $("whenBox").classList.add("off"); $("whenBox").title="Não consegui puxar os preços ao vivo agora. "+(DATA.janela?"Usando os preços salvos no site: "+DATA.janela:""); btn.classList.remove("busy"); btnTxt("Tentar de novo"); }
   btn.disabled=false;
 }
@@ -1021,7 +1024,7 @@ function nm(en){ if(LANG==="en"||!GEAR||!en) return en; return expandAlts(en).ma
 const nmKey = (k,en) => LANG==="pt"&&GEAR&&GEAR.p[k] ? GEAR.p[k] : en;
 const nmFood = f => (LANG==="en"||!f) ? f : FOOD_PT.reduce((s,[rx,pt])=>s.replace(rx,pt),f);
 function setLang(l){ LANG=l; store.set("lang",l); document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===l)));
-  if(!$("p-builds").hidden) renderBuilds(); renderRecs(); renderSpecs(); ["p-mercado","p-encantar","p-matchup"].forEach(id=>{ if(!$(id).hidden) ({"p-mercado":renderBM,"p-encantar":renderEN,"p-matchup":renderMU})[id](); }); }
+  if(!$("p-builds").hidden&&typeof renderBuilds==="function") renderBuilds(); renderRecs(); renderSpecs(); ["p-mercado","p-encantar","p-matchup"].forEach(id=>{ if(!$(id).hidden) ({"p-mercado":renderBM,"p-encantar":renderEN,"p-matchup":renderMU})[id](); }); }
 
 /* ================= profile editor ================= */
 function segRow(label, val, labels, onSet){ const row=el("div",{class:"lv"}); row.append(el("span",{class:"lbl",text:label})); const seg=el("div",{class:"seg sm",role:"group","aria-label":label});
@@ -1759,7 +1762,7 @@ const CK_COLS=[
   {h:"Venda",k:"sale",s:m=>m.miss?null:m.item.p,t:"Ordenar pelo preço de venda de cada unidade, pela estratégia de venda escolhida"},
   {h:"Vende por dia",k:"vol",s:m=>lfVol(m.id),t:"Ordenar pelas unidades vendidas por dia (mediana dos 7 dias, somando as cidades)"},
   {h:""} ];
-async function renderCook(){
+async function renderCook(){ if(partesFaltam("t-cozinha")) return;
   const tb=$("ckTable"), note=$("ckNote"), bar=$("ckFil"), NC=CK_COLS.length; tb.textContent="";
   const rer=()=>renderCook(), def={k:"profit",dir:1};
   lfHead(tb.createTHead().insertRow(),"ck",CK_COLS,def,rer);
@@ -2000,7 +2003,7 @@ function renderGo(){
 }
 
 /* ================= builds semanais ================= */
-async function loadBuilds(){ try{ const r=await fetch("builds.json",{cache:"no-store"}); if(!r.ok) return; const j=await r.json(); if(Array.isArray(j.builds)&&j.builds.length>20){ BUILDS=j.builds; BUILDS_DATE=j.atualizado||""; if(!$("p-builds").hidden) renderBuilds(); renderRecs(); } }catch(e){} }
+async function loadBuilds(){ try{ const r=await fetch("builds.json",{cache:"no-store"}); if(!r.ok) return; const j=await r.json(); if(Array.isArray(j.builds)&&j.builds.length>20){ BUILDS=j.builds; BUILDS_DATE=j.atualizado||""; if(!$("p-builds").hidden&&typeof renderBuilds==="function") renderBuilds(); renderRecs(); } }catch(e){} }
 let BUILDS_DATE="";
 
 /* link da ficha: o código vai depois do # e não sai do navegador */

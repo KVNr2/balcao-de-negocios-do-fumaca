@@ -42,3 +42,16 @@ const GUIA = {
   }
   try{ localStorage.removeItem("guiaFechado"); localStorage.removeItem("guiaVisto"); }catch(e){}
 })();
+
+/* ================= botão do tour, ao lado do título =================
+   Toda aba tem o seu tour. Os textos e a janelinha ficam em js/tour.js, que só é baixado quando alguém clica. */
+window.Tour=(function(){
+  "use strict";
+  const LS="tour:visto", bt=document.getElementById("tourBt"); let visto={}; try{ visto=JSON.parse(localStorage.getItem(LS)||"{}")||{}; }catch(e){}
+  const pagina=()=>{ const p=document.querySelector(".leaves > section.panel:not([hidden])"); return p?p.id:""; };
+  function pinta(){ if(!bt) return; const p=pagina(); bt.hidden=!p||p==="p-admin"; bt.classList.toggle("novo",!visto[p]); bt.querySelector("span").textContent=p==="p-inicio"?"Conhecer o site":"Tour desta aba"; }
+  const T={pinta,aberto:()=>false,visto:p=>!!visto[p],marca:p=>{ visto[p]=1; try{ localStorage.setItem(LS,JSON.stringify(visto)); }catch(e){} pinta(); },
+    abre:p=>pede("tour",...(PARTES_ABA["t-"+p.slice(2)]||[])).then(()=>{ if(pagina()===p) T.abre(p); })};
+  if(bt) bt.addEventListener("click",()=>{ bt.setAttribute("aria-busy","true"); Promise.resolve(T.abre(pagina())).catch(()=>{ if(typeof toast==="function") toast("Não consegui abrir o tour. Confira a sua conexão."); }).then(()=>bt.removeAttribute("aria-busy")); });
+  return T;
+})();

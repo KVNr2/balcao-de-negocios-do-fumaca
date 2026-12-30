@@ -634,7 +634,8 @@ async function nbFormComp(pre){
 function nbInit(){
   const p=$("p-builds"); if(!p||p._nb) return; p._nb=1;
   const seg=el("div",{class:"seg nb-src",id:"bSrc",role:"group","aria-label":"Origem dos equipamentos"}); const box=el("div",{id:"nbBox",hidden:true});
-  const first=p.querySelector(".aside"); first.after(seg); seg.after(box);
+  const first=p.querySelector("details.more:has(.aside)")||p.querySelector(".aside"); first.after(seg);   // js/guia.js recolhe os textos longos em "Mais detalhes": a troca fica fora dele
+   seg.after(box);
   const hide=[...p.querySelectorAll(".b-filters,.row-ctl,.bfilters,#bView,#bComps,#bList,.cols")];
   const set=v=>{ const troca=nbSrc!==v; nbSrc=v; try{ store.set("bSrc",v); }catch(e){}
     segButtons(seg,[["com","Pela comunidade"],["nos","Nossas"]],v,set);

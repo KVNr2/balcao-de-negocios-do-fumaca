@@ -21,10 +21,10 @@
      Só a VOZ usa; a tela continua só direta (vídeo pesa muito no limite mensal). O acesso vem da função voz_turn e vence em poucas horas.
      O navegador sempre tenta a ligação direta primeiro; o TURN só carrega o áudio quando ela não fecha. Teste: localStorage vz:soTurn = true força só TURN. */
   var iceVoz = null, iceVozT = 0, falhasPar = {};
-  var MAX = 6, POLL = 700, POLL_CALMO = 2500;
+  var MAX = 6, POLL = 700, POLL_CALMO = 2500, POLL_AVISO = 8000;
   var cfg = null, falhas = 0;
   var RN_URL = ((document.currentScript && document.currentScript.src) || "js/voz.js").replace(/voz\.js.*$/, "rnnoise/rnnoise-worklet.js"), rnOk = null;
-  var eu = "", chave = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, calmos = 0, usadoT = 0, privadaNova = false, syncando = false;
+  var eu = "", chave = "", sala = "", nome = "", dentro = false, entrando = false, timer = 0, gen = 0, calmos = 0, usadoT = 0, privadaNova = false, syncando = false, denovo = false, porToque = false, listaT = 0, idos = {}, seguro = 0;
   var mic = null, micOn = true, somOn = true, volGeral = 1;
   var pessoas = [], conns = {}, ctx = null, medidor = 0, loc = null;
   var tela = null, vt = {}, canais = [], pretoT = 0, avEnviado = null;
@@ -43,6 +43,51 @@
       return fetch(c.url.replace(/\/$/, "") + "/rest/v1/rpc/" + nomeFn, { method: "POST", /* sem cache:"no-store": com ele o navegador refaz a pergunta de permissão (OPTIONS) a cada pedido */ keepalive: nomeFn === "voz_sair",
         headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
     }).then(function(r){ if(!r.ok) throw new Error(nomeFn + " " + r.status); return r.json(); });
+  }
+  /* ---- aviso na hora (Supabase Realtime) ----
+     O banco dá um toque quando algo muda na sala ou na lista de salas. O toque não traz conteúdo: ao receber, o site pergunta a voz_sync ou voz_canais,
+     que conferem quem é a pessoa. Com o aviso ligado, a pergunta de rotina cai para uma a cada 8 s (só para dizer "continuo aqui").
+     Se o aviso não ligar, cair ou deixar passar uma mudança, volta sozinho para o ritmo de antes. A voz nunca depende dele. */
+  var LISTA = "voz-lista", av = { ws: null, ref: 0, on: {}, quer: {}, bat: 0, religa: 0, tent: 0, tok: "", ultimo: 0, perdidos: 0, toques: 0 };
+  function avisoVale(t){ return !!(av.ws && av.on[t] === true && av.toques && av.perdidos < 2); }   // só confia depois do primeiro toque recebido
+  function avisoManda(top, ev, carga){ if(av.ws && av.ws.readyState === 1) av.ws.send(JSON.stringify({ topic: top, event: ev, payload: carga || {}, ref: String(++av.ref), join_ref: av.quer[top.slice(9)] || null })); return String(av.ref); }
+  function avisoEntra(t){ if(!av.ws || av.ws.readyState !== 1 || !av.tok) return; av.quer[t] = String(av.ref + 1); av.on[t] = av.quer[t]; avisoManda("realtime:" + t, "phx_join", { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, postgres_changes: [], private: true }, access_token: av.tok }); }
+  function avisoToken(){ var L = window.FumacaLogin; return L && L.token ? L.token().catch(function(){ return null; }) : Promise.resolve(null); }
+  function avisoFecha(){ clearInterval(av.bat); clearTimeout(av.religa); var w = av.ws; av.ws = null; av.on = {}; if(w){ w.onclose = w.onmessage = w.onerror = w.onopen = null; try{ w.close(); }catch(e){} } }
+  function avisoLiga(){
+    if(av.ws || !window.WebSocket || !Object.keys(av.quer).length) return; clearTimeout(av.religa);
+    var vez = av.ws = { readyState: 0 };
+    Promise.all([Promise.resolve(cfg || need("nuvem")), avisoToken()]).then(function(x){
+      if(av.ws !== vez) return; cfg = x[0]; av.tok = x[1] || ""; if(!av.tok){ av.ws = null; avisoReliga(); return; }
+      var w = av.ws = new WebSocket(cfg.url.replace(/^http/, "ws").replace(/\/$/, "") + "/realtime/v1/websocket?apikey=" + encodeURIComponent(cfg.key) + "&vsn=1.0.0"), respondeu = true;
+      w.onopen = function(){ Object.keys(av.quer).forEach(avisoEntra);
+        clearInterval(av.bat); av.bat = setInterval(function(){
+          if(!respondeu){ caiu(); return; } respondeu = false; avisoManda("phoenix", "heartbeat");
+          avisoToken().then(function(t){ if(av.ws !== w) return; if(t && t !== av.tok){ av.tok = t; Object.keys(av.quer).forEach(function(k){ if(av.on[k] === true) avisoManda("realtime:" + k, "access_token", { access_token: t }); }); }
+            Object.keys(av.quer).forEach(function(k){ if(!av.on[k]) avisoEntra(k); }); });   /* canal recusado ou fechado: tenta de novo a cada batida */
+        }, 25000); };
+      w.onmessage = function(m){ respondeu = true; var d; try{ d = JSON.parse(m.data); }catch(e){ return; } var t = String(d.topic || "").replace(/^realtime:/, "");
+        if(d.event === "phx_reply" && av.on[t] && av.on[t] === d.ref){ if(d.payload && d.payload.status === "ok"){ av.on[t] = true; av.tent = 0; av.perdidos = 0; av.desde = Date.now(); toque(t, {}); } else { av.on[t] = 0; console.warn("[voz] aviso na hora recusado:", t, d.payload && d.payload.response && d.payload.response.reason); } }
+        else if(d.event === "phx_close" || d.event === "phx_error"){ if(av.quer[t]) av.on[t] = 0; }
+        else if(d.event === "broadcast" && d.payload && d.payload.event === "mudou"){ av.toques++; av.ultimo = Date.now(); av.perdidos = 0; toque(t, d.payload.payload || {}); } };
+      function caiu(){ if(av.ws !== w) return; avisoFecha(); avisoReliga(); if(dentro && !syncando){ clearTimeout(timer); agendarSync(gen, 0); } }
+      w.onclose = w.onerror = caiu;
+    }).catch(function(){ if(av.ws === vez){ av.ws = null; avisoReliga(); } });
+  }
+  function avisoReliga(){ clearTimeout(av.religa); if(Object.keys(av.quer).length) av.religa = setTimeout(avisoLiga, [1000, 2000, 5000, 10000, 30000][Math.min(4, av.tent++)]); }
+  /* canais que interessam agora: a sala em que a pessoa está e, com a página Live na tela, a lista de salas */
+  function avisoAjusta(){
+    var p = $("p-live"), q = {}; if(dentro) q["voz:" + sala] = 1; if(p && !p.hidden && !document.hidden) q[LISTA] = 1;
+    Object.keys(av.quer).forEach(function(t){ if(!q[t]){ if(av.on[t]) avisoManda("realtime:" + t, "phx_leave"); delete av.quer[t]; delete av.on[t]; } });
+    Object.keys(q).forEach(function(t){ if(!av.quer[t]){ av.quer[t] = "0"; avisoEntra(t); } });
+    if(Object.keys(av.quer).length) avisoLiga(); else avisoFecha();
+  }
+  var listaTm = 0;
+  function toque(t, carga){
+    if(t === LISTA){ clearTimeout(listaTm); listaTm = setTimeout(listarCanais, 120); return; }
+    if(!dentro || t !== "voz:" + sala || (carga.para && carga.para !== eu)) return;
+    if(carga.saiu) idos[carga.saiu] = 1;   /* saiu pelo botão: some já, sem esperar o áudio parar */
+    calmos = 0; if(syncando){ denovo = true; return; } clearTimeout(timer); porToque = true; sync(gen);
   }
   function pegarTurn(){
     if(iceVoz && Date.now() - iceVozT < 3 * 3600 * 1000) return Promise.resolve();
@@ -544,7 +589,7 @@
      funcionando (28/12/2026). Então quem sumiu da lista só sai quando o áudio dele também para: enquanto chegam dados pela ligação, fica. */
   function viva(c){ return !!c && c.ok && c.pc.connectionState === "connected"; }
   function segura(id){
-    var c = conns[id]; if(!viva(c)) return false;
+    var c = conns[id]; if(!viva(c) || idos[id]) return false;
     if(!c.falta) c.falta = { b: -1, vivo: Date.now() };
     var f = c.falta;
     c.pc.getStats().then(function(st){
@@ -553,16 +598,17 @@
     }).catch(function(){});
     return Date.now() - f.vivo < 5000;
   }
+  function ligandoAgora(){ return pessoas.some(function(p){ return p.eu !== eu && !(conns[p.eu] && conns[p.eu].ok); }); }
   function agendarSync(g, demora){
     if(g !== gen || !dentro) return;
     /* banco com erro: espera cada vez mais (até 15 s), para não piorar a sobrecarga */
-    var espera = falhas ? Math.min(15000, 1500 * Math.pow(2, falhas - 1)) : Math.max(150, (calmos >= 10 ? POLL_CALMO : POLL) - (demora || 0));
+    var espera = falhas ? Math.min(15000, 1500 * Math.pow(2, falhas - 1)) : denovo ? 60 : avisoVale("voz:" + sala) ? (ligandoAgora() || seguro ? 1500 : POLL_AVISO) : Math.max(150, (calmos >= 10 ? POLL_CALMO : POLL) - (demora || 0));
     timer = setTimeout(function(){ sync(g); }, espera);
   }
   function sync(g){
     if(g !== gen || !dentro || syncando) return;
-    syncando = true;
-    var t0 = Date.now();
+    syncando = true; denovo = false;
+    var t0 = Date.now(), rotina = !porToque; porToque = false;
     var avM = meuAv(), avArgs = { p_sala: sala, p_eu: eu, p_nome: nome, p_tela: !!tela }; if(avM !== avEnviado) avArgs.p_avatar = avM; if(!semChat) avArgs.p_msg = ultMsg;
     rpc("voz_sync", avArgs).then(function(r){ if(r && r.ok) avEnviado = avM;
       if(g !== gen || !dentro) return;
@@ -571,7 +617,7 @@
       var antesIds = pessoas.map(function(p){ return p.eu; }), antesNomes = {}; pessoas.forEach(function(p){ antesNomes[p.eu] = p.nome; });
       var antes = pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join(); var lista = r.pessoas || [], na = {}; lista.forEach(function(p){ na[p.eu] = 1; if(conns[p.eu]) conns[p.eu].falta = null; });
       var segurando = pessoas.filter(function(p){ return p.eu !== eu && !na[p.eu] && segura(p.eu); });
-      pessoas = lista.concat(segurando);
+      seguro = segurando.length; pessoas = lista.concat(segurando);
       var depoisIds = pessoas.map(function(p){ return p.eu; });
       var ids = {}; pessoas.forEach(function(p){ ids[p.eu] = 1; });
       Object.keys(conns).forEach(function(k){ if(!ids[k]) fecharConn(k); });
@@ -595,7 +641,9 @@
       presencaPronta = true;
       var mudou = antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join();
       if(mudou){ desenharGente(); desenharCanais(); }
-      var ligando = pessoas.some(function(p){ return p.eu !== eu && !(conns[p.eu] && conns[p.eu].ok); });
+      var ligando = ligandoAgora();
+      /* a pergunta de rotina achou novidade de outra pessoa e nenhum toque chegou perto: na segunda vez, deixa de confiar no aviso até o próximo toque */
+      if(rotina && avisoVale("voz:" + sala) && t0 - av.desde > 3000 && Date.now() - av.ultimo > 3000 && (antesIds.join() !== depoisIds.join() || (r.sinais || []).length || (r.msgs || []).some(function(m){ return m.eu !== eu; }))) av.perdidos++;
       calmos = mudou || ligando || segurando.length || (r.sinais || []).length || (r.msgs || []).length ? 0 : calmos + 1;
       $("vzSt").textContent = pessoas.length + (pessoas.length === 1 ? " pessoa na sala" : " pessoas na sala"); $("vzSt").classList.add("on");
       if(Date.now() - usadoT > 300000){ usadoT = Date.now(); rpc("voz_usar", { p_sala: sala, p_eu: eu, p_privada: privadaNova }).then(listarCanais).catch(function(){}); }
@@ -734,7 +782,7 @@
   function listarCanais(){
     if(document.hidden) return Promise.resolve();
     var p = $("p-live"); if(!p || p.hidden) return Promise.resolve();
-    return rpc("voz_canais").then(function(r){
+    listaT = Date.now(); return rpc("voz_canais").then(function(r){
       if(!Array.isArray(r)) return;
       canais = r; desenharCanais();
       if(!dentro){ var n = r.reduce(function(a, c){ return a + (c.gente || []).length; }, 0); $("vzSt").textContent = n ? n + (n === 1 ? " pessoa nas salas" : " pessoas nas salas") : "fora da sala"; $("vzSt").classList.toggle("on", n > 0); }
@@ -757,10 +805,10 @@
       mic = null;
       erro(e && e.name === "NotAllowedError" ? "Microfone não liberado: você entra só ouvindo. Libere o microfone no cadeado do navegador e entre de novo para falar." : e && e.name === "Tempo" ? "O navegador não respondeu ao pedido do microfone: você entra só ouvindo." : "Não achei um microfone: você entra só ouvindo.");
     }).then(function(){ return turnP; }).then(function(){
-      $("vzCriar").disabled = false; sala = s; eu = rnd(16); chave = rnd(32); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; falhas = 0; presencaPronta = false; msgs = []; ultMsg = 0; semChat = false; naoLidas = 0; abaChat = false; desenharMsgs(); erroChat("");
+      $("vzCriar").disabled = false; sala = s; eu = rnd(16); chave = rnd(32); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; idos = {}; seguro = 0; falhas = 0; presencaPronta = false; msgs = []; ultMsg = 0; semChat = false; naoLidas = 0; abaChat = false; desenharMsgs(); erroChat("");
       micOn = true; somOn = true; $("vzSom").dataset.on = "1"; $("vzSom").setAttribute("aria-label", "Silenciar o áudio da sala");
       $("vzMic").disabled = !mic; aplicarMicOn(); if(mic) ligarMedidor("eu", mic);
-      modo(true); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);
+      modo(true); avisoAjusta(); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);
     });
   }
   function sair(texto){
@@ -769,7 +817,7 @@
     Object.keys(conns).forEach(function(k){ fecharConn(k); }); fecharMic(); loc = null; pessoas = [];
     var v = $("vzVideo"); if(v) v.srcObject = null; $("vzStage").hidden = true;
     if(era && sala && eu) rpc("voz_sair", { p_sala: sala, p_eu: eu }).catch(function(){});
-    modo(false); $("vzSt").classList.remove("on"); $("vzSt").textContent = "fora da sala"; $("vzGente").textContent = "";
+    modo(false); avisoAjusta(); $("vzSt").classList.remove("on"); $("vzSt").textContent = "fora da sala"; $("vzGente").textContent = "";
     erro(texto || ""); listarCanais();
   }
 
@@ -870,45 +918,17 @@
     });
     window.addEventListener("pagehide", function(){ if(dentro && sala && eu) rpc("voz_sair", { p_sala: sala, p_eu: eu }).catch(function(){}); });
     document.addEventListener("visibilitychange", function(){
-      if(document.hidden) return;
+      avisoAjusta(); if(document.hidden) return;
       calmos = 0; lerChat();
       if(dentro && !syncando){ clearTimeout(timer); sync(gen); }
       listarCanais();
     });
-    var antigo = window.renderLive; window.renderLive = function(){ if(antigo) antigo(); listarCanais(); }; // ao abrir a aba, já mostra as salas
-    listarCanais(); setInterval(listarCanais, 8000);
+    var antigo = window.renderLive; window.renderLive = function(){ if(antigo) antigo(); listarCanais(); avisoAjusta(); }; // ao abrir a aba, já mostra as salas
+    listarCanais(); setInterval(function(){ if(!avisoVale(LISTA) || Date.now() - listaT > 40000) listarCanais(); }, 8000);
+    document.addEventListener("pagina", function(){ setTimeout(avisoAjusta, 0); });   /* saiu da página Live: larga a lista de salas */
   }
-  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, calmos: calmos, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6), chat: !semChat, msgs: msgs.length, naoLidas: naoLidas }; };
-  window.vzListar = function(){ return rpc("voz_canais"); }; // Início: quem está nas salas
+  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, calmos: calmos, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6), aviso: dentro && avisoVale("voz:" + sala), toques: av.toques, perdidos: av.perdidos, chat: !semChat, msgs: msgs.length, naoLidas: naoLidas }; };
   window.vzMudancaPresenca = eventosPresenca; // diagnóstico/teste: quais avisos uma mudança de lista geraria
   window.vzTom = tomUri; // diagnóstico/teste: o áudio gerado para cada aviso
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
-})();
-
-/* ================= Live: esconder a aba =================
-   Para quem não usa as salas de voz (preferência deste navegador; o botão do rodapé traz a aba de volta).
-   As transmissões (/live) foram removidas: a aba agora é só das salas de voz. */
-(function(){
-  "use strict";
-  var $ = function(id){ return document.getElementById(id); };
-  function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} return null; }
-  function aplicarOculta(){
-    var o = ls("lv:ocultar") === "1", t = $("t-live"), g = t && t.previousElementSibling;
-    if(t) t.style.display = o ? "none" : ""; if(g && g.classList.contains("grp")) g.style.display = o ? "none" : "";
-    var m = $("lvMostrar"); if(m) m.hidden = !o;
-  }
-  function ocultar(o){
-    ls("lv:ocultar", o ? "1" : null); aplicarOculta();
-    if(o){ try{ history.replaceState(null, "", location.pathname + location.search + "#voce"); }catch(e){} var v = $("t-voce"); if(v) v.click(); }
-    else { var t = $("t-live"); if(t) t.click(); }
-  }
-  function iniciar(){
-    if(!$("p-live")) return;
-    var b = $("lvOcultar"), m = $("lvMostrar");
-    if(b) b.addEventListener("click", function(){ ocultar(true); });
-    if(m) m.addEventListener("click", function(){ ocultar(false); });
-    aplicarOculta();
-    if(ls("lv:ocultar") === "1" && !$("p-live").hidden){ var vv = $("t-voce"); if(vv) vv.click(); }
-  }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();

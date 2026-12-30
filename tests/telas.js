@@ -30,7 +30,7 @@ async function abrir(b, { cel = false, hash = "", banco = salas(), antes } = {})
 
 /* cada passo de cada tour aponta para algo que existe, aparece na tela e não fica embaixo do cartão */
 async function tours(b, cel, parte, partes) {
-  const { p, c } = await abrir(b, { cel }), ruins = [];
+  const { p, c } = await abrir(b, { cel }), ruins = []; await p.evaluate(() => pede("tour"));
   if (!parte && !cel) { const x = await p.evaluate(() => Object.entries(TOURS).filter(([, t]) => !(t[0][0] === null && t[0][3].lista.length > 1) || t.some(q => q[2].length > 190)).map(([k]) => k)); conf("cada tour começa dizendo o que dá para fazer, com textos curtos", !x.length, x);
     const y = await p.evaluate(() => [...document.querySelectorAll("nav.tabs [role=tab]")].filter(t => !t.dataset.rep && t.id !== "t-admin").map(t => "p-" + t.id.slice(2)).filter(k => !TOURS[k])); conf("toda aba tem o seu tour", !y.length, y); }
   const ids = (await p.evaluate(() => Object.keys(TOURS))).filter((_, i) => i % partes === parte);

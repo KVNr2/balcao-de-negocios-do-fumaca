@@ -19,10 +19,20 @@ function subTabs(id){ let bar=$("subTabs"); const g=GRUPO_DE[id];
   for(const i of g.ids){ const t=$(i), b=el("button",{type:"button",text:t.querySelector(".tl").textContent}); b.setAttribute("aria-pressed",String(i===id)); b.addEventListener("click",()=>showTab(i)); bar.append(b); }
   GRUPOS.forEach(x=>x.rep&&x.rep.setAttribute("aria-selected",String(x===g))); try{ localStorage.setItem("grupo:"+g.k,id); }catch(e){} }
 function showTab(id, quiet){ document.documentElement.classList.remove("fora-ini"); if(id!=="t-bug") try{ sessionStorage.setItem("bug:pagina",id.slice(2)); }catch(e){} setPageHead(tabs.find(b=>b.id===id)); tabs.forEach(b=>b.tabIndex=b.id===id?0:-1);
-  { const sel=(GRUPO_DE[id]&&GRUPO_DE[id].rep)||tabs.find(b=>b.id===id); if(sel&&matchMedia("(max-width:900px)").matches) sel.scrollIntoView({block:"nearest",inline:"center",behavior:quiet||RM?"auto":"smooth"}); } let panel=null; tabs.forEach(b=>{const on=b.id===id; b.setAttribute("aria-selected",String(on)); const p=$(b.getAttribute("aria-controls")); p.hidden=!on; if(on) panel=p;}); tip.hidden=true; store.set("tab",id); try{ if(id!=="t-admin") sessionStorage.setItem("tab",id); }catch(e){} if(window.Tour) Tour.pinta(); document.dispatchEvent(new CustomEvent("pagina",{detail:id})); if(id==="t-inicio"&&window.renderInicio) renderInicio(); if(id==="t-craft") renderCraft(); if(id==="t-builds") renderBuilds(); if(id==="t-ficha") renderPlanoEvo();
+  { const sel=(GRUPO_DE[id]&&GRUPO_DE[id].rep)||tabs.find(b=>b.id===id); if(sel&&matchMedia("(max-width:900px)").matches) sel.scrollIntoView({block:"nearest",inline:"center",behavior:quiet||RM?"auto":"smooth"}); } let panel=null; tabs.forEach(b=>{const on=b.id===id; b.setAttribute("aria-selected",String(on)); const p=$(b.getAttribute("aria-controls")); p.hidden=!on; if(on) panel=p;}); tip.hidden=true; store.set("tab",id); try{ if(id!=="t-admin") sessionStorage.setItem("tab",id); }catch(e){} if(window.Tour) Tour.pinta(); document.dispatchEvent(new CustomEvent("pagina",{detail:id})); subTabs(id); { const t=tabs.find(b=>b.id===id), g=GRUPO_DE[id]; moveTabLamp(g&&g.rep?g.rep:t, quiet); }
+  if(!quiet&&panel) animatePanel(panel);
+  if(!partesFaltam(id)){ abaPronta(id,panel,quiet); return Promise.resolve(); }
+  /* primeira vez nesta aba: o código dela entra agora (js/partes.js) */
+  if(panel){ panel.classList.add("abrindo"); panel.setAttribute("aria-busy","true"); const v=panel.querySelector(":scope > .aba-erro"); if(v) v.remove(); }
+  const fim=()=>{ if(panel){ panel.classList.remove("abrindo"); panel.removeAttribute("aria-busy"); } };
+  return pede(...PARTES_ABA[id]).then(()=>{ fim(); if(!panel||!panel.hidden) abaPronta(id,panel,quiet); },()=>{ fim(); if(!panel||panel.hidden) return;
+    const c=el("div",{class:"aba-erro",role:"alert"}); const b=el("button",{type:"button",class:"btn",text:"Tentar de novo"}); b.addEventListener("click",()=>{ c.remove(); showTab(id,true); }); c.append(el("p",{text:"Não consegui abrir esta aba. Confira a sua conexão."}),b); panel.prepend(c); }); }
+/* o desenho de cada aba, com o código dela já carregado */
+function abaPronta(id,panel,quiet){
+  if(id==="t-inicio"&&window.renderInicio) renderInicio(); if(id==="t-craft") renderCraft(); if(id==="t-builds") renderBuilds(); if(id==="t-ficha") renderPlanoEvo();
   if(id==="t-cozinha") renderCook(); if(id==="t-avalon") renderAv(); if(id==="t-portais"&&window.renderPortais) renderPortais(); if(id==="t-mapas") renderMaps(); if(id==="t-mercado") renderBM(); if(id==="t-transp") renderTransp(); if(id==="t-rot") renderRot(); if(id==="t-compras") renderCompras(); if(id==="t-trab") renderWK(); if(id==="t-matchup") renderMU(); if(id==="t-craft"||id==="t-refino") renderOf(); if(id==="t-mk") renderMk(); if(id==="t-encantar") renderEN(); if(id==="t-fazenda") renderFZ(); if(id==="t-pesca") renderPesca(); if(id==="t-plano") renderPlano(); if(id==="t-craft"||id==="t-refino"||id==="t-plano") fichaLembrete(id.replace("t-","p-")); if(id==="t-zvz") renderZvz(); if(id==="t-pvp") renderPvp(); if(id==="t-versao") renderVersao(); if(id==="t-patch") renderPatch(); if(id==="t-live"&&window.renderLive) renderLive();
-  subTabs(id); { const t=tabs.find(b=>b.id===id), g=GRUPO_DE[id]; moveTabLamp(g&&g.rep?g.rep:t, quiet); } addFlourishes(panel||document);
-  if(!quiet&&panel){ animatePanel(panel); if(FX.ok&&!RM){ revealOnScroll(); tiltCards(); if(window.ScrollTrigger) ScrollTrigger.refresh(); } } }
+  addFlourishes(panel||document);
+  if(!quiet&&panel&&FX.ok&&!RM){ revealOnScroll(); tiltCards(); if(window.ScrollTrigger) ScrollTrigger.refresh(); } }
 function animatePanel(panel){
   if(!window.gsap||RM) return;
   const bk=document.querySelector("#pagehead"); if(bk&&bk.getBoundingClientRect().top<-40&&matchMedia("(min-width:901px)").matches) window.scrollTo({top:bk.getBoundingClientRect().top+scrollY-12,behavior:"smooth"});
@@ -44,7 +54,7 @@ for(const idR of ["bRefresh","zRefresh"]){ const btR=$(idR); if(btR) btR.addEven
   try{ await Promise.all([...BLD_PANELS].filter(p=>p.isConnected).map(p=>p._upd(true))); bt.textContent="Atualizado "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }
   catch(e){ bt.textContent="Não consegui atualizar"; }
   finally{ FORCE=false; setTimeout(()=>{ bt.disabled=false; if(bt.textContent!=="Atualizando…") bt.textContent=old; },4000); } }); }
-$("bOnlyMine").addEventListener("change",renderBuilds);
+$("bOnlyMine").addEventListener("change",()=>renderBuilds());
 document.querySelectorAll("[data-ck]").forEach(b=>b.addEventListener("click",()=>{ document.querySelectorAll("[data-ck]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); ckKind=b.dataset.ck; ckSel=null; renderCook(); }));
 $("ckBuilds").addEventListener("change",renderCook);
 /* encantamento da Cozinha: liga e desliga cada nível; pelo menos um fica marcado */
@@ -69,8 +79,10 @@ function applyMeta(){ if(DATA.ouro){ $("goldV").textContent=fmt(DATA.ouro); $("p
     $("whenBox").classList.toggle("stale",!LIVE); $("whenBox").classList.remove("off");
     $("whenBox").title=LIVE?"Consultados agora no Albion Online Data; cada preço é o anúncio mais recente de até 3 dias":"Preços salvos no site: "+DATA.janela; } }
 async function loadCraftFamilies(){ const keys=Object.keys(PF.craft).filter(k=>PF.craft[k].lv>0); for(const k of keys){ const [s,m]=k.split("_"); await ensureFamily(s,m); } renderRecs(); renderHero(); }
-function recompute(reset){ $("resNote").textContent=RES[st.res].note; renderHeat(); calc(!!reset); renderRecs(); renderHero(); if(!$("p-builds").hidden) renderBuilds(); if(!$("p-craft").hidden) renderCraft(); if(!$("p-refino").hidden||!$("p-craft").hidden) renderOf(); if(!$("p-mercado").hidden) renderBM(); if(!$("p-fazenda").hidden&&FARM) renderFZ(); if(!$("p-encantar").hidden&&GEAR) renderEN(); if(LIVE) loadCraftFamilies(); }
+function recompute(reset){ $("resNote").textContent=RES[st.res].note; renderHeat(); calc(!!reset); renderRecs(); renderHero(); if(!$("p-builds").hidden&&typeof renderBuilds==="function") renderBuilds(); if(!$("p-craft").hidden) renderCraft(); if((!$("p-refino").hidden||!$("p-craft").hidden)&&typeof renderOf==="function") renderOf(); if(!$("p-mercado").hidden) renderBM(); if(!$("p-fazenda").hidden&&FARM) renderFZ(); if(!$("p-encantar").hidden&&GEAR) renderEN(); if(LIVE) loadCraftFamilies(); }
 
+/* endereço com aba (#craft): o código dela já entra junto com a página */
+{ const h="t-"+location.hash.slice(1).split("/")[0].split("=")[0]; let s=""; try{ s=sessionStorage.getItem("tab")||""; }catch(e){} const i=PARTES_ABA[h]?h:document.documentElement.classList.contains("em-overlay")?store.get("tab"):s; if(PARTES_ABA[i]) pede(...PARTES_ABA[i]).catch(()=>{}); }
 loadProfile(); renderProfile(); renderWho(); renderActs("all");
 stallIntro();
 (async()=>{
@@ -142,3 +154,37 @@ try{ if(/[?&]diag=1/.test(location.search)){ const sc=document.createElement("sc
 
 /* o mapa de lucro das armaduras lembra se ficou aberto */
 { const d=$("cMapa"); if(d){ try{ d.open=localStorage.getItem("cMapaAberto")==="1"; }catch(e){} d.addEventListener("toggle",()=>{ try{ localStorage.setItem("cMapaAberto",d.open?"1":"0"); }catch(e){} }); } }
+
+/* ================= Live: esconder a aba =================
+   Para quem não usa as salas de voz (preferência deste navegador; o botão do rodapé traz a aba de volta).
+   As transmissões (/live) foram removidas: a aba agora é só das salas de voz. */
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} return null; }
+  function aplicarOculta(){
+    var o = ls("lv:ocultar") === "1", t = $("t-live"), g = t && t.previousElementSibling;
+    if(t) t.style.display = o ? "none" : ""; if(g && g.classList.contains("grp")) g.style.display = o ? "none" : "";
+    var m = $("lvMostrar"); if(m) m.hidden = !o;
+  }
+  function ocultar(o){
+    ls("lv:ocultar", o ? "1" : null); aplicarOculta();
+    if(o){ try{ history.replaceState(null, "", location.pathname + location.search + "#voce"); }catch(e){} var v = $("t-voce"); if(v) v.click(); }
+    else { var t = $("t-live"); if(t) t.click(); }
+  }
+  function iniciar(){
+    if(!$("p-live")) return;
+    var b = $("lvOcultar"), m = $("lvMostrar");
+    if(b) b.addEventListener("click", function(){ ocultar(true); });
+    if(m) m.addEventListener("click", function(){ ocultar(false); });
+    aplicarOculta();
+    if(ls("lv:ocultar") === "1" && !$("p-live").hidden){ var vv = $("t-voce"); if(vv) vv.click(); }
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+})();
+
+/* ================= o que precisa rodar mesmo com a aba fechada =================
+   Lembrete de portal guardado: o aviso toca em qualquer aba. Desenho da Rede guardado: é apagado quando a conta sai ou perde o acesso. */
+{ let pt=false, rd=false; try{ const j=JSON.parse(localStorage.getItem("portais:v1")||"null"); pt=!!(j&&Array.isArray(j.d)&&j.d.some(p=>!p.ok)); rd=!!localStorage.getItem("rede:pos"); }catch(e){}
+  if(pt) setTimeout(()=>pede("portais").catch(()=>{}),3000);
+  if(rd&&window.FumacaLogin) FumacaLogin.aoMudar(e=>{ if(!(e.logado&&(!e.ativo||e.status==="liberado"||e.admin===true))) pede("rede").catch(()=>{}); }); }

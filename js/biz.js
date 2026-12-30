@@ -184,7 +184,7 @@ function setupBM(){
 }
 /* barra de carregamento do Mercado Negro (componente compartilhado, acima da faixa de resumo) */
 function bmProg(on,done,total,txt){ const a=$("bmStatus"); if(on) lpShow(a,done,total,txt); else lpHide(a); }
-async function renderBM(partial){
+async function renderBM(partial){ if(partesFaltam("t-mercado")) return;
   const tok=partial?BM_TOK:++BM_TOK;
   { const fbx=$("bmFocBox"); if(fbx){ fbx.hidden=!$("bmFocus").checked||bmMode==="flip"; FOC_UIS.forEach(u=>u._sync()); } }
   if(!BM){ bmProg(true,0,0,"Abrindo o livro do Mercado Negro…"); $("bmNote").textContent=""; try{ BM=await need("bm"); }catch(e){ bmProg(false); $("bmNote").textContent="Não consegui abrir os dados do Mercado Negro."; return; } }
@@ -371,7 +371,7 @@ function setupWK(){
 }
 const wkItemNome=iid=>{ const m=/^T(\d)_(.+?)(?:_LEVEL(\d))?$/.exec(iid); if(!m) return iid; const R={FIBER:"Fibra",ORE:"Minério",HIDE:"Pelego",WOOD:"Madeira",ROCK:"Pedra"}[m[2]]; const t=`T${m[1]}${m[3]?"."+m[3]:""}`; return R?`${R} ${t}`:`${itemNome(m[2])} ${t}`; };
 const wkPcs=(v,d=1)=>v==null?"—":v.toLocaleString("pt-BR",{maximumFractionDigits:d});
-async function renderWK(){
+async function renderWK(){ if(partesFaltam("t-trab")) return;
   if(!JOURNALS){ try{ JOURNALS=await need("journals"); }catch(e){ $("wkStatus").textContent="Não consegui abrir os dados dos diários."; return; } }
   setupWK(); wkRefresh(); const tb=$("wkTable"); const L=wkList();
   if(!L.length){ tb.textContent=""; return; }
@@ -457,7 +457,7 @@ function muTexto(txt){
   return comIcon(trad);
 }
 const LINE_RX ={espada:/espad|sword/i,machado:/machad|\baxe/i,maca:/maç|\bmace/i,martelo:/martel|hammer/i,lanca:/lanç|spear|pike|glaive/i,bordao:/bordõ|bordão|quarterstaff/i,adaga:/adag|dagger/i,luvas:/luva|gloves|bracer|fists/i,arco:/\barco|\bbow\b|longbow|warbow/i,besta:/besta|crossbow|boltcaster|repeater/i,metamorfo:/metamorf|shapeshift/i,fogo:/fogo|\bfire/i,gelo:/gelo|frost/i,arcano:/arcan/i,sagrado:/sagrad|holy/i,natureza:/naturez|nature/i,maldito:/maldit|amaldi|curse/i};
-async function renderMU(){
+async function renderMU(){ if(partesFaltam("t-matchup")) return;
   const box=$("muCards"); if(!MU){ box.textContent="Abrindo as fichas…"; try{
     const [d,dic]=await Promise.all([need("matchups"),ptGaranteDados()]);
     MU=d; MU_NOMES=dic.nomes; MU_SKILLS=dic.skills;

@@ -184,6 +184,17 @@ function iniciarLimpar(){
     count:()=>typeof AV==="undefined"||!AV.inited?0:(AV.q.trim()?1:0)+(AV.tier?1:0)+(AV.type?1:0)+AV.res.size+AV.extra.size,reset:()=>{}, });
 }
 
+/* barra de rolagem lateral sempre visível (grudada no pé da tela), sincronizada com a lista */
+function hbar(wrap){
+  if(!wrap) return; let bar=wrap._hbar;
+  if(!bar){ bar=el("div",{class:"hbar","aria-hidden":"true"}); bar.append(el("div")); wrap.after(bar); wrap._hbar=bar; let lock=0;
+    bar.addEventListener("scroll",()=>{ if(lock){ lock=0; return; } lock=1; wrap.scrollLeft=bar.scrollLeft; });
+    wrap.addEventListener("scroll",()=>{ if(lock){ lock=0; return; } lock=1; bar.scrollLeft=wrap.scrollLeft; });
+    addEventListener("resize",()=>hbar(wrap)); }
+  const upd=()=>{ bar.firstChild.style.width=wrap.scrollWidth+"px"; bar.style.width=wrap.clientWidth+"px"; bar.hidden=wrap.scrollWidth<=wrap.clientWidth+2; };
+  upd(); setTimeout(upd,300); setTimeout(upd,1200);
+}
+
 /* ================= menu do item (botão direito, toque longo ou tecla de menu) =================
    Vale para qualquer ícone de item do site (img[data-item]). Mostra onde está mais barato agora nas cidades da royal e atalhos:
    Mercado, Mercado Negro, como fabricar (Craft, Refino ou Cozinha), equivalentes de mesmo IP mais baratos, bag e copiar o nome. */
@@ -204,6 +215,7 @@ async function imPrecos(ids,q,full){ const locs=[...CITIES,"Caerleon",...(full?[
 async function imIr(tab){ const t=$(tab); if(t) t.click(); await new Promise(f=>setTimeout(f,60)); }
 async function imAcao(k,id,q,nm){
   const m=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id)||[], t=+m[1]||0, e=+(m[3]||0), code=(m[2]||"").replace(/_LEVEL\d$/,"");
+  if(k==="mk"||k==="craft"){ try{ await pede("oficina"); }catch(err){ if(typeof toast==="function") toast("Não consegui abrir agora. Confira a sua conexão."); return; } }
   if(k==="mk"){ await imIr("t-mk"); try{ if(typeof setupMk==="function") setupMk(); MK.cat=""; const c=$("mkCat"); if(c) c.value=""; MK.sub=""; MK.tiers.clear(); MK.enchs.clear(); if(t>=4){ MK.tiers.add(t); MK.enchs.add(e); } ["mkTier","mkEnch"].forEach(x=>{ const b=$(x); if(b&&b._msel) b._msel.paint(); }); const f=$("mkFind"); f.value=nm.pt; MK.q=nm.pt.toLowerCase(); mkGatilho(); setTimeout(()=>{ const g=$("mkGo"); if(g&&!g.hidden&&!g.disabled) g.click(); },400); }catch(err){} return; }
   if(k==="bm"){ await imIr("t-mercado"); const f=$("bmFind"); if(f){ f.value=nm.pt; f.dispatchEvent(new Event("input",{bubbles:true})); } return; }
   if(k==="craft"){
@@ -219,7 +231,8 @@ async function imAcao(k,id,q,nm){
   if(k==="copy"){ try{ await navigator.clipboard.writeText(LANG==="en"?nm.en:nm.pt); }catch(err){} return; }
 }
 async function itemMenu(id,q,x,y,origem){
-  imFechar(); const nm=await imNome(id), info=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id), t=info?+info[1]:0, e=info?+(info[3]||0):0, code=info?info[2].replace(/_LEVEL\d$/,""):"";
+  /* fabricar, refinar e rotação aparecem no menu: o código deles entra na primeira vez (js/partes.js) */
+  imFechar(); const [nm]=await Promise.all([imNome(id),pede("builds","oficina","rotacao","menucraft").catch(()=>{})]), info=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id), t=info?+info[1]:0, e=info?+(info[3]||0):0, code=info?info[2].replace(/_LEVEL\d$/,""):"";
   const menu=el("div",{class:"imenu",role:"menu","aria-label":"Ações do item "+nm.pt}); IM.el=menu;
   const hd=el("div",{class:"imenu-h"}); hd.append(iconImg(id,40,q),el("span",{},el("b",{text:nm.pt}),el("small",{class:"muted",text:`${t?`T${t}.${e}`:""}${q>1?` · ${QNAME[q]}`:""}`}))); menu.append(hd);
   const preco=el("p",{class:"imenu-p",text:"Procurando o menor preço nas cidades da royal…"}); menu.append(preco);

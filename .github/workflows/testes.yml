@@ -27,3 +27,4 @@ jobs:
           node tests/rodar.js
           node tests/rede.js
           node tests/telas.js
+          node tests/partes.js

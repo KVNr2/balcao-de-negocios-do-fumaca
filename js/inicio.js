@@ -76,7 +76,7 @@
       const ul=document.createElement("ul"); ul.className="ini-salas"; l.slice(0,3).forEach(c=>{ const li=document.createElement("li"), b=document.createElement("b"), s=document.createElement("span"); b.textContent=c.sala; s.textContent=c.gente.map(g=>g.nome).join(", "); li.append(b,s); if(c.gente.some(g=>g.tela)){ const t=document.createElement("em"); t.className="dz-live"; t.textContent="AO VIVO"; li.append(t); } ul.append(li); });
       caixa(box,"t-live","Salas de voz",n===1?"1 pessoa conversando.":n+" pessoas conversando.","Entrar numa sala",()=>ir("t-live"),ul); };
     if(!box.firstChild) caixa(box,"t-live","Salas de voz","Procurando salas abertas…","Abrir a Live",()=>ir("t-live"));
-    if(window.vzListar) vzListar().then(pinta).catch(()=>caixa(box,"t-live","Salas de voz","Não consegui ver as salas agora.","Abrir a Live",()=>ir("t-live"))); }
+    if(window.FumacaLogin) FumacaLogin.rpc("voz_canais",{}).then(pinta).catch(()=>caixa(box,"t-live","Salas de voz","Não consegui ver as salas agora.","Abrir a Live",()=>ir("t-live"))); }
   function rede(){ const box=$i("iniRede"), L=window.FumacaLogin; if(!box.firstChild) caixa(box,"t-rede","Portais da Estrada","Procurando portais abertos…","Abrir a Rede",()=>ir("t-rede"));
     if(!L) return; const e=L.estado(); if(!(e.logado&&e.status==="liberado")){ caixa(box,"t-rede","Portais da Estrada","Só para conta liberada.","Abrir a Rede",()=>ir("t-rede")); return; }
     L.rpc("avalon_conexoes",{p_mapa:null}).then(r=>{ const ag=Date.now(), v={}; (Array.isArray(r)?r:[]).forEach(c=>{ const f=Date.parse(c.fecha_em||""); if(!(f>ag)) return; const k=[c.de,c.para].sort().join("|"); if(!v[k]||f>v[k]) v[k]=f; });

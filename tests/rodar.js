@@ -28,7 +28,7 @@ const { simular, precoBase } = require("./simular.js");
     localStorage.setItem("bSrc", "nos"); localStorage.setItem("nb:view", "build");
     localStorage.setItem("nb:mine", JSON.stringify([mk("inicio-a", "T8_2H_HAMMER", "Martelo"), mk("inicio-b", "T8_2H_BOW", "Arco")]));
   });
-  await p2.goto(BASE); await p2.waitForTimeout(4000);
+  await p2.goto(BASE + "#builds"); await p2.waitForTimeout(4000);
   const inicioNos = await p2.evaluate(() => ({ pagina: typeof pgSlice === "function", imagens: typeof zimg === "function",
     escondido: document.getElementById("nbBox")?.hidden, cards: document.querySelectorAll("#nbBox .bcard:not(.open)").length }));
   conf("site abre em Nossas sem erro e com a paginação carregada",
@@ -1100,7 +1100,7 @@ const { simular, precoBase } = require("./simular.js");
   conf("motor único: teto, lance perdido, Mercado Negro e as quatro páginas iguais", px.teto === 1313 && px.cMart === "inst" && px.cLance === 951 && px.vBM === "inst" && new Set(px.venda).size === 1 && px.venda[0] === "Thetford:ordem:1020" && px.compra === "Lymhurst:ordem:950", px);
 
   /* 15. qualidade pela spec: confere com o exemplo do Albion Free Market (750 pontos: Excelente ou melhor 8,97%, Obra-prima 0,847%) */
-  const ql = await p.evaluate(() => { const c = qualChances(750), z = qualChances(0); return { exc: (c[4] + c[5]) * 100, op: c[5] * 100, soma: c.slice(1).reduce((a, b) => a + b, 0), n0: z[1] }; });
+  const ql = await p.evaluate(async () => { await pede("menucraft"); const c = qualChances(750), z = qualChances(0); return { exc: (c[4] + c[5]) * 100, op: c[5] * 100, soma: c.slice(1).reduce((a, b) => a + b, 0), n0: z[1] }; });
   conf("chances de qualidade pela spec", Math.abs(ql.exc - 8.972) < 0.01 && Math.abs(ql.op - 0.8468) < 0.005 && Math.abs(ql.soma - 1) < 1e-9 && Math.abs(ql.n0 - 0.689) < 1e-9, ql);
 
   const rref = await p.evaluate(async () => { const it = rotCatalogo().find(x => x.city === "Martlock" && x.t === 6 && x.e === 0 && x.ing.some(g => /METALBAR|LEATHER|CLOTH|PLANKS/.test(g.id)));

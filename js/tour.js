@@ -228,20 +228,11 @@ const TOURS = {
 };
 (function(){
   "use strict";
-  const LS="tour:visto";
-  let visto={}; try{ visto=JSON.parse(localStorage.getItem(LS)||"{}")||{}; }catch(e){}
-  const marca=p=>{ visto[p]=1; try{ localStorage.setItem(LS,JSON.stringify(visto)); }catch(e){} pinta(); document.dispatchEvent(new CustomEvent("tour",{detail:p})); };
+  const marca=p=>{ Tour.marca(p); document.dispatchEvent(new CustomEvent("tour",{detail:p})); };
   const calmo=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
   const FECHADO="details:not([open]),.gav:not(.gav-aberta) > .gav-x";   // recolhidos: no celular os filtros ficam numa gaveta (js/ui.js)
   const naTela=e=>{ if(!e) return false; const r=e.getBoundingClientRect(); return r.width>4&&r.height>4; };
   const acha=s=>{ for(const q of [].concat(s)){ let e=null; try{ e=[...document.querySelectorAll(q)].find(x=>naTela(x)||x.closest(FECHADO)); }catch(x){} if(e) return e; } return null; };
-  const pagina=()=>{ const p=document.querySelector(".leaves > section.panel:not([hidden])"); return p?p.id:""; };
-
-  /* ---- botão ao lado do título ---- */
-  const bt=document.getElementById("tourBt"); if(!bt) return; bt.addEventListener("click",()=>abre(pagina()));
-  function pinta(){ const p=pagina(), t=TOURS[p]; bt.hidden=!t; if(!t) return; const novo=!visto[p]; bt.classList.toggle("novo",novo);
-    bt.querySelector("span").textContent=p==="p-inicio"?"Conhecer o site":"Tour desta aba"; bt.title=t.length+" passos curtos"; }
-
   /* ---- o tour ---- */
   let st=null;
   function abre(p){
@@ -308,5 +299,5 @@ const TOURS = {
     if(H-y2>ch+20){ t=y2+12; l=x; } else if(y>ch+20){ t=y-ch-12; l=x; } else if(W-x2>cw+20){ l=x2+12; t=y; } else if(x>cw+20){ l=x-cw-12; t=y; } else { l=x2-cw-14; t=y2-ch-14; }
     c.style.left=Math.max(12,Math.min(W-cw-12,l))+"px"; c.style.top=Math.max(12,Math.min(H-ch-12,t))+"px";
   }
-  window.Tour={abre,fecha,pinta,aberto:()=>!!st,visto:p=>!!visto[p]};
+  Object.assign(Tour,{abre,fecha,aberto:()=>!!st});   // o botão e a marca de já visto estão em js/guia.js
 })();

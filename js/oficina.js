@@ -399,7 +399,6 @@ async function renderOf(){
   hbar(tb.parentNode); fillVolumes(shown);
   if(OF.mode==="refine") fillBestCrafts(shown,stale);
 }
-const nk = id => id.replace(/_LEVEL(\d)$/,"_LEVEL$1@$1");
 const ofVolN_unused = m => { const h=OF2.hs[nk(m.it.id)+"|"+m.sale.c]; return OF2.qty>0?OF2.qty:Math.max(1,Math.round(h&&h.vol>0?h.vol:1)); };
 /* bloco visual: ícone com a quantidade, cidade, tipo de preço, preço, idade e média/volume */
 function ofBlock(id,q,pr,kind,qty,m,g){
@@ -412,7 +411,6 @@ function ofBlock(id,q,pr,kind,qty,m,g){
   w.dataset.hk=nk(id)+"|"+pr.c; inf.append(hs); w.append(tile,inf);
   if(g&&g.art) tile.title="Artefato: não volta no retorno"; return w; }
 function ofUpdateQty(){}
-const fmtU = v => v==null?"…":v<0?"—":v<1?"<1":v<10?dec(v):fmt(Math.round(v));
 /* vendas por cidade em segundo plano: a lista aparece logo com o que já se sabe e se refaz quando as vendas chegam
    (antes a página esperava; com a cota da API no limite, logo depois de Atualizar preços, ficava minutos em "Consultando…") */
 function ofHistBg(keys){ const falta=[...new Set(keys)].filter(k=>OF2.hs[k]==null); if(!falta.length) return; OF2.hsPend=true;
@@ -674,17 +672,6 @@ async function ofFromBM(g,m){
   try{ ofCards(); }catch(e){}
   renderOf();
 }
-/* barra de rolagem lateral sempre visível (grudada no pé da tela), sincronizada com a lista */
-function hbar(wrap){
-  if(!wrap) return; let bar=wrap._hbar;
-  if(!bar){ bar=el("div",{class:"hbar","aria-hidden":"true"}); bar.append(el("div")); wrap.after(bar); wrap._hbar=bar; let lock=0;
-    bar.addEventListener("scroll",()=>{ if(lock){ lock=0; return; } lock=1; wrap.scrollLeft=bar.scrollLeft; });
-    wrap.addEventListener("scroll",()=>{ if(lock){ lock=0; return; } lock=1; bar.scrollLeft=wrap.scrollLeft; });
-    addEventListener("resize",()=>hbar(wrap)); }
-  const upd=()=>{ bar.firstChild.style.width=wrap.scrollWidth+"px"; bar.style.width=wrap.clientWidth+"px"; bar.hidden=wrap.scrollWidth<=wrap.clientWidth+2; };
-  upd(); setTimeout(upd,300); setTimeout(upd,1200);
-}
-
 /* ================= Craft: refinar os materiais em vez de comprar ================= */
 /* Com "Refinar eu mesmo", cada barra, tecido, couro ou tábua da receita custa o que sai refinar:
    (matéria-prima do tier × quantidade + 1 refinado do tier anterior) × (1 − retorno do refino) + taxa da estação.

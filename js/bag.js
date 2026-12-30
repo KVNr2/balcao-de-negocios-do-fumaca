@@ -88,7 +88,8 @@ async function bagRender(){
   /* preços das montarias, bolsas e tortas (uma vez por sessão; o cache da API segura 10 min) */
   if(!bagRender.priced){ bagRender.priced=1; const ids=[...CARGA.mounts.map(m=>m.id),...CARGA.bags.map(b=>b.id),...CARGA.food.map(f=>f.id)];
     fetchIds(ids,DATA.itens,SHOP_LOCS).then(()=>{ if(BAG.open) bagRender(); }).catch(()=>{}); }
-  /* média de 7 dias de cada item na cidade de venda */
+  /* média de 7 dias de cada item na cidade de venda (histFetch entra com js/oficina.js) */
+  if(BAG.items.length&&typeof histFetch!=="function"&&!bagRender.of){ bagRender.of=1; pede("oficina").then(()=>{ if(BAG.open) bagRender(); }).catch(()=>{ bagRender.of=0; }); }
   if(typeof histFetch==="function"){ const keys=BAG.items.map(i=>{ const s=bagSell(i); return s?nk(i.id)+"|"+s.c:null; }).filter(Boolean).filter(k=>OF2.hs[k]==null);
     if(keys.length&&!bagRender.hBusy){ bagRender.hBusy=1; histFetch(keys).finally(()=>{ bagRender.hBusy=0; if(BAG.open) bagRender(); }); } }
   bagFab(); const sc=d.scrollTop; d.textContent="";
