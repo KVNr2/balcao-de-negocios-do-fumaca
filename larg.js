@@ -1,0 +1,7 @@
+const { chromium } = require("playwright"), { simular } = require("/home/claude/balcao-de-negocios-do-fumaca/tests/simular.js");
+(async()=>{ const b=await chromium.launch(); const abas=["builds","zvz","pvp","matchup","inicio","live","portais","mercado","craft","refino","voce","plano"]; const fila=[...abas];
+ const um=async()=>{ while(fila.length){ const a=fila.shift(); const c=await b.newContext({viewport:{width:386,height:760},isMobile:true,hasTouch:true}),p=await c.newPage(); await simular(p); await p.goto("http://127.0.0.1:8766/#"+a); await p.waitForTimeout(3000);
+  if(a=="pvp"||a=="builds"){ await p.evaluate(()=>{ const x=document.querySelector(".panel:not([hidden]) .bcard .bc-tog"); if(x) x.click(); }); await p.waitForTimeout(1500); }
+  console.log(a,JSON.stringify(await p.evaluate(()=>{ const D=386, pn=document.querySelector(".leaves>.panel:not([hidden])"); const corta=x=>{ for(let y=x.parentElement;y&&y!==document.body;y=y.parentElement){ const o=getComputedStyle(y).overflowX; if(o!=="visible") return y.getBoundingClientRect().right<=D+1; } return false; };
+   return [document.documentElement.scrollWidth,visualViewport.scale,[...(pn?pn.querySelectorAll("*"):[])].filter(x=>{ const r=x.getBoundingClientRect(); return r.width&&r.height&&r.right>D+1&&!corta(x); }).slice(0,4).map(x=>x.tagName+"#"+x.id+"."+x.className+" "+Math.round(x.getBoundingClientRect().right))]; }))); await c.close(); } };
+ await Promise.all([um(),um(),um(),um()]); await b.close(); })();

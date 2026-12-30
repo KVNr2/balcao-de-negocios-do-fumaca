@@ -18,10 +18,6 @@ jobs:
           token: ${{ secrets.PRIVADO_TOKEN }}
           path: .privado
           sparse-checkout: site/tools
-      - name: Icones
-        run: |
-          mkdir -p icones
-          while read i; do curl -sf -m 20 -o "icones/$i.png" "https://render.albiononline.com/v1/spell/$i.png" || echo "::notice::sem icone $i"; sleep 0.3; done < icones.txt
       - name: Robo de verdade
         run: |
           mkdir -p data && cp -r .privado/site/tools /tmp/tools
