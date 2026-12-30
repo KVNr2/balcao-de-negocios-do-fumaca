@@ -151,7 +151,8 @@ async function nbPublicar(b,bt){
   catch(e){ bt.disabled=false; bt.textContent="Falhou, tentar de novo"; }
 }
 function nbAcoesLocais(b,act){
-  if(!b.local) return;
+  const isMine = b.local || (NB_CLOUD && b.meu);
+  if(!isMine) return;
   const nome=nbIsComp(b)?"composição":"build";
   const dl=el("button",{type:"button",class:"bc-more",text:"Baixar arquivo"}); dl.addEventListener("click",()=>nbExport(b));
   const cp=el("button",{type:"button",class:"bc-more",text:"Copiar código"}); cp.addEventListener("click",()=>{ navigator.clipboard&&navigator.clipboard.writeText(nbJson(b)); cp.textContent="Copiado"; setTimeout(()=>cp.textContent="Copiar código",1500); });
@@ -527,7 +528,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       cnt.textContent=`${out.length} ${out.length===1?"item":"itens"}`;
       if(!out.length) res.append(el("p",{class:"muted small",text:"Nada encontrado neste tier. Troque o tier ou o filtro."}));
       out.forEach(o=>{ const b=el("button",{type:"button",class:"nb-it"}); const tt=Math.max(...[...o.tiers].filter(n=>n<=+t.value),...[...o.tiers].slice(0,1)); b.append(fullImg(`T${tt}_${o.c}${o.ench&&+e.value?"@"+e.value:""}`,"nico nb-ri")||"",el("span",{text:o.nome}));
-        b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete sk[s]; sel[s]=nid; if(s==="w"&&D2.test(nid)) SETS.forEach((st,i)=>{ if(is2h(i)){ delete st.sel.o; delete st.sk.o; } }); draw(); drawSk(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
+        b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete sk[s]; sel[s]=nid; if(s==="w"&&D2.test(nid)) SETS.forEach((st,i)=>{ if(is2h(i)){ delete st.sel.o; delete st.sk.o; } }); draw(); drawSk(); draw(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
     [q,t,e].forEach(n=>n.addEventListener("input",show)); show(); q.focus({preventScroll:true}); };
   draw(); drawSets(); NB_REFRESH=()=>{ draw(); if(curPick) openPick(curPick[0],curPick[1]); };
   const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:editando?"Salvar alterações":"Salvar build"});
@@ -708,7 +709,9 @@ async function nbFormComp(pre){
 function nbInit(){
   const p=$("p-builds"); if(!p||p._nb) return; p._nb=1;
   const seg=el("div",{class:"seg nb-src",id:"bSrc",role:"group","aria-label":"Origem dos equipamentos"}); const box=el("div",{id:"nbBox",hidden:true});
-  const first=p.querySelector("details.more:has(.aside)")||p.querySelector(".aside"); first.after(seg);   // js/guia.js recolhe os textos longos em "Mais detalhes": a troca fica fora dele
+  // guia.js move .aside into <details class="more">, so find .aside anywhere in panel
+  const aside=p.querySelector(".aside"); if(!aside){ console.warn("nbInit: .aside not found"); return; }
+  const first=aside.closest("details.more")||aside; first.after(seg);   // js/guia.js recolhe os textos longos em "Mais detalhes": a troca fica fora dele
    seg.after(box);
   const hide=[...p.querySelectorAll(".b-filters,.filter-row.ver,.row-ctl,.bfilters,#bComps,#bList,.cols")];
   const set=v=>{ const troca=nbSrc!==v; nbSrc=v; try{ store.set("bSrc",v); }catch(e){}
