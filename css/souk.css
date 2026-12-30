@@ -927,10 +927,10 @@ img.kx-spell{background:#151c2b}
 .nb-R .forma-dois.tem .nb-skc{grid-template-columns:minmax(0,1fr)}
 @media (max-width:760px){.forma-dois.tem{grid-template-columns:minmax(0,1fr)}.nb-R .forma-fx{position:static;order:-1}}
 /* Set 2: peça que ainda é a do Set 1, apagada; tocar troca */
-button.nb-cell.nb-trocar{position:relative;border:1px dashed var(--line);border-radius:12px;background:var(--night-2)}
-.nb-trocar img.kx-big{opacity:.45}.nb-trocar .kx-ov{opacity:.6}
+button.nb-cell.nb-trocar{position:relative;padding:0;border:0;outline:1px dashed var(--line);outline-offset:-1px;border-radius:12px;background:var(--night-2)}
+.nb-trocar img.kx-big{display:block;opacity:.45}.nb-trocar .kx-ov{opacity:.6}
 .nb-trocar .nb-lk{color:var(--saffron)}
-button.nb-cell.nb-trocar:hover{border-color:var(--saffron)}.nb-trocar:hover img.kx-big{opacity:.8}
+button.nb-cell.nb-trocar:hover{outline-color:var(--saffron)}.nb-trocar:hover img.kx-big{opacity:.8}
 /* filtro por arma em dois níveis: família e, na seta, cada arma */
 .msel-gt{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
 .msel-gb{display:grid;place-items:center;width:40px;height:36px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
