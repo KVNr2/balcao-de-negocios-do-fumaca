@@ -418,3 +418,15 @@ function maisFiltros(row,nodes){
   // Mercado: ficam à vista busca, categoria, tipo e tier
   maisFiltros(q("#p-mk > .row-ctl"),[lab("mkEnch"),lab("mkQual"),lab("mkCity"),lab("mkOnly")]);
 }
+
+/* ===== dados parados: quando o robô de uma aba para de trazer dados, a página diz isso à vista (não só a data nos detalhes) =====
+   ref = elemento antes do qual o aviso entra; iso = data dos dados; horas = idade a partir da qual já devia ter vindo atualização */
+function avisoParado(id,ref,iso,horas,oque){
+  let p=$(id); const d=new Date(/T/.test(iso||"")?iso:(iso||"")+"T00:00:00Z"), h=(Date.now()-d)/36e5;
+  if(!ref||!(h>horas)){ if(p) p.remove(); return false; }
+  if(!p){ p=el("p",{class:"dados-parados",id,role:"status"}); ref.before(p); }
+  const dias=Math.max(1,Math.round(h/24));
+  p.textContent=""; p.append(el("b",{text:`Dados parados desde ${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",...(/T/.test(iso)?{}:{timeZone:"UTC"})})} (${dias===1?"há 1 dia":`há ${dias} dias`}).`}),
+    ` A busca automática não trouxe ${oque} desde então. O que aparece abaixo é daquela data.`);
+  return true;
+}

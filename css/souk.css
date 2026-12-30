@@ -904,3 +904,7 @@ img.kx-spell{background:#151c2b}
 @media (min-width:761px){.filter-block>summary{display:none}}
 @media (max-width:1100px){.bq{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.bq{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.bq button:last-child:nth-child(odd){grid-column:1/-1}.bq button{padding:9px 11px}.bq b{font-size:15px}.bq small{font-size:12.5px}}
+
+/* aviso de dados parados (o robô da aba deixou de trazer dados) */
+.dados-parados{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--saffron);border-radius:8px;background:var(--night-2);color:var(--parch-2);line-height:1.5}
+.dados-parados b{color:var(--parch)}

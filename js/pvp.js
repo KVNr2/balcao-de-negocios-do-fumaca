@@ -139,6 +139,7 @@ function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   const host=$("pvList"); if(!host) return;
   if(!PVP){ if(!renderPvp._l){ renderPvp._l=1; need("pvp").then(d=>{ PVP=d; renderPvp(); }).catch(()=>{ $("pvNote").textContent="Os dados do PVP ainda não foram gerados. Eles aparecem depois da primeira atualização automática."; }); } return; }
   const j=PVP.janela; $("pvNote").textContent=`${fmtTxt(PVP.fonte)}. ${fmt(Object.values(PVP.conteudos).reduce((a,c)=>a+c.builds.length,0))} builds, vindas de ${fmt(j.eventos)} mortes dos últimos ${j.dias} dias${j.por_servidor?` (${[["us","Américas"],["eu","Europa"],["sgp","Ásia"]].filter(([k])=>j.por_servidor[k]).map(([k,n])=>`${n} ${fmt(j.por_servidor[k])}`).join(" · ")})`:""} · atualizado em ${new Date(PVP.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`;
+  avisoParado("pvParado",$("pvFilters"),PVP.atualizado,30,"mortes novas");
   const cs=$("pvCont");
   const contOpts=PV_CONT.map(([k,n])=>{ const tot=Object.keys(PVP.conteudos).filter(x=>pvChs(k).includes(x.split(":")[0])).reduce((a,x)=>a+(PVP.conteudos[x].nb??PVP.conteudos[x].builds.length),0);
     return {k,t:k==="al"?`${n} (em construção)`:`${n} (${tot} ${tot===1?"build":"builds"})`,n:tot}; });
