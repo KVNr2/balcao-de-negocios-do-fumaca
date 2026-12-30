@@ -22,6 +22,7 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     conf("as 8 armas metamorfas têm a forma completa", formas.length === 8 && formas.every(x => x[1] === 4 && x[2]), formas);
     for (let i = 0; i < 4; i++) await p.evaluate(i => document.querySelectorAll(".forma-esc .nb-skg")[i].querySelector("button").click(), i);
     await p.evaluate(() => document.querySelectorAll(".nb-sets button")[1].click()); await esp(200);
+    if (!await p.evaluate(() => SET2_ARMA)) { conf("Set 2: arma igual à do Set 1 enquanto a troca não é liberada", !(await casa("Escolher outra arma para o Set 2"))); conf("Nossas sem erro de script", !p.erros.length, p.erros); return p.context().close(); }
     conf("Set 2: secundária travada enquanto a arma é de 2 mãos", !(await casa("Secundária")));
     await casa("Escolher outra arma para o Set 2"); await esp(300);
     await p.evaluate(() => { const q = document.querySelector(".nb-pick input[type=search]"); q.value = "MAIN_SWORD"; q.dispatchEvent(new Event("input")); document.querySelector(".nb-res .nb-it").click(); }); await esp(300);
@@ -40,7 +41,7 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     conf("filtro: acha a build pela arma do Set 1 e do Set 2, por família e por arma", JSON.stringify(Object.values(fl)) === "[1,1,0,1,1,0]", fl);
     conf("Nossas sem erro de script", !p.erros.length, p.erros); await p.context().close(); };
 
-  const filtro = async () => { const p = await abre("builds"); const r = await p.evaluate(async () => { const esp = ms => new Promise(f => setTimeout(f, ms)), h = document.getElementById("bWeapons"); for (let i = 0; i < 60 && !h.querySelector(".msel-g"); i++) await esp(100);
+  const filtro = async () => { const p = await abre("builds"); if (!await p.evaluate(() => SET2_ARMA)) { conf("filtro por família funciona", await p.evaluate(() => { bLine = ["espada"]; renderBuilds(); const l = GB.filter(b => armaBate(bLine, armasDe(b))); return l.length > 0 && l.every(b => b.l === "espada") && document.querySelectorAll("#bList .bcard").length > 0; }) && !p.erros.length, p.erros); return p.context().close(); } const r = await p.evaluate(async () => { const esp = ms => new Promise(f => setTimeout(f, ms)), h = document.getElementById("bWeapons"); for (let i = 0; i < 60 && !h.querySelector(".msel-g"); i++) await esp(100);
       const o = {}; h.querySelector(".msel-b").click(); const g = [...h.querySelectorAll(".msel-g")].find(x => x.querySelectorAll(".msel-gs input").length > 3), fam = g.querySelector(".msel-gt input"), subs = [...g.querySelectorAll(".msel-gs input")];
       o.fechada = g.querySelector(".msel-gs").hidden; g.querySelector(".msel-gb").click(); o.abriu = !g.querySelector(".msel-gs").hidden;
       fam.click(); o.familia = subs.every(x => x.checked) && h.value; subs[0].click(); o.menosUma = !subs[0].checked && subs.slice(1).every(x => x.checked) && !fam.checked && fam.indeterminate; subs[0].click(); o.volta = h.value === o.familia;

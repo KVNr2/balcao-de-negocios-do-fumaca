@@ -327,13 +327,14 @@ function kxItem(id,skills,b,slot){
 /* ---- quadro de habilidades no estilo do quadro de equipamento do jogo ----
    A arma tem Q, W, E e passiva; elmo/peito/botas têm a ativa da peça e a passiva. */
 /* ===== filtro por arma: família (Espadas) e, abrindo a seta, cada arma dela. Uma build conta pela arma do Set 1 e pela do Set 2. ===== */
+const SET2_ARMA=false;   /* arma diferente no Set 2 e filtro até cada arma: pronto e testado; ligar quando for liberado */
 const semTier=id=>String(id||"").replace(/^T\d+_/,"").replace(/@\d$/,"");
 const armasDe=b=>[b.w,b.w2].flat().filter(Boolean).map(semTier);
 function armaOpts(itens,armas,sel){ buildIdx(); const L=W2LINE||{}, nl=new Map(), nw=new Map(), soma=(m,k)=>m.set(k,(m.get(k)||0)+1);
   itens.forEach(x=>{ const cs=new Set(armas(x).filter(c=>L[c])); cs.forEach(c=>soma(nw,c)); new Set([...cs].map(c=>L[c])).forEach(l=>soma(nl,l)); });
   sel.forEach(k=>{ if(L[k]){ if(!nw.has(k)) nw.set(k,0); if(!nl.has(L[k])) nl.set(L[k],0); } else if(!nl.has(k)) nl.set(k,0); });
   return Object.entries(LINE_ICON).filter(([l])=>nl.has(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l),ic:()=>itemImg(code,[8,7,6,5,4,3]),
-    sub:[...nw].filter(([c])=>L[c]===l).map(([c,n])=>({k:c,t:codeName(c),n,ic:()=>itemImg(c,[8,7,6,5,4,3])})).sort((a,b)=>a.t.localeCompare(b.t,"pt"))})); }
+    sub:!SET2_ARMA?undefined:[...nw].filter(([c])=>L[c]===l).map(([c,n])=>({k:c,t:codeName(c),n,ic:()=>itemImg(c,[8,7,6,5,4,3])})).sort((a,b)=>a.t.localeCompare(b.t,"pt"))})); }
 const armaBate=(sel,cs)=>!sel.length||cs.some(c=>sel.includes(c)||!!W2LINE&&sel.includes(W2LINE[c]));
 /* ===== metamorfos: habilidades fixas da forma (data/skills.json, "t"): Q, W, E de voltar e passiva ===== */
 const formaDe=id=>(SKS&&SKS.t&&SKS.t[semTier(id)])||null;
