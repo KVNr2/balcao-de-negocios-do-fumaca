@@ -480,6 +480,19 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     const head=el("div",{class:"nb-ph"}); head.append(el("b",{text:lab}),q,t,e); if(sel[s]){ const cl=el("button",{type:"button",class:"bc-more",text:"Remover peça"}); cl.addEventListener("click",()=>{ delete sel[s]; delete sk[s]; pick.textContent=""; draw(); }); head.append(cl); }
     const ok=el("button",{type:"button",class:"bc-more",text:"Fechar"}); ok.addEventListener("click",()=>{ pick.textContent=""; }); head.append(ok); pick.append(head,res,spk);
     const drawSk=()=>{ spk.textContent=""; if(!sel[s]) return;
+      // Auto-selecionar E skill da arma apenas quando a arma muda (não a cada drawSk)
+      if(s==="w"){
+        const currentWeapon = sel[s];
+        if(!sk._lastWeapon || sk._lastWeapon !== currentWeapon){
+          sk._lastWeapon = currentWeapon;
+          sk[s]=sk[s]||[];
+          const o=spellOpts(s,sel[s]);
+          const eSkillOpts = o[2]; // índice 2 = E skill
+          if(eSkillOpts && eSkillOpts.length>0 && !sk[s][2]){
+            sk[s][2] = eSkillOpts[0];
+          }
+        }
+      }
       /* poção, comida e capa: o efeito vem junto com o item e não é escolhido */
       if(CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"")){
         const auto=el("div",{class:"nb-autosk"});
@@ -490,16 +503,6 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         return; }
       if(!["w","h","a","s"].includes(s)) return; const o=spellOpts(s,sel[s]); if(!o.some(x=>x.length)){ if(!/GATHERER|_TOOL_/.test(sel[s])) spk.append(el("p",{class:"muted small",text:"Não tenho a lista de habilidades desta peça."})); return; }
       const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
-      // Auto-selecionar E skill da arma ANTES de renderizar (fora do loop)
-      if(s==="w"){
-        const eSkillOpts = o[2]; // índice 2 = E skill
-        if(eSkillOpts && eSkillOpts.length>0){
-          sk[s]=sk[s]||[]; 
-          if(!sk[s][2]){ // só auto-seleciona se ainda não tiver nada
-            sk[s][2] = eSkillOpts[0];
-          }
-        }
-      }
       o.forEach((list,i)=>{ if(!list.length) return; const grp=el("div",{class:"nb-skg"}); grp.append(el("h5",{class:"nb-skl",text:posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}));
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const inf=(SKD.s||{})[v]||[]; const nome=spellName(v), desc=spellDesc(v);
           const isESkill = s==="w" && i===2; // E skill da arma (índice 2)
