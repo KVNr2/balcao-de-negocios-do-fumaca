@@ -3,11 +3,31 @@ on:
   push:
     branches: [sonda-zvz]
 permissions:
-  contents: read
+  contents: write
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -I sonda.py
+      - name: Ferramentas (repositorio privado, branch de teste)
+        uses: actions/checkout@v4
+        with:
+          repository: PedroAugusto92/albion-overlay
+          ref: zvz-oficial
+          token: ${{ secrets.PRIVADO_TOKEN }}
+          path: .privado
+          sparse-checkout: site/tools
+      - name: Icones
+        run: |
+          mkdir -p icones
+          while read i; do curl -sf -m 20 -o "icones/$i.png" "https://render.albiononline.com/v1/spell/$i.png" || echo "::notice::sem icone $i"; sleep 0.3; done < icones.txt
+      - name: Robo de verdade
+        run: |
+          mkdir -p data && cp -r .privado/site/tools /tmp/tools
+          python3 /tmp/tools/atualizar_zvz.py 2>&1 | tee /tmp/zvz.log; r=${PIPESTATUS[0]}
+          echo "::notice::saida $r $(grep -v '^::' /tmp/zvz.log | tail -c 3500 | tr '\n' '~')"
+      - name: Guardar nesta branch
+        run: |
+          rm -rf .privado; git config user.name sonda; git config user.email sonda@users.noreply.github.com
+          git add icones data; git commit -qm "Resultado do teste" && git push -q

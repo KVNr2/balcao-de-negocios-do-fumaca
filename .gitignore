@@ -1,0 +1,7 @@
+g/
+*.png
+!icones/*.png
+*.log
+ver.js
+falsa.py
+__pycache__/
