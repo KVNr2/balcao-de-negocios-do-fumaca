@@ -879,7 +879,7 @@ const { simular, precoBase } = require("./simular.js");
     pi.machadao === "T8_2H_AXE" && pi.grupoGelo === "T8_MAIN_FROSTSTAFF" && pi.grupoLuvas === "T8_2H_KNUCKLES_SET1" &&
     pi.grupoMachados === "T8_2H_AXE" && pi.grupoSagrados === "T8_MAIN_HOLYSTAFF" && pi.grupoTecido === "T8_ARMOR_CLOTH_SET3" &&
     JSON.stringify(pi.gruposEn) === JSON.stringify(["T8_2H_AXE", "T8_MAIN_HOLYSTAFF", "T8_MAIN_NATURESTAFF", "T8_2H_QUARTERSTAFF"]) &&
-    pi.rotulo === "Patch", pi);
+    pi.rotulo === "Patch do jogo", pi);
   conf("patch notes colam ícone de skill na hab, na nota e nas correções",
     pi.skTotal > 10 && pi.skHab.includes("ARCANE_METEOR") && pi.skNota.includes("AXE_CHARGE") &&
     pi.skCorrecao.includes("REJUVENATION") && pi.skAnteriores > 0, pi);

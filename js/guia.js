@@ -30,7 +30,7 @@ const GUIA = {
   "p-live": "Salas de voz do grupo, direto no navegador, como um canal de voz do Discord.",
   "p-perguntar": "Pergunte sobre itens, receitas, monstros, habilidades, mapas, cidades, regras do jogo, patches e builds mais votadas.",
   "p-bug": "Conte o que deu errado no site, no overlay ou no bot.",
-  "p-versao": "Qual versão do site está no ar e quando ela foi publicada.",
+  "p-versao": "O que mudou no site e no Albion Overlay, e qual versão está no ar.",
   "p-fontes": "De onde vêm os dados do site."
 };
 (function(){

@@ -17,11 +17,11 @@
     ["Fabricar","O que dá lucro para produzir hoje","t-craft",["t-craft","t-refino","t-cozinha","t-encantar","t-rot"]],
     ["Comprar e vender","Onde está barato e onde paga mais","t-mk",["t-mk","t-mercado","t-transp","t-compras"]],
     ["Viajar pela Estrada","Portais abertos, mapas e lembretes","t-rede",["t-rede","t-avalon","t-portais"]],
-    ["Lutar","Builds, composições e matchups","t-builds",["t-builds","t-zvz","t-pvp","t-matchup"]],
+    ["Lutar","Builds, matchups e o patch do jogo","t-builds",["t-builds","t-zvz","t-pvp","t-matchup","t-patch"]],
     ["Coletar e cuidar da ilha","Mapas, pesca, plantação e trabalhadores","t-fazenda",["t-mapas","t-pesca","t-fazenda","t-trab"]],
     ["Planejar o dia","Sua ficha, seu plano e a prata por hora","t-plano",["t-voce","t-plano","t-ficha","t-prata"]],
     ["Jogar com o grupo","Salas de voz com chat e transmissão","t-live",["t-live"]],
-    ["Tirar dúvida","Pergunte sobre o jogo ou relate um problema","t-perguntar",["t-perguntar","t-bug","t-patch","t-versao","t-fontes"]]];
+    ["Tirar dúvida","Pergunte sobre o jogo ou relate um problema","t-perguntar",["t-perguntar","t-bug","t-versao","t-fontes"]]];
   /* outras palavras que levam à página (sem acento) */
   const PALAVRAS={"t-voce":"hoje resumo foco recomendacao","t-plano":"foco dinheiro lucro diario","t-ficha":"spec destiny board personagem overlay baixar programa","t-mapas":"coleta recurso minerio fibra madeira pedra pelego hotspot","t-perguntar":"duvida ajuda ia chat","t-refino":"barra tecido couro tabua bloco metal","t-craft":"fabricar receita arma armadura oficina","t-rot":"semana visita cidades","t-encantar":"runa alma reliquia","t-cozinha":"comida pocao torta guisado","t-fazenda":"plantacao erva animal cenoura abobora lote","t-pesca":"peixe vara isca","t-trab":"diario felicidade","t-mk":"preco item cidade flip","t-mercado":"caerleon black market","t-transp":"rota montaria carga coracao faccao","t-compras":"materiais marcar","t-prata":"ganho hora farmar dinheiro","t-avalon":"roads mapa hideout bau dungeon","t-rede":"roads portal ligacao caminho","t-portais":"ancient terras ancestrais lembrete aviso","t-builds":"set equipamento comp composicao","t-zvz":"guerra alianca","t-pvp":"hellgate corrompida bruma winrate meta tier list","t-matchup":"contra counter luta","t-live":"voz sala chat tela transmitir filme discord falar","t-patch":"buff nerf atualizacao","t-versao":"novidades atualizacao","t-fontes":"dados origem","t-bug":"erro problema relatar"};
   const semAcento=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");

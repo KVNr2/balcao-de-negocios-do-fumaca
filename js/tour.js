@@ -205,16 +205,16 @@ const TOURS = {
     [["#vzChat:not([hidden])", "#vzVazio"], "Chat da sala", "Cada sala tem o seu, bom para quem está sem microfone. Ele aparece para conta liberada, e as mensagens são apagadas quando a sala fecha."],
     [["#vzOn:not([hidden]) .dz-ctl", "#vzDica"], "Continue ouvindo", "Pode abrir outra aba do site: a conversa segue, e uma barrinha embaixo mostra a sala e as mensagens novas."]],
   "p-patch": [
-    [null, "O que dá para fazer em Patch", "", {lista:["Ver o que mudou na última atualização do jogo", "Saber se a sua arma ficou mais forte ou mais fraca", "Conferir os números de antes e de agora"]}],
+    [null, "O que dá para fazer em Patch do jogo", "", {lista:["Ver o que mudou na última atualização do jogo", "Saber se a sua arma ficou mais forte ou mais fraca", "Conferir os números de antes e de agora"]}],
     ["#patchBox .pt-chips", "Filtre", "Buffs, nerfs, conteúdo novo ou correções."],
     ["#pt-glance", "Sua arma foi mexida?", "Todos os itens que mudaram. Clique num deles para ir direto aos números."],
     ["#pt-0", "Antes e agora", "Cada cartão mostra o valor antigo, o novo e a variação. Verde é buff e vermelho é nerf."]],
   "p-fontes": [
-    [null, "O que dá para fazer em Fontes", "", {lista:["Ver de onde vem cada número do site", "Abrir os sites que ele usa de apoio"]}],
+    [null, "O que dá para fazer em Fontes dos dados", "", {lista:["Ver de onde vem cada número do site", "Abrir os sites que ele usa de apoio"]}],
     ["#p-fontes .links", "Sites de apoio", "Clique num cartão para abrir o site em outra guia."],
     ["#p-fontes .block", "De onde vem cada número", "Preços, receitas, custo de foco e prata por hora."]],
   "p-versao": [
-    [null, "O que dá para fazer em Versão", "", {lista:["Conferir se você está na versão mais nova", "Ler o que mudou no site e no Albion Overlay", "Ver quando cada base de dados foi atualizada"]}],
+    [null, "O que dá para fazer em Versão e novidades", "", {lista:["Conferir se você está na versão mais nova", "Ler o que mudou no site e no Albion Overlay", "Ver quando cada base de dados foi atualizada"]}],
     ["#vBox .v-hero", "Versão no ar", "O código e a hora da publicação. Se sair uma mais nova, aparece um botão para recarregar."],
     ["#vBox .v-todas", "O que mudou", "A lista de todas as atualizações."],
     ["#vBox .v-grid", "Idade dos dados", "Quando cada base foi atualizada pela última vez."]],

@@ -3,9 +3,9 @@ const tabs=[...document.querySelectorAll("nav.tabs [role=tab]")];
 function setPageHead(btn){ if(!btn) return; let g=btn.previousElementSibling; while(g&&!g.classList.contains("grp")) g=g.previousElementSibling;
   const fl=(btn.querySelector(".fl")||{}).textContent||""; $("phKick").textContent=(typeof GRUPO_DE!=="undefined"&&GRUPO_DE[btn.id])?(GRUPO_DE[btn.id].kick||GRUPO_DE[btn.id].nome):g?g.textContent:"";
   $("phTitle").textContent=btn.querySelector(".tl").textContent; $("phDesc").textContent=(typeof GUIA!=="undefined"&&GUIA[btn.getAttribute("aria-controls")])||""; document.title=`${btn.querySelector(".tl").textContent} · Balcão de Negócios do Fumaça`; }
-/* Menu agrupado: Builds (no grupo Combate: Builds, Build ZvZ, PVP, Matchups) e Sobre o site (Patch, Fontes, Versão) viram uma entrada só no menu,
-   com as páginas como sub-abas no alto. As abas continuam existindo (links, atalhos e #endereços seguem funcionando). */
-const GRUPOS=[{k:"combate",nome:"Builds",kick:"Combate",ids:["t-builds","t-zvz","t-pvp","t-matchup"]},{k:"sobre",nome:"Sobre o site",ids:["t-patch","t-fontes","t-versao"]}];
+/* Menu agrupado: Builds (Builds, Build ZvZ, PVP, Matchups) vira uma entrada só no menu, com as páginas no alto, porque são a mesma coisa vinda de lugares diferentes.
+   Patch do jogo, Versão e novidades e Fontes dos dados são assuntos diferentes: cada um tem a sua entrada (Pedro, 30/12/2026). As abas continuam existindo (links, atalhos e #endereços seguem funcionando). */
+const GRUPOS=[{k:"combate",nome:"Builds",kick:"Combate",ids:["t-builds","t-zvz","t-pvp","t-matchup"]}];
 const GRUPO_DE={}; for(const g of GRUPOS){ g.ids=g.ids.filter(i=>$(i)); if(g.ids.length<2) continue;
   const first=$(g.ids[0]), rep=first.cloneNode(true); rep.id="tg-"+g.k; rep.removeAttribute("aria-controls"); rep.setAttribute("aria-selected","false"); rep.dataset.rep=g.k;
   const tl=rep.querySelector(".tl"); if(tl) tl.textContent=g.nome; const fl=rep.querySelector(".fl"); if(fl) fl.textContent=`${g.ids.length} páginas`;
@@ -23,10 +23,8 @@ function bqMonta(bar,id){ bar.setAttribute("aria-label","De onde vêm as builds"
 function bqPinta(){ const bar=$("subTabs"); if(!bar||!bar.classList.contains("bq")) return; const o=bqOrigem(); [...bar.children].forEach(b=>b.setAttribute("aria-pressed",String($(b.dataset.t).getAttribute("aria-selected")==="true"&&(!b.dataset.src||b.dataset.src===o)))); }
 function subTabs(id){ let bar=$("subTabs"); const g=GRUPO_DE[id];
   if(!g){ if(bar) bar.hidden=true; GRUPOS.forEach(x=>x.rep&&x.rep.setAttribute("aria-selected","false")); return; }
-  if(!bar){ bar=el("div",{id:"subTabs",class:"seg subtabs",role:"group","aria-label":"Páginas deste grupo"}); const ph=$("pagehead"); ph.after(bar); }
-  bar.hidden=false; bar.textContent=""; bar.className=g.k==="combate"?"bq":"seg subtabs";
-  if(g.k==="combate") bqMonta(bar,id); else
-  for(const i of g.ids){ const t=$(i), b=el("button",{type:"button",text:t.querySelector(".tl").textContent}); b.setAttribute("aria-pressed",String(i===id)); b.addEventListener("click",()=>showTab(i)); bar.append(b); }
+  if(!bar){ bar=el("div",{id:"subTabs",class:"bq",role:"group"}); const ph=$("pagehead"); ph.after(bar); }
+  bar.hidden=false; bar.textContent=""; bqMonta(bar,id);
   GRUPOS.forEach(x=>x.rep&&x.rep.setAttribute("aria-selected",String(x===g))); try{ localStorage.setItem("grupo:"+g.k,id); }catch(e){} }
 function showTab(id, quiet){ document.documentElement.classList.remove("fora-ini"); if(id!=="t-bug") try{ sessionStorage.setItem("bug:pagina",id.slice(2)); }catch(e){} setPageHead(tabs.find(b=>b.id===id)); tabs.forEach(b=>b.tabIndex=b.id===id?0:-1);
   { const sel=(GRUPO_DE[id]&&GRUPO_DE[id].rep)||tabs.find(b=>b.id===id); if(sel&&matchMedia("(max-width:900px)").matches) sel.scrollIntoView({block:"nearest",inline:"center",behavior:quiet||RM?"auto":"smooth"}); } let panel=null; tabs.forEach(b=>{const on=b.id===id; b.setAttribute("aria-selected",String(on)); const p=$(b.getAttribute("aria-controls")); p.hidden=!on; if(on) panel=p;}); tip.hidden=true; store.set("tab",id); try{ if(id!=="t-admin") sessionStorage.setItem("tab",id); }catch(e){} if(window.Tour) Tour.pinta(); document.dispatchEvent(new CustomEvent("pagina",{detail:id})); subTabs(id); { const t=tabs.find(b=>b.id===id), g=GRUPO_DE[id]; moveTabLamp(g&&g.rep?g.rep:t, quiet); }
