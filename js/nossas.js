@@ -72,18 +72,19 @@ async function nbLoad(){
   NB_REPO=[]; try{ NB_CFG=await need("nuvem"); NB_CLOUD=!!(NB_CFG.url&&NB_CFG.key); }catch(e){ NB_CLOUD=false; }
   if(NB_CLOUD){
     try{
-      const [rb,rv,rm,rmAll]=await Promise.all([
-        nbApiAuth("nb_builds?select=id,data,user_id,created_at&order=created_at.desc&limit=300"),
+      const [rv,rm,rmAll]=await Promise.all([
         nbApi("rpc/nb_totais",{method:"POST",body:"{}"}),
         nbApiAuth("rpc/nb_meus_votos",{method:"POST",body:JSON.stringify({p_voter:nbVoter()})}),
         nbApi("rpc/nb_listar",{method:"POST",body:"{}"})  // todas as builds (leitura pública)
       ]);
+      const rb=await nbApi("rpc/nb_listar",{method:"POST",body:"{}"}); // usa o mesmo RPC para buscar builds
       if(!rb.ok) throw 0;
       const bs=await rb.json(), tot={};
       (rv.ok?await rv.json():[]).forEach(x=>tot[x.build_id]=x.n);
       const mine=rm.ok?(await rm.json()).map(x=>typeof x==="string"?x:x.nb_meus_votos||x.build_id):[];
       try{ store.set("nb:votes",JSON.stringify(mine)); }catch(e){}
-      const meusIds=new Set((rmAll.ok?await rmAll.json():[]).filter(x=>x.user_id===nbUserId()).map(x=>x.id));
+      const rmAllData=rmAll.ok?await rmAll.json():[];
+      const meusIds=new Set(rmAllData.filter(x=>x.user_id===nbUserId()).map(x=>x.id));
       NB_REPO=bs.map(x=>({...x.data,id:x.id,user_id:x.user_id,votos:tot[x.id]||0,cloud:true,meu:meusIds.has(x.id)}));
       nbRefreshAll(); return;
     }catch(e){ NB_CLOUD=false; NB_REPO=[]; }
