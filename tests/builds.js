@@ -22,6 +22,8 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     conf("as 8 armas metamorfas têm a forma completa", formas.length === 8 && formas.every(x => x[1] === 4 && x[2]), formas);
     for (let i = 0; i < 4; i++) await p.evaluate(i => document.querySelectorAll(".forma-esc .nb-skg")[i].querySelector("button").click(), i);
     await p.evaluate(() => document.querySelectorAll(".nb-sets button")[1].click()); await esp(200);
+    const cel = []; for (const w of [360, 390, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await esp(150); cel.push(await p.evaluate(() => { const q = document.querySelector(".nb-vg").getBoundingClientRect().right; return Math.max(...[...document.querySelectorAll(".nb-kg .nb-cell,.nb-kg .nb-x")].map(x => x.getBoundingClientRect().right)) - q; })); }
+    conf("criar build: as casas e o X de remover ficam dentro do quadro", cel.every(x => x <= -4), cel);
     if (!await p.evaluate(() => SET2_ARMA)) { conf("Set 2: arma igual à do Set 1 enquanto a troca não é liberada", !(await casa("Escolher outra arma para o Set 2"))); conf("Nossas sem erro de script", !p.erros.length, p.erros); return p.context().close(); }
     conf("Set 2: secundária travada enquanto a arma é de 2 mãos", !(await casa("Secundária")));
     await casa("Escolher outra arma para o Set 2"); await esp(300);

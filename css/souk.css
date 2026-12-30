@@ -950,3 +950,5 @@ button.nb-cell.nb-trocar:not(:disabled) .nb-lk{color:var(--saffron)}
 .filter-block .filter-row{grid-template-columns:minmax(0,1fr)}
 .filter-block .filter-row>.filter-c{width:auto}
 @media (max-width:760px){.kx-alb{max-width:100%;min-width:0;flex-wrap:wrap}.kx-alb .kx-qtop{flex-wrap:wrap;min-width:0;max-width:100%}.kx-alb .qp,.kx-alb .ep{flex-wrap:wrap;min-width:0}}
+/* criar build: a coluna da direita e o X de remover ficam dentro do quadro */
+.nb-L .nb-kg{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding-right:12px}
