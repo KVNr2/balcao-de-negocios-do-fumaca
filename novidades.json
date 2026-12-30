@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T05:31:31Z",
+   "titulo": "ZvZ atualizado de novo, metamorfos completos e arma no Set 2",
+   "itens": [
+    "O ZvZ voltou a se atualizar sozinho. Agora ele lê as lutas de 120 jogadores ou mais direto da API oficial do Albion, duas vezes por dia, e avisa na página se os dados pararem.",
+    "A build do ZvZ ficou simples: as peças, as skills mais usadas e o botão de copiar.",
+    "Em Nossas builds, dá para escolher as skills das armas metamorfas, e as da transformação aparecem ao lado.",
+    "Em Nossas builds, o Set 2 aceita outra arma e qualquer outra peça, com as skills delas.",
+    "O filtro por arma agora vai até cada arma, não só a família, e acha a build também pelo Set 2."
+   ]
+  },
+  {
    "t": "2026-12-30T04:49:25Z",
    "titulo": "Página inicial, tour em cada aba e chat nas salas de voz",
    "itens": [
