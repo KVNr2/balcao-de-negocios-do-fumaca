@@ -159,7 +159,7 @@ function renderPvp(){ if(typeof bldBarraGeral==="function") bldBarraGeral();
   $("pvTam").hidden=false; $("pvView").hidden=false;
   const ts=$("pvTam"); segButtons(ts,tams.map(x=>[`${x.c}:${x.t}`,x.c==="corrompida"?"Stalker":x.c==="slayer"?"Slayer (experimental)":PV_TAM(x.t)]),`${pvC}:${pvT}`,v=>{ const [c,t]=v.split(":"); pvC=c; pvT=+t; pvOpen=null; renderPvp(); });
   const vs=$("pvView"); const dc0=PVP.conteudos[`${pvC}:${pvT}`], temComp=["hg2","hg5","depths"].includes(pvC)&&!!dc0&&pvT>1; if(pvV==="comp"&&!temComp) pvV="build";
-  segButtons(vs,temComp?[["build","Por build"],["comp","Por composição"],["jog","Por jogador"]]:[["build","Por build"],["jog","Por jogador"]],pvV,k=>{ pvV=k; pvOpen=null; renderPvp(); });
+  segButtons(vs,temComp?[["build","Builds"],["comp","Composições"],["jog","Jogadores"]]:[["build","Builds"],["jog","Jogadores"]],pvV,k=>{ pvV=k; pvOpen=null; renderPvp(); });
   const rs=$("pvRole"), mostrarFuncoes=pvV!=="jog"&&!!PVP.roles;
   pvGrupo("pvRole",mostrarFuncoes); if(rs) rs.hidden=!mostrarFuncoes;
   if(rs&&mostrarFuncoes){

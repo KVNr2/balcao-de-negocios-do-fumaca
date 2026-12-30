@@ -128,7 +128,7 @@ function renderZvz(){
   if(!ZVZ){ if(!renderZvz._l){ renderZvz._l=1; need("zvz").then(d=>{ ZVZ=d; renderZvz(); }).catch(()=>{ $("zNote").textContent="Os dados do ZvZ ainda não foram gerados. Eles aparecem depois da primeira atualização automática."; }); } return; }
   const j=ZVZ.janela, d=zDados();
   $("zNote").textContent=`Fonte: ${ZVZ.fonte}. ${j.batalhas} batalhas · ${j.jogadores} jogadores · ${j.mortes} mortes lidas. Atualizado em ${new Date(ZVZ.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`;
-  segButtons($("zView"),[["build","Armas e builds"],["comp","Composições"]],zView,k=>{ zView=k; zOpen=null; renderZvz(); });
+  segButtons($("zView"),[["build","Builds"],["comp","Composições"]],zView,k=>{ zView=k; zOpen=null; renderZvz(); });
   const rs=$("zRoles");
   if(zView==="comp") segButtons(rs,[["","Todas"]].concat(ZROLE.filter(([k])=>(d[k]||{}).total).map(([k,n])=>[k,`${n} (${d[k].total})`])),zCompRole,k=>{ zCompRole=k; renderZvz(); });
   else { if(!(d[zRole]||{}).total){ const f=ZROLE.find(([k])=>(d[k]||{}).total); if(f) zRole=f[0]; }

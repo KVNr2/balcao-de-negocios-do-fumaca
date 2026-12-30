@@ -881,8 +881,11 @@ img.kx-spell{background:#151c2b}
 .aba-erro p{margin:0}
 
 /* Builds: uma escolha só no alto (js/nossas.js, bqPinta) e os filtros numa linha, com o nome em cima de cada um */
-#bSrc,#bView,#nbBox .nb-view{display:none}
-.bq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 18px}
+#bSrc{display:none}
+.nb-ver{font:600 13px var(--f-body);color:var(--brass)}
+.bq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 18px}.bq[hidden]{display:none}
+@media (min-width:901px){.main>.bq{margin:4px 32px 16px}}
+@media (max-width:900px){.main>.bq{margin:4px 16px 14px}}
 .bq button{display:grid;gap:2px;align-content:start;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--cloth);color:var(--parch);cursor:pointer;font-family:var(--f-body)}
 .bq b{font:600 16px/1.25 var(--f-display)}.bq small{font-size:13px;line-height:1.3;color:var(--smoke)}
 .bq button:hover{border-color:var(--brass)}.bq button:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
@@ -893,10 +896,11 @@ img.kx-spell{background:#151c2b}
 .filter-block .filter-row[hidden]{display:none}
 .filter-block .filter-row>.filter-l{text-align:left;padding:0}
 .filter-block .filter-row.sem-l{gap:0}.filter-block .filter-row.sem-l>.filter-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.panel>.filter-row.ver{display:grid;gap:5px;margin:0 0 14px}.panel>.filter-row.ver[hidden]{display:none}.panel>.filter-row.ver>.filter-l{text-align:left;padding:0}
 .filter-block .filter-row.fim{order:9;flex-basis:100%}
 #bFilters .filter-row:has(#bOnlyMine){order:4}
 .filter-block .chk{min-height:40px;display:inline-flex;align-items:center;gap:6px}
 #p-builds>.bld-geral,#p-pvp>.bld-geral{padding-left:0}
 @media (min-width:761px){.filter-block>summary{display:none}}
-@media (max-width:1100px){.bq{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:760px){.bq{gap:6px;margin:4px 0 14px}.bq button{padding:9px 11px}.bq b{font-size:15px}.bq small{font-size:12.5px}}
+@media (max-width:1100px){.bq{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.bq{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.bq button:last-child:nth-child(odd){grid-column:1/-1}.bq button{padding:9px 11px}.bq b{font-size:15px}.bq small{font-size:12.5px}}

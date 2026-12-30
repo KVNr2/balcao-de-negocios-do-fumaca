@@ -302,12 +302,12 @@ function nbRender(){
   const box=$("nbBox"); if(!box) return; box.textContent=""; if(!nbRender._l){ nbRender._l=1; nbLoad().then(()=>nbRender()); catLoad().then(()=>nbRender()); } nbRefreshAll();
   const bar=el("div",{class:"nb-bar"});
   const view=el("div",{class:"seg nb-src nb-view",role:"group","aria-label":"O que mostrar"});
-  bqPinta(); segButtons(view,[["build","Individuais"],["comp","Composições"]],nbView,v=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbSubVaga=null; nbSubBuild=null; nbRender(); });
+  segButtons(view,[["build","Builds"],["comp","Composições"]],nbView,v=>{ nbView=v; nbBackComp=null; try{ store.set("nb:view",v); }catch(e){} nbCont=[]; nbLine=[]; nbOpen=null; nbSubVaga=null; nbSubBuild=null; nbRender(); });
   const mk=el("button",{type:"button",class:"bc-more"+(nbView==="build"?" nb-new":""),text:"+ Criar build"}); mk.addEventListener("click",()=>{ nbBackComp=null; nbForm(); });
   const mc=el("button",{type:"button",class:"bc-more"+(nbView==="comp"?" nb-new":""),text:"+ Criar composição"}); mc.addEventListener("click",()=>{ nbBackComp=null; nbFormComp(); });
   const sort=el("select",{"aria-label":"Ordem"}); [["votos","Mais votadas"],["novas","Mais novas"]].forEach(([v,t])=>sort.append(el("option",{value:v,text:t}))); sort.value=nbSort; sort.addEventListener("change",()=>{ nbSort=sort.value; nbRender(); });
   const cnt=el("span",{class:"muted small",id:"nbCount"});
-  bar.append(view,mk,mc);
+  bar.append(el("span",{class:"nb-ver",text:"Ver"}),view,mk,mc);
   if(nbView==="build"){ const alb=el("button",{type:"button",class:"bc-more",text:"Importar do Albion",title:"Lê o texto copiado do Loadouts do Albion e abre a criação da build já preenchida"}); alb.addEventListener("click",()=>nbImportAlbion(bar)); bar.append(alb); }
   box.append(bar);
   if(nbView==="build") box.append(nbRich("p","muted small nb-how","<b>Importar uma build do Albion:</b> no jogo, abra <b>Loadouts</b>, escolha o loadout e clique em <b>Copiar como texto</b>. Volte aqui, clique em <b>Importar do Albion</b>, dê um nome, escolha o conteúdo e salve."));
@@ -631,26 +631,18 @@ async function nbFormComp(pre){
 }
 
 /* ---------- troca entre comunidade e nossas ---------- */
-/* Uma escolha só, com quatro opções (Pedro, 30/12/2026: os dois switches, origem e tipo, um embaixo do outro, confundiam).
-   Por baixo continuam valendo #bSrc (de quem) e #bView ou .nb-view (uma pessoa ou o grupo), que ficam fora da tela. */
-const BQ=[["com","build","Builds da comunidade","Uma pessoa, as mais votadas"],["com","comp","Composições da comunidade","O grupo todo, vaga por vaga"],["nos","build","Nossas builds","Criadas por quem usa o site"],["nos","comp","Nossas composições","Montadas pelo nosso grupo"]];
-function bqPinta(){
-  const h=$("bOque"); if(!h) return;
-  if(!h.firstChild) for(const [src,vis,t,sub] of BQ){ const b=el("button",{type:"button"}); b.append(el("b",{text:t}),el("small",{text:sub})); b.addEventListener("click",()=>{
-      const o=$("bSrc").children[src==="nos"?1:0]; if(nbSrc!==src) o.click();
-      const v=src==="nos"?document.querySelector("#nbBox .nb-view"):$("bView"), x=v&&v.children[vis==="comp"?1:0]; if(x&&x.getAttribute("aria-pressed")!=="true") x.click(); bqPinta(); }); h.append(b); }
-  const v=nbSrc==="nos"?nbView:(typeof bView!=="undefined"?bView:"build"); [...h.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(BQ[i][0]===nbSrc&&BQ[i][1]===v))); }
+/* de onde vêm as builds: quem escolhe é a fileira do alto (js/main.js, BQ). #bSrc fica fora da tela e guarda o estado. */
 function nbInit(){
   const p=$("p-builds"); if(!p||p._nb) return; p._nb=1;
   const seg=el("div",{class:"seg nb-src",id:"bSrc",role:"group","aria-label":"Origem dos equipamentos"}); const box=el("div",{id:"nbBox",hidden:true});
   const first=p.querySelector("details.more:has(.aside)")||p.querySelector(".aside"); first.after(seg);   // js/guia.js recolhe os textos longos em "Mais detalhes": a troca fica fora dele
-   ($("bOque")||seg).after(box);
-  const hide=[...p.querySelectorAll(".b-filters,.row-ctl,.bfilters,#bView,#bComps,#bList,.cols")];
+   seg.after(box);
+  const hide=[...p.querySelectorAll(".b-filters,.filter-row.ver,.row-ctl,.bfilters,#bComps,#bList,.cols")];
   const set=v=>{ const troca=nbSrc!==v; nbSrc=v; try{ store.set("bSrc",v); }catch(e){}
     segButtons(seg,[["com","Pela comunidade"],["nos","Nossas"]],v,set);
     hide.forEach(h=>h.hidden=v==="nos"); box.hidden=v!=="nos"; first.hidden=v==="nos";
     if(v==="nos") nbRender();
-    if(troca&&typeof renderBuilds==="function") renderBuilds(); bqPinta(); };
+    if(troca&&typeof renderBuilds==="function") renderBuilds(); if(typeof bqPinta==="function") bqPinta(); };
   set((()=>{ try{ return store.get("bSrc")==="nos"?"nos":"com"; }catch(e){ return "com"; } })());
 }
 nbInit();

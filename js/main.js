@@ -12,10 +12,20 @@ const GRUPO_DE={}; for(const g of GRUPOS){ g.ids=g.ids.filter(i=>$(i)); if(g.ids
   first.before(rep); g.rep=rep; for(const i of g.ids){ GRUPO_DE[i]=g; $(i).classList.add("tab-sub"); }
   let ultimo=g.ids[0]; try{ ultimo=localStorage.getItem("grupo:"+g.k)||ultimo; }catch(e){} if(!g.ids.includes(ultimo)) ultimo=g.ids[0];
   rep.addEventListener("click",()=>{ let u=g.ids[0]; try{ u=localStorage.getItem("grupo:"+g.k)||u; }catch(e){} showTab(g.ids.includes(u)?u:g.ids[0]); }); }
+/* Builds: uma fileira só, pela origem dos dados (Pedro, 30/12/2026). As duas primeiras são a mesma página (t-builds), com a lista dos sites ou a nossa.
+   Builds ou composições é o primeiro filtro ("Ver") em todas. */
+const BQ=[["t-builds","com","Da comunidade","Dos sites, as mais votadas"],["t-builds","nos","Nossas","Criadas pelo nosso grupo"],["t-zvz","","ZvZ","Das battleboards"],["t-pvp","","PvP","Das mortes e kills do Albion"],["t-matchup","","Matchups","Armas que você mais enfrenta"]];
+const bqOrigem=()=>{ try{ return typeof nbSrc!=="undefined"?nbSrc:store.get("bSrc")==="nos"?"nos":"com"; }catch(e){ return "com"; } };
+function bqMonta(bar,id){ bar.setAttribute("aria-label","De onde vêm as builds");
+  for(const [t,src,nome,sub] of BQ){ if(!$(t)) continue; const b=el("button",{type:"button"}); b.append(el("b",{text:nome}),el("small",{text:sub})); b.dataset.t=t; b.dataset.src=src;
+    b.addEventListener("click",()=>{ if(src&&typeof nbSrc==="undefined") store.set("bSrc",src); if($(t).getAttribute("aria-selected")!=="true") showTab(t); const s=src&&$("bSrc"); if(s&&nbSrc!==src) s.children[src==="nos"?1:0].click(); bqPinta(); }); bar.append(b); }
+  bqPinta(); }
+function bqPinta(){ const bar=$("subTabs"); if(!bar||!bar.classList.contains("bq")) return; const o=bqOrigem(); [...bar.children].forEach(b=>b.setAttribute("aria-pressed",String($(b.dataset.t).getAttribute("aria-selected")==="true"&&(!b.dataset.src||b.dataset.src===o)))); }
 function subTabs(id){ let bar=$("subTabs"); const g=GRUPO_DE[id];
   if(!g){ if(bar) bar.hidden=true; GRUPOS.forEach(x=>x.rep&&x.rep.setAttribute("aria-selected","false")); return; }
   if(!bar){ bar=el("div",{id:"subTabs",class:"seg subtabs",role:"group","aria-label":"Páginas deste grupo"}); const ph=$("pagehead"); ph.after(bar); }
-  bar.hidden=false; bar.textContent="";
+  bar.hidden=false; bar.textContent=""; bar.className=g.k==="combate"?"bq":"seg subtabs";
+  if(g.k==="combate") bqMonta(bar,id); else
   for(const i of g.ids){ const t=$(i), b=el("button",{type:"button",text:t.querySelector(".tl").textContent}); b.setAttribute("aria-pressed",String(i===id)); b.addEventListener("click",()=>showTab(i)); bar.append(b); }
   GRUPOS.forEach(x=>x.rep&&x.rep.setAttribute("aria-selected",String(x===g))); try{ localStorage.setItem("grupo:"+g.k,id); }catch(e){} }
 function showTab(id, quiet){ document.documentElement.classList.remove("fora-ini"); if(id!=="t-bug") try{ sessionStorage.setItem("bug:pagina",id.slice(2)); }catch(e){} setPageHead(tabs.find(b=>b.id===id)); tabs.forEach(b=>b.tabIndex=b.id===id?0:-1);

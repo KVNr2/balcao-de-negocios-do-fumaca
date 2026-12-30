@@ -170,14 +170,15 @@ const TOURS = {
     ["#ptAdd", "Salve", "O lembrete entra na lista de baixo. O aviso aparece nesta página ou, com o Albion Overlay aberto, por cima do jogo, com som."]],
   "p-builds": [
     [null, "O que dá para fazer em Builds", "", {lista:["Ver as builds mais votadas de cada conteúdo", "Saber o custo e o IP com a sua ficha", "Copiar a build direto para o Albion", "Criar builds e composições da guilda"]}],
-    ["#bOque", "Escolha o que quer ver", "Builds são de uma pessoa. Composições juntam as builds de um grupo. As da comunidade são as mais votadas, e as Nossas são criadas aqui no site."],
+    ["#subTabs", "De onde vem a build", "Da comunidade vem dos sites de builds, pelos votos. Nossas são criadas aqui. ZvZ vem das battleboards. PvP vem das mortes e kills do Albion."],
+    ["#bView", "Uma build ou o grupo todo", "Builds são de uma pessoa. Composições juntam as builds de um grupo, vaga por vaga."],
     ["#bFilters", "Escolha o conteúdo e a arma", "Dá para marcar mais de um. Também dá para ver só as linhas de arma em que você tem spec."],
     [["#bList .bcard", "#bCount"], "Leia o cartão", "As peças, a comida, a poção, os votos e o IP aproximado com a sua ficha."],
     [["#bList .bc-tog", "#bCount"], "Abra os detalhes", "Habilidades, custo na cidade e no tier que você escolher, e Copiar para o Albion: no jogo, abra Loadouts e cole."],
-    ["#bOque button:nth-child(3)", "Crie a sua", "Em Nossas builds, use Criar build e clique em cada casa para escolher a peça. Ao salvar, o grupo vê e pode votar."]],
+    ["#subTabs button:nth-child(2)", "Crie a sua", "Em Nossas, use Criar build e clique em cada casa para escolher a peça. Ao salvar, o grupo vê e pode votar."]],
   "p-zvz": [
     [null, "O que dá para fazer em Build ZvZ", "", {lista:["Ver as armas mais usadas nas maiores lutas recentes", "Abrir as builds de cada arma", "Ver como cada aliança monta a composição"]}],
-    ["#zView", "Armas ou composições", "Armas e builds mostra peça por peça. Composições mostra como cada lado divide os jogadores por função."],
+    ["#zView", "Builds ou composições", "Builds mostra arma por arma. Composições mostra como cada lado divide os jogadores por função."],
     ["#zRoles", "Escolha a função", "Tank, curandeiro, suporte, dano à distância ou corpo a corpo.", {x:1}],
     ["label:has(>#zAli)", "Uma aliança só", "Escolha uma aliança para ver o que ela usou."],
     [["#zList > *", "#zCount"], "Leia o cartão", "Quantos jogadores usaram a arma e quantos estavam em quem venceu. O botão abre as builds, com IP, custo e Copiar para o Albion."],

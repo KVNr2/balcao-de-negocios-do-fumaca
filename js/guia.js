@@ -22,7 +22,7 @@ const GUIA = {
   "p-rede": "Os portais da Estrada de Avalon que estão abertos agora.",
   "p-avalon": "Os mapas das Estradas de Avalon.",
   "p-mapas": "Onde pescar e coletar hoje.",
-  "p-builds": "As builds mais votadas de cada tipo de conteúdo.",
+  "p-builds": "Escolha de onde vem a build, depois o conteúdo e a arma.",
   "p-zvz": "O que o ZvZ está usando agora.",
   "p-pvp": "Quais builds estão ganhando em cada conteúdo de PvP.",
   "p-matchup": "Fichas das armas que você mais encontra nas Brumas e Corrompidas.",
@@ -56,5 +56,6 @@ window.Tour=(function(){
   return T;
 })();
 
-/* filtros de Builds, ZvZ e PVP: no computador ficam sempre à vista, numa linha; no celular começam recolhidos */
-{ const cel=matchMedia("(max-width:760px)"), aj=()=>document.querySelectorAll("details.filter-block").forEach(d=>{ d.open=!cel.matches; }); aj(); cel.addEventListener("change",aj); }
+/* filtros de Builds, ZvZ e PvP: no computador ficam sempre à vista, numa linha; no celular começam recolhidos, com "Ver" (builds ou composições) do lado de fora */
+{ const cel=matchMedia("(max-width:760px)"), L=[...document.querySelectorAll("details.filter-block")].map(d=>[d,d.querySelector(".filter-row.ver"),d.querySelector(".filter-body")]),
+    aj=()=>L.forEach(([d,v,b])=>{ d.open=!cel.matches; if(v){ if(cel.matches) d.before(v); else b.prepend(v); } }); aj(); cel.addEventListener("change",aj); }

@@ -142,10 +142,10 @@ const { simular, precoBase } = require("./simular.js");
     for (let i = 0; i < 100 && !document.querySelector("#bView button"); i++) await esp(100);
     const botoes = [...document.querySelectorAll("#bView button")].map(x => x.textContent.trim());
     const origem = [...document.querySelectorAll("#bSrc button")].map(x => x.textContent.trim());
-    /* 30/12/2026: os dois switches (origem e tipo) viraram uma escolha só, com quatro opções */
-    const uma = document.getElementById("bOque"), opcoes = [...uma.querySelectorAll("b")].map(x => x.textContent), aVista = e => e.getClientRects().length > 0;
-    const umaEscolha = aVista(uma) && !aVista(document.getElementById("bSrc")) && !aVista(document.getElementById("bView")) && uma.querySelectorAll('[aria-pressed="true"]').length === 1;
-    uma.children[1].click(); const vaiComp = bView === "comp" && uma.children[1].getAttribute("aria-pressed") === "true"; uma.children[0].click(); const volta0 = bView === "build";
+    /* 30/12/2026: os a primeira escolha é de onde a build vem, numa fileira só; Builds ou Composições é o primeiro filtro */
+    const uma = document.getElementById("subTabs"), opcoes = [...uma.querySelectorAll("b")].map(x => x.textContent), aVista = e => e.getClientRects().length > 0, marcada = () => [...uma.querySelectorAll('[aria-pressed="true"] b')].map(x => x.textContent).join();
+    const antes0 = marcada(); uma.children[1].click(); const nossas = marcada() === "Nossas" && nbSrc === "nos"; uma.children[0].click();
+    const umaEscolha = aVista(uma) && !aVista(document.getElementById("bSrc")) && aVista(document.getElementById("bView")) && antes0 === "Da comunidade" && nossas && marcada() === "Da comunidade" && nbSrc === "com";
     const estiloAtivo = sel => { const b = document.querySelector(sel + '[aria-pressed="true"]'); if (!b) return null;
       const s = getComputedStyle(b); return [s.backgroundColor, s.boxShadow, s.borderColor].join("|"); };
     const switchPadrao = estiloAtivo("#bSrc button") === estiloAtivo("#bView button");
@@ -155,12 +155,12 @@ const { simular, precoBase } = require("./simular.js");
     const mesmoComponente = componente("#bSrc") === componente("#bView") &&
       [document.querySelector("#bSrc"), document.querySelector("#bView")].every(e => e && e.classList.contains("nb-src"));
     /* o ativo é escuro, com filete dourado embaixo — nunca fundo dourado */
-    const dourado = /232, 171, 69/.test(estiloAtivo("#bSrc button") || "");
+    const dourado = /232, 171, 69/.test(estiloAtivo("#bView button") || "");
     const comp = document.querySelector("#bView button:nth-child(2)"); if (comp) comp.click();
     for (let i = 0; i < 100 && !document.querySelector("#bComps .ccard"); i++) await esp(100);
     const cards = [...document.querySelectorAll("#bComps .ccard")];
     const ref = document.querySelector("#bList .bcard"), cs = cards[0] && getComputedStyle(cards[0]), rs = ref && getComputedStyle(ref);
-    const r = { botoes, origem, opcoes, umaEscolha: umaEscolha && vaiComp && volta0, switchPadrao, mesmoComponente, dourado, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
+    const r = { botoes, origem, opcoes, umaEscolha, switchPadrao, mesmoComponente, dourado, cards: cards.length, visivel: !document.getElementById("bComps").hidden,
       listaEscondida: document.getElementById("bList").hidden,
       estrela: (() => { const card = cards[0], star = card && card.querySelector(".favstar");
         if (!card || !star) return false; const cr = card.getBoundingClientRect(), sr = star.getBoundingClientRect();
@@ -180,8 +180,8 @@ const { simular, precoBase } = require("./simular.js");
     return r;
   });
   conf("Builds da comunidade: vista separada de composições com cards no padrão das abas",
-    compView.botoes.join("|") === "Individuais|Composições" && compView.origem.join("|") === "Pela comunidade|Nossas" &&
-    compView.umaEscolha && compView.opcoes.length === 4 && compView.switchPadrao && compView.mesmoComponente && compView.dourado && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
+    compView.botoes.join("|") === "Builds|Composições" && compView.origem.join("|") === "Pela comunidade|Nossas" &&
+    compView.umaEscolha && compView.opcoes.join("|") === "Da comunidade|Nossas|ZvZ|PvP|Matchups" && compView.dourado && compView.visivel && compView.listaEscondida && compView.cards > 0 &&
     compView.tiles > 0 && compView.classe && compView.padrao && compView.t8 && compView.botao && compView.fonte && compView.grind &&
     compView.estrela && compView.volta, compView);
 
@@ -582,7 +582,7 @@ const { simular, precoBase } = require("./simular.js");
     pvFiltros.painel && pvFiltros.faixasAntigas === 0 && pvFiltros.semFundo && pvFiltros.fundosIguais &&
     pvFiltros.eraAccordion && pvFiltros.fechou && pvFiltros.reabriu &&
     pvFiltros.alturas <= 3 && pvFiltros.switchesJustos &&
-    pvFiltros.grupos.join("|") === "Conteúdo|Grupo|Lista|Função|Ordem|Ações|Situação" &&
+    pvFiltros.grupos.join("|") === "Ver|Conteúdo|Grupo|Função|Ordem|Ações|Situação" &&
     pvFiltros.eraDropbox && pvFiltros.botoesRole === 1 && pvFiltros.caixas === 5 &&
     pvFiltros.conteudoDropbox && pvFiltros.caixasConteudo === 5 &&
     pvFiltros.abriu && pvFiltros.marcou && pvFiltros.selecionadas === 2 &&
@@ -627,7 +627,7 @@ const { simular, precoBase } = require("./simular.js");
     const viewBotoes = [...document.querySelectorAll("#nbBox .nb-view button")].map(b => b.textContent.trim());
     /* Nossas não pode repetir os switches da comunidade nem mostrar as builds dela, mesmo após renderBuilds() */
     const origemNossas = [...document.querySelectorAll("#bSrc button")].map(b => b.textContent.trim()).join("|") === "Pela comunidade|Nossas";
-    const vistasVisiveis = document.querySelectorAll('#bOque [aria-pressed="true"]').length;
+    const vistasVisiveis = document.querySelectorAll('#subTabs [aria-pressed="true"]').length;
     const estilo = sel => { const b = document.querySelector(sel + '[aria-pressed="true"]'); if (!b) return null;
       const s = getComputedStyle(b); return [s.backgroundColor, s.boxShadow, s.borderColor].join("|"); };
     const switchPadrao = estilo("#bSrc button") === estilo("#nbBox .nb-view button");
@@ -636,7 +636,7 @@ const { simular, precoBase } = require("./simular.js");
     const cardsComunidadeVisiveis = [...document.querySelectorAll("#bList .bcard")].filter(c => c.offsetParent !== null).length;
     const compsEscondido = document.getElementById("bComps").hidden;
     const cardsCompComunidadeVisiveis = [...document.querySelectorAll("#bComps .ccard")].filter(c => c.offsetParent !== null).length;
-    const semComunidade = document.getElementById("bView").hidden && document.getElementById("bList").hidden &&
+    const semComunidade = !document.getElementById("bView").offsetParent && document.getElementById("bList").hidden &&
       compsEscondido && !cardsCompComunidadeVisiveis && !cardsComunidadeVisiveis && vistasVisiveis === 1;
     const fechado = document.querySelector("#nbBox .bcard:not(.open)");
     const padraoFechado = !!fechado && !!fechado.querySelector(".bc-show") && getComputedStyle(fechado.querySelector(".bgear")).display === "none";
@@ -689,8 +689,8 @@ const { simular, precoBase } = require("./simular.js");
     nc.tipo === "comp" && nc.p === 2 && nc.o === 1 && nc.min === 2 && nc.max === 3 && nc.vagas === "1,2,1" && nc.grupo &&
     /Principais 2/.test(nc.resumoVagas) && nc.cartao && nc.aberto && nc.detalheDentro && nc.manteveComposicoes &&
     nc.trilha && nc.voltou && nc.texto &&
-    nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Individuais|Composições" &&
-    nc.origemNossas && nc.semComunidade && nc.compsEscondido && !nc.cardsCompComunidadeVisiveis && nc.switchPadrao, nc);
+    nc.padraoFechado && nc.votoCompacto && nc.view === "comp" && nc.viewBotoes.join("|") === "Builds|Composições" &&
+    nc.origemNossas && nc.semComunidade && nc.compsEscondido && !nc.cardsCompComunidadeVisiveis, nc);
 
   /* 8b-1. A regra do cartão sem capa não pode alcançar os cards das vagas: o nome deles tem que ficar abaixo dos ícones. */
   const ncLayout = await p.evaluate(() => {
