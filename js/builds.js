@@ -244,7 +244,7 @@ function ipApply(b){ const els=b._bipEls, parts=b._ipParts; if(!els||!parts) ret
 function gbStrip(b){
   const row=el("div",{class:"bgear"}); b._bipEls={};
   const w1=[b.w].flat()[0]||"", w2=[b.w2].flat()[0]||"", d1=/^T\d_2H_/.test(w1);
-  for(const [sl] of [["w"],["o"],["h"],["a"],["s"],["c"]]){ const ids=sl==="w"?[w1,w2,d1&&w2&&!/^T\d_2H_/.test(w2)?(b.o||[])[1]||(b.o||[])[0]:""].filter(Boolean):b[sl]; if(!ids||!ids.length||!ids[0]||(sl==="o"&&d1)) continue; const box=el("div",{class:"bg"+(sl==="w"?" bg-w":"")}); const im=qImg(b,sl,ids[0],"nico bi"); if(im) box.append(im);
+  for(const [sl] of [["w"],["o"],["h"],["a"],["s"],["c"]]){ const ids=sl==="w"?[w1,w2,d1&&w2&&!/^T\d_2H_/.test(w2)?(b.o||[])[1]:""].filter(Boolean):(b[sl]||[]).filter(Boolean); if(!ids||!ids.length||!ids[0]||(sl==="o"&&d1)) continue; const box=el("div",{class:"bg"+(sl==="w"?" bg-w":"")}); const im=qImg(b,sl,ids[0],"nico bi"); if(im) box.append(im);
     const n=el("span",{class:"bg-ip"}); b._bipEls[sl]=n; box.append(n);
     if(ids.length>1){ const alt=el("div",{class:"bg-alt",title:sl==="w"?"Set 2":"ou"}); ids.slice(1,3).forEach(i=>{ const x=qImg(b,sl,i,"nico bi-s"); if(x) alt.append(x); }); box.append(alt); } row.append(box); }
   const cons=[...(b.p||[]).slice(0,2),...(b.f||[]).slice(0,2)]; if(cons.length){ const box=el("div",{class:"bg cons"}); cons.forEach(i=>{ const x=fullImg(i,"nico bi-s"); if(x) box.append(x); }); row.append(box); }
@@ -327,14 +327,15 @@ function kxItem(id,skills,b,slot){
 /* ---- quadro de habilidades no estilo do quadro de equipamento do jogo ----
    A arma tem Q, W, E e passiva; elmo/peito/botas têm a ativa da peça e a passiva. */
 /* ===== filtro por arma: família (Espadas) e, abrindo a seta, cada arma dela. Uma build conta pela arma do Set 1 e pela do Set 2. ===== */
-const SET2_ARMA=false;   /* arma diferente no Set 2 e filtro até cada arma: pronto e testado; ligar quando for liberado */
+/* peça de cada set: [Set 1, Set 2]. Sem peça própria, o Set 2 usa a do Set 1; "" na primeira posição = só o Set 2 tem */
+const pecaDo=(arr,i)=>{ const a=[].concat(arr||[]); return (i&&a[1])||a[0]||""; };
 const semTier=id=>String(id||"").replace(/^T\d+_/,"").replace(/@\d$/,"");
 const armasDe=b=>[b.w,b.w2].flat().filter(Boolean).map(semTier);
 function armaOpts(itens,armas,sel){ buildIdx(); const L=W2LINE||{}, nl=new Map(), nw=new Map(), soma=(m,k)=>m.set(k,(m.get(k)||0)+1);
   itens.forEach(x=>{ const cs=new Set(armas(x).filter(c=>L[c])); cs.forEach(c=>soma(nw,c)); new Set([...cs].map(c=>L[c])).forEach(l=>soma(nl,l)); });
   sel.forEach(k=>{ if(L[k]){ if(!nw.has(k)) nw.set(k,0); if(!nl.has(L[k])) nl.set(L[k],0); } else if(!nl.has(k)) nl.set(k,0); });
   return Object.entries(LINE_ICON).filter(([l])=>nl.has(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l),ic:()=>itemImg(code,[8,7,6,5,4,3]),
-    sub:!SET2_ARMA?undefined:[...nw].filter(([c])=>L[c]===l).map(([c,n])=>({k:c,t:codeName(c),n,ic:()=>itemImg(c,[8,7,6,5,4,3])})).sort((a,b)=>a.t.localeCompare(b.t,"pt"))})); }
+    sub:[...nw].filter(([c])=>L[c]===l).map(([c,n])=>({k:c,t:codeName(c),n,ic:()=>itemImg(c,[8,7,6,5,4,3])})).sort((a,b)=>a.t.localeCompare(b.t,"pt"))})); }
 const armaBate=(sel,cs)=>!sel.length||cs.some(c=>sel.includes(c)||!!W2LINE&&sel.includes(W2LINE[c]));
 /* ===== metamorfos: habilidades fixas da forma (data/skills.json, "t"): Q, W, E de voltar e passiva ===== */
 const formaDe=id=>(SKS&&SKS.t&&SKS.t[semTier(id)])||null;
@@ -361,7 +362,7 @@ function skillGrid(ids,k,sug){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-
 function albionEquiv(id,N){ const m=/^T(\d)_(.+?)(?:@(\d))?$/.exec(id||""); if(!m||!N) return {id,ok:true}; const t=+m[1]; if(t<4) return {id,ok:true};
   const nt=Math.max(Math.max(4,N-4),Math.min(t,N)), ne=N-nt; return {id:`T${nt}_${m[2]}${ne?"@"+ne:""}`,ok:true}; }
 function albionLoadout(b,set,tier,qf){
-  const pick=(arr,i)=>{ arr=[].concat(arr||[]).filter(Boolean); return arr[i]||arr[0]||""; };
+  const pick=pecaDo;
   const w=set&&b.w2?b.w2:b.w, x=b.x||{};
   const slots=[["w",w],["o",/^T\d+_2H_/.test(w)?"":pick(b.o,set)],["h",pick(b.h,set)],["a",pick(b.a,set)],["s",pick(b.s,set)],["c",pick(b.c,set)],["gb",x.gb||""],["m",x.m||""],["p",pick(b.p,set)],["f",pick(b.f,set)]];
   const equipment=[]; let miss=0; albionLoadout.slots=[]; for(let [k,id] of slots){ if(!id) continue; const cs=b._costSel&&b._costSel[k], ov=bEff(b,k,id,tier); if(ov) id=ov; else if(cs&&cs.from===id) id=cs.id; else if(tier&&["w","o","h","a","s","c"].includes(k)){ const q=albionEquiv(id,tier); if(!q.ok) miss++; id=q.id; } const gear=["w","o","h","a","s","c"].includes(k), food=k==="p"||k==="f";
@@ -446,7 +447,7 @@ function costPanel(b,get,ui){
   const grp=(cap,x)=>{ const d=el("div",{class:"bld-g"}); d.append(el("span",{class:"bld-k",text:cap}),x); return d; };
   const tags=el("div",{class:"bld-tags"}), por=el("div",{class:"bld-por"}); box.append(grp("Tier",tierSeg)); if(setSeg) box.append(grp("Set",setSeg)); box.append(grp("Cidade",cs),tags,out,ui.btn,ui.msg,por);
   let seen=false, run=0;
-  box._upd=async(force)=>{ if(!seen&&!force) return; seen=true; const my=++run; const {set,tier,badgeUpd}=get(); tierSeg._sync(); if(setSeg) setSeg._sync(); const pick=arr=>{ arr=[].concat(arr||[]).filter(Boolean); return arr[set]||arr[0]||""; };
+  box._upd=async(force)=>{ if(!seen&&!force) return; seen=true; const my=++run; const {set,tier,badgeUpd}=get(); tierSeg._sync(); if(setSeg) setSeg._sync(); const pick=arr=>pecaDo(arr,set);
     const w=set&&b.w2?b.w2:b.w; const base=[["w",w],["o",/^T\d+_2H_/.test(w)?"":pick(b.o)],["h",pick(b.h)],["a",pick(b.a)],["s",pick(b.s)],["c",pick(b.c)]].filter(x=>x[1]);
     const cons=[pick(b.p),pick(b.f)].filter(Boolean);
     const gear=base.map(([k,id])=>{ const m=idInfo(id); if(!m) return null; const sum=tier||Math.min(12,m.t+m.e); const ov=bEff(b,k,id,tier), om=ov&&idInfo(ov); return {k,src:id,code:m.c,q:bQ(b).p[k]||bQ(b).a||1,groups:[om?[[om.t,om.e]]:m.t<4?[[m.t,m.e]]:bcEquivs(sum)]}; }).filter(Boolean);
@@ -528,8 +529,8 @@ function albionBar(b,badge,costValue,opts){
 function kbPanel(b){
   const box=el("div",{class:"kx"}), set=()=>b._set||0;
   const idsOf=k=>[].concat(k==="w"?[b.w,b.w2].flat():k==="gb"?[b.x&&b.x.gb]:(b[k]||[])).filter(Boolean);
-  const curId=k=>{ const a=idsOf(k); if(k==="o"&&/^T\d_2H_/.test(curId("w")||"")) return null; return a[set()]||a[0]||null; };   /* com 2 mãos no set aberto, não há secundária */
-  const sksOf=k=>b._pvSug?(pvSugSkills(b,k,curId(k))||[]):bSkills(b,k==="w"&&set()&&b.w2?"w2":k,set());
+  const curId=k=>{ const a=idsOf(k); if(k==="o"&&/^T\d_2H_/.test(curId("w")||"")) return null; return k==="w"||k==="gb"?a[set()]||a[0]||null:pecaDo(b[k],set())||null; };   /* com 2 mãos no set aberto, não há secundária */
+  const sksOf=k=>b._pvSug?(pvSugSkills(b,k,curId(k))||[]):bSkills(b,k==="w"&&set()&&b.w2?"w2":k,set()&&[].concat(b[k]||[])[1]?1:0);   /* peça igual nos dois sets: vale a skill do Set 1 */
   const KEYS=["w","o","h","a","s","c","f","p","gb"];
 
   /* esquerda: quadro de equipamento clicável, como no site de exemplo */
@@ -632,8 +633,8 @@ function kbPanel(b){
   const hd=el("div",{class:"kx-cols kx-hd"}); hd.append(el("span",{class:"kx-rec",text:"★ Recomendado"}),el("span",{text:"Alternativa"})); ac.append(hd);
   /* poção e comida não têm qualidade/encantamento: o efeito agora fica no item, não aqui */
   const rows=[["w",[b.w,b.w2].filter(Boolean)],["o",b.o],["h",b.h],["a",b.a],["s",b.s],["c",b.c]];
-  rows.forEach(([k,ids])=>{ if(!ids||!ids.length||!ids[0]) return;
-    if(k==="o"&&/^T\d_2H_/.test([b.w].flat()[0]||"")){ if(!b.w2) return; const r2=el("div",{class:"kx-cols"}); r2.append(el("div"),kxItem(ids[1]||ids[0],null,b,k)); ac.append(r2); return; }   /* 2 mãos no Set 1: a secundária é só da alternativa */
+  rows.forEach(([k,ids])=>{ if(!ids||!ids.some(Boolean)) return;
+    if(!ids[0]||(k==="o"&&/^T\d_2H_/.test([b.w].flat()[0]||""))){ if(!ids[1]) return; const r2=el("div",{class:"kx-cols"}); r2.append(el("div"),kxItem(ids[1],null,b,k)); ac.append(r2); return; }   /* peça que só existe no Set 2 */
     const r=el("div",{class:"kx-cols"});
     const first=kxItem(ids[0],null,b,k);
     if("wohasc".includes(k)){ const x=qPick(bQf(b)(k),"Qualidade: "+itemNome((idInfo(ids[0])||{}).c||""),q=>{ bQ(b).p[k]=q; if(b._refresh) b._refresh(); }); qsl.push([k,x]); const ex=ePick(bEnf(b)(k),"Encantamento: "+itemNome((idInfo(ids[0])||{}).c||""),e=>{ bEn(b).p[k]=e; if(b._refresh) b._refresh(); }); esl.push([k,ex]); const tx=first.querySelector(".kx-tx"); const pk=el("div",{class:"kx-pk"}); pk.append(x,ex); (tx||first).append(pk); }
