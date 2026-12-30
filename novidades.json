@@ -1,6 +1,17 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T04:49:25Z",
+   "titulo": "Página inicial, tour em cada aba e chat nas salas de voz",
+   "itens": [
+    "O site agora abre no Início: procure o que quer fazer ou escolha pelo assunto. No computador, Ctrl + K abre a busca em qualquer aba.",
+    "Cada aba tem um tour que mostra o que dá para fazer nela. É só clicar em Tour desta aba.",
+    "As salas de voz ganharam chat de texto e mostram na hora quem entra e quem sai. Só conta liberada entra, e as mensagens somem quando a sala fecha.",
+    "Em Builds, escolha primeiro de onde vem a build: da comunidade, nossas, ZvZ, PvP ou matchups.",
+    "No celular, o Craft e o Refino ficaram fáceis de ler, e o site abre mais rápido."
+   ]
+  },
+  {
    "t": "2026-12-30T03:29:27Z",
    "programa": "3.0.3",
    "titulo": "Albion Overlay 3.0.3: correção importante",
