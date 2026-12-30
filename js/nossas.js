@@ -721,3 +721,5 @@ function nbInit(){
 nbInit();
 
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>{ if(NB_REFRESH&&document.querySelector("#nbBox .nb-form")) NB_REFRESH(); else if(nbSrc==="nos"&&!$("nbBox").hidden) nbRender(); },0)));
+/ /   f o r c e   r e b u i l d   1 2 / 3 0 / 2 0 2 6   1 4 : 0 2 : 3 5  
+ 
