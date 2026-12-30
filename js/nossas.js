@@ -489,9 +489,21 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
       o.forEach((list,i)=>{ if(!list.length) return; const grp=el("div",{class:"nb-skg"}); grp.append(el("h5",{class:"nb-skl",text:posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}));
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const inf=(SKD.s||{})[v]||[]; const nome=spellName(v), desc=spellDesc(v);
-          const b=el("button",{type:"button",class:"nb-skcard"+((sk[s]||[])[i]===v?" on":""),"aria-pressed":String((sk[s]||[])[i]===v)}); const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm"));
+          const isESkill = s==="w" && i===2; // E skill da arma (índice 2)
+          const b=el("button",{type:"button",class:"nb-skcard"+((sk[s]||[])[i]===v?" on":""),"aria-pressed":String((sk[s]||[])[i]===v), disabled: isESkill}); 
+          const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm"));
           const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:nome}),el("small",{text:desc}));
-          b.append(ic,tx); b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=sk[s][i]===v?undefined:v; draw(); drawSk(); }); cards.append(b); });
+          if(isESkill && list.length>0){ // Auto-selecionar E skill da arma
+            sk[s]=sk[s]||[]; if(sk[s][i]!==v){ sk[s][i]=v; }
+          }
+          b.append(ic,tx); 
+          if(!isESkill){ // E skill travada: não permite clicar
+            b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=sk[s][i]===v?undefined:v; draw(); drawSk(); });
+          } else {
+            b.title = "Habilidade E da arma (travada)";
+            b.setAttribute("aria-label", "Habilidade E da arma (travada)");
+          }
+          cards.append(b); });
         grp.append(cards); esc.append(grp); }); };
     drawSk();
     const rows=NB_CAT.i.filter(r=>NB_FILTER[s](r)&&/^T\d_/.test(r[0])); const by=new Map(); for(const r of rows){ const c=r[0].replace(/^T\d+_/,""), key=(s==="p"||s==="f")?r[0]:c; if(!by.has(key)) by.set(key,{c,nome:LANG==="en"?r[6]:r[5],en:r[6],pt:r[5],tiers:new Set(),ench:0,sub:r[1]==="gathering"?"gather":r[2],mat:(/^(cloth|leather|plate)_/.exec(r[2])||[])[1]||(r[1]==="gathering"?"gather":"")}); const o=by.get(key); o.tiers.add(r[3]); if(r[4]) o.ench=1; }
