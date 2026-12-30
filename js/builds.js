@@ -154,9 +154,9 @@ function renderCompsList(){
   msel($("bCont"),{label:"",all:`Todas (${COMPS.comps.length} composições)`,
     opts:[...modos].sort((a,b)=>a[0].localeCompare(b[0],"pt")).map(([m,n])=>({k:m,t:MODO_PT[m]||m,n})),
     sel:bCompMode,onChange:s=>{ bCompMode=s; cOpen=null; renderBuilds(); }});
-  const nl=new Map(); COMPS.comps.forEach(c=>{ const seen=new Set(); (c.slots||[]).forEach(s=>{ const l=compLineOf(s); if(l) seen.add(l); }); seen.forEach(l=>nl.set(l,(nl.get(l)||0)+1)); });
+  const armasComp=c=>(c.slots||[]).map(s=>normCode(s&&s.arma)).filter(Boolean);
   msel($("bWeapons"),{label:"",all:"Todas",
-    opts:Object.entries(LINE_ICON).filter(([l])=>nl.has(l)||bLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),
+    opts:armaOpts(COMPS.comps,armasComp,bLine),
     sel:bLine,onChange:s=>{ bLine=s; cOpen=null; renderBuilds(); }});
   const rf=$("bRefresh"); if(rf) rf.hidden=true;
   const only=$("bOnlyMine").checked;
@@ -168,7 +168,7 @@ function renderCompsList(){
   const lista=COMPS.comps.filter(c=>
     (!favOn||FAV.has("comps",compKey(c)))&&
     (!bCompMode.length||(c.modos||[]).some(m=>bCompMode.includes(m)))&&
-    (!bLine.length||(c.slots||[]).some(s=>bLine.includes(compLineOf(s))))&&
+    armaBate(bLine,armasComp(c))&&
     (!only||(c.slots||[]).some(s=>compLineOk(compLineOf(s)))));
   if(bSort==="nome") lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),"pt"));
   else if(bSort==="spec") lista.sort((a,b)=>compSpec(b)-compSpec(a)||String(a.nome).localeCompare(String(b.nome),"pt"));
@@ -243,9 +243,10 @@ function ipApply(b){ const els=b._bipEls, parts=b._ipParts; if(!els||!parts) ret
   for(const k in els){ const p=parts.find(x=>x.slot===k); const e=els[k]; if(!p){ e.textContent=""; e.classList.remove("low"); continue; } const v=Math.round(p.ip); e.textContent=String(v); const low=mix&&k!=="c"&&v===min; e.classList.toggle("low",low); e.title=low?"A peça com menor IP: puxa a média da build para baixo":""; } }
 function gbStrip(b){
   const row=el("div",{class:"bgear"}); b._bipEls={};
-  for(const [sl] of [["w"],["o"],["h"],["a"],["s"],["c"]]){ const ids=sl==="w"?[b.w]:b[sl]; if(!ids||!ids.length||!ids[0]) continue; const box=el("div",{class:"bg"+(sl==="w"?" bg-w":"")}); const im=qImg(b,sl,ids[0],"nico bi"); if(im) box.append(im);
+  const w1=[b.w].flat()[0]||"", w2=[b.w2].flat()[0]||"", d1=/^T\d_2H_/.test(w1);
+  for(const [sl] of [["w"],["o"],["h"],["a"],["s"],["c"]]){ const ids=sl==="w"?[w1,w2,d1&&w2&&!/^T\d_2H_/.test(w2)?(b.o||[])[1]||(b.o||[])[0]:""].filter(Boolean):b[sl]; if(!ids||!ids.length||!ids[0]||(sl==="o"&&d1)) continue; const box=el("div",{class:"bg"+(sl==="w"?" bg-w":"")}); const im=qImg(b,sl,ids[0],"nico bi"); if(im) box.append(im);
     const n=el("span",{class:"bg-ip"}); b._bipEls[sl]=n; box.append(n);
-    if(sl!=="w"&&ids.length>1){ const alt=el("div",{class:"bg-alt",title:"ou"}); ids.slice(1,3).forEach(i=>{ const x=qImg(b,sl,i,"nico bi-s"); if(x) alt.append(x); }); box.append(alt); } row.append(box); }
+    if(ids.length>1){ const alt=el("div",{class:"bg-alt",title:sl==="w"?"Set 2":"ou"}); ids.slice(1,3).forEach(i=>{ const x=qImg(b,sl,i,"nico bi-s"); if(x) alt.append(x); }); box.append(alt); } row.append(box); }
   const cons=[...(b.p||[]).slice(0,2),...(b.f||[]).slice(0,2)]; if(cons.length){ const box=el("div",{class:"bg cons"}); cons.forEach(i=>{ const x=fullImg(i,"nico bi-s"); if(x) box.append(x); }); row.append(box); }
   ipApply(b); return row;
 }
@@ -325,6 +326,21 @@ function kxItem(id,skills,b,slot){
 }
 /* ---- quadro de habilidades no estilo do quadro de equipamento do jogo ----
    A arma tem Q, W, E e passiva; elmo/peito/botas têm a ativa da peça e a passiva. */
+/* ===== filtro por arma: família (Espadas) e, abrindo a seta, cada arma dela. Uma build conta pela arma do Set 1 e pela do Set 2. ===== */
+const semTier=id=>String(id||"").replace(/^T\d+_/,"").replace(/@\d$/,"");
+const armasDe=b=>[b.w,b.w2].flat().filter(Boolean).map(semTier);
+function armaOpts(itens,armas,sel){ buildIdx(); const L=W2LINE||{}, nl=new Map(), nw=new Map(), soma=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  itens.forEach(x=>{ const cs=new Set(armas(x).filter(c=>L[c])); cs.forEach(c=>soma(nw,c)); new Set([...cs].map(c=>L[c])).forEach(l=>soma(nl,l)); });
+  sel.forEach(k=>{ if(L[k]){ if(!nw.has(k)) nw.set(k,0); if(!nl.has(L[k])) nl.set(L[k],0); } else if(!nl.has(k)) nl.set(k,0); });
+  return Object.entries(LINE_ICON).filter(([l])=>nl.has(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l),ic:()=>itemImg(code,[8,7,6,5,4,3]),
+    sub:[...nw].filter(([c])=>L[c]===l).map(([c,n])=>({k:c,t:codeName(c),n,ic:()=>itemImg(c,[8,7,6,5,4,3])})).sort((a,b)=>a.t.localeCompare(b.t,"pt"))})); }
+const armaBate=(sel,cs)=>!sel.length||cs.some(c=>sel.includes(c)||!!W2LINE&&sel.includes(W2LINE[c]));
+/* ===== metamorfos: habilidades fixas da forma (data/skills.json, "t"): Q, W, E de voltar e passiva ===== */
+const formaDe=id=>(SKS&&SKS.t&&SKS.t[semTier(id)])||null;
+const formaNome=id=>{ const e=((SKS.i[semTier(id)]||[])[2]||[])[0]; return e?spellName(e).replace(/^.*?\s-\s/,"").replace(/ Transformation$/,""):""; };
+function formaBox(id){ const f=formaDe(id); if(!f) return null; const cx=el("section",{class:"forma-fx","aria-label":"Habilidades depois da transformação"});
+  cx.append(el("b",{class:"forma-t",text:"Transformado: "+formaNome(id)}),el("p",{class:"muted tiny",text:"Fixas desta arma, não dá para trocar. Toque numa para ler."}));
+  const g=el("div",{class:"forma-g",role:"list"}); f.forEach((x,i)=>{ if(!x) return; const c=el("details",{class:"forma-s",role:"listitem"}), r=el("summary"), t=el("span",{class:"forma-x"}); t.append(el("small",{text:skLab("w",i)}),el("b",{text:spellName(x)})); r.append(spellImg(x,"forma-i"),t); c.append(r,el("p",{class:"forma-d",text:spellDesc(x)})); g.append(c); }); cx.append(g); return cx; }
 const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Peito",s:"Botas",c:"Capa",p:"Poção",f:"Comida",gb:"Bolsa",m:"Montaria"};
 /* rótulo da habilidade: pelo id quando dá (armadura de placa tem 3: R, Passiva e a passiva própria de placa) */
 const skLab=(k,i,n,id)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`;
@@ -510,9 +526,9 @@ function albionBar(b,badge,costValue,opts){
 }
 function kbPanel(b){
   const box=el("div",{class:"kx"}), set=()=>b._set||0;
-  const idsOf=k=>[].concat(k==="w"?[b.w]:k==="gb"?[b.x&&b.x.gb]:(b[k]||[])).filter(Boolean);
-  const curId=k=>{ const a=idsOf(k); return a[set()]||a[0]||null; };
-  const sksOf=k=>b._pvSug?(pvSugSkills(b,k,curId(k))||[]):bSkills(b,k,set());
+  const idsOf=k=>[].concat(k==="w"?[b.w,b.w2].flat():k==="gb"?[b.x&&b.x.gb]:(b[k]||[])).filter(Boolean);
+  const curId=k=>{ const a=idsOf(k); if(k==="o"&&/^T\d_2H_/.test(curId("w")||"")) return null; return a[set()]||a[0]||null; };   /* com 2 mãos no set aberto, não há secundária */
+  const sksOf=k=>b._pvSug?(pvSugSkills(b,k,curId(k))||[]):bSkills(b,k==="w"&&set()&&b.w2?"w2":k,set());
   const KEYS=["w","o","h","a","s","c","f","p","gb"];
 
   /* esquerda: quadro de equipamento clicável, como no site de exemplo */
@@ -526,7 +542,7 @@ function kbPanel(b){
     [["gb","w","p"],["h","a","s"],["c","o","f"]].forEach(col=>{
       const cg=el("div",{class:"kb-col"});
       col.forEach(k=>{
-        const id=curId(k), two=!id&&k==="o"&&/^T\d_2H_/.test(b.w||"");
+        const id=curId(k), two=!id&&k==="o"&&/^T\d_2H_/.test(curId("w")||"");
         const info=id&&idInfo(id);
         const bt=el("button",{type:"button",class:"kb-slot"+(id?" is-equipped":" is-empty")+(two?" is-twohanded":"")+(id&&b._kxSel===k?" is-selected":""),"aria-pressed":String(!!id&&b._kxSel===k)});
         bt.append(el("span",{class:"kb-lab",text:SLOT_N[k]||k}));
@@ -535,7 +551,7 @@ function kbPanel(b){
           const im=qImg(b,k,id,"nico kb-i"); if(im) cell.append(im);
           const out=idsOf(k).filter(x=>x!==id)[0];
           if(out){ const sw=el("span",{class:"kb-swap",title:"Alternativa: "+itemNome((idInfo(out)||{}).c||"")}); const ai=fullImg(out,"nico kb-swapi"); if(ai) sw.append(ai); cell.append(sw); }
-        } else if(two){ const sh=qImg(b,"w",b.w,"nico kb-shadow"); if(sh) cell.append(sh); }
+        } else if(two){ const sh=qImg(b,"w",curId("w"),"nico kb-shadow"); if(sh) cell.append(sh); }
         bt.append(cell);
         const ab=el("span",{class:"kb-abil"});
         if(id&&CONS_RE.test((info||{}).c||"")){ const ci=consImg(id,"kb-spi kb-cosi"); if(ci) ab.append(ci); }
@@ -548,7 +564,7 @@ function kbPanel(b){
       board.append(cg);
     });
     dyn.append(board);
-    dyn.append(el("p",{class:"kb-hint muted",text:"Selecione uma peça para ver as habilidades e as trocas."}));
+    dyn.append(el("p",{class:"kb-hint muted",text:b._simples?"Toque numa peça para ver as habilidades dela.":"Selecione uma peça para ver as habilidades e as trocas."}));
 
     /* painel da peça selecionada */
     const k=b._kxSel, pid=curId(k), pi=pid&&idInfo(pid), pick=el("section",{class:"kb-pick"});
@@ -557,19 +573,20 @@ function kbPanel(b){
     if(pid&&CONS_RE.test((pi||{}).c||"")) consName(pid,hb);
     pick.append(hd);
     if(pi){
-      const row=kxItem(pid,null,b,k); row.classList.add("kb-selitem"); pick.append(row);
-      const qname=el("small",{class:"muted",text:QNAME[bQf(b)(k)]+" (qualidade planejada)"}); pick.append(qname);
+      const row=kxItem(pid,null,b,k); row.classList.add("kb-selitem"); if(!b._simples) pick.append(row);   /* no simples o nome já está no título */
+      if(!b._simples){ const qname=el("small",{class:"muted",text:QNAME[bQf(b)(k)]+" (qualidade planejada)"}); pick.append(qname);
       const cmp=el("button",{type:"button",class:"kb-price",text:"Comparar preços"});
       cmp.addEventListener("click",()=>{ const c=box.querySelector(".bld-cost"); if(c) c.scrollIntoView({block:"center",behavior:"smooth"}); });
-      pick.append(cmp);
+      pick.append(cmp); }
       const out=idsOf(k).filter(x=>x!==pid);
       if(out.length){ const al=el("div",{class:"kb-alts"}); al.append(el("span",{class:"kx-slotlab",text:"Trocas: "}));
         out.forEach(x=>{ const ii=idInfo(x), im=fullImg(x,"nico kb-alti"); if(im){ im.title=ii?itemNome(ii.c):x; al.append(im); } }); pick.append(al); }
     }
     const sg=skillGrid(sksOf(k),k,!!b._pvSug&&!(pid&&CONS_RE.test((pi||{}).c||"")));
     if(pid&&CONS_RE.test((pi||{}).c||"")){ sg.textContent=""; sg.append(consSkillCell(pid,k)); }
-    pick.append(sg);
-    if(b._pvSug) pick.append(el("p",{class:"kb-aviso muted tiny",text:"Sugestão: o killboard não informa as habilidades usadas em cada luta. Estas são as mais usadas com este item nas builds da comunidade e não refletem a build real."}));
+    { const cx=el("div",{class:"forma-dois"}); cx.append(sg); pick.append(cx);
+      if(k==="w"&&/SHAPESHIFTER/.test(pid||"")) skLoad().then(()=>{ const f=formaBox(pid); if(f){ cx.classList.add("tem"); cx.append(f); } }); }
+    if(b._pvSug&&(!b._simples||sksOf(k).some(Boolean))) pick.append(el("p",{class:"kb-aviso muted tiny",text:b._simples?"Sugestão: são as skills mais usadas com este item nas builds da comunidade. A luta não informa as skills.":"Sugestão: o killboard não informa as habilidades usadas em cada luta. Estas são as mais usadas com este item nas builds da comunidade e não refletem a build real."}));
     dyn.append(pick);
 
     /* "todas as peças": atalhos para inspecionar cada item do set */
@@ -579,9 +596,11 @@ function kbPanel(b){
       const im=qImg(b,k2,id,"nico kb-stripi"); if(im) bt.append(im);
       bt.addEventListener("click",()=>{ b._kxSel=k2; draw(); }); strip.append(bt); n++;
     }
-    if(n){ const cap=el("span",{class:"kx-slotlab",text:"Todas as peças"}); dyn.append(cap,strip); }
+    if(n&&!b._simples){ const cap=el("span",{class:"kx-slotlab",text:"Todas as peças"}); dyn.append(cap,strip); }
   };
   draw(); b._skillsRefresh=()=>draw();
+
+  if(b._simples){ box.classList.add("kx-simples"); box.append(L); return box; }
 
   /* direita: resumo, custo e os ajustes (tier/qualidade/encanto por peça continuam funcionando) */
   const R=el("aside",{class:"kx-side"});
@@ -612,7 +631,9 @@ function kbPanel(b){
   const hd=el("div",{class:"kx-cols kx-hd"}); hd.append(el("span",{class:"kx-rec",text:"★ Recomendado"}),el("span",{text:"Alternativa"})); ac.append(hd);
   /* poção e comida não têm qualidade/encantamento: o efeito agora fica no item, não aqui */
   const rows=[["w",[b.w,b.w2].filter(Boolean)],["o",b.o],["h",b.h],["a",b.a],["s",b.s],["c",b.c]];
-  rows.forEach(([k,ids])=>{ if(!ids||!ids.length||!ids[0]) return; const r=el("div",{class:"kx-cols"});
+  rows.forEach(([k,ids])=>{ if(!ids||!ids.length||!ids[0]) return;
+    if(k==="o"&&/^T\d_2H_/.test([b.w].flat()[0]||"")){ if(!b.w2) return; const r2=el("div",{class:"kx-cols"}); r2.append(el("div"),kxItem(ids[1]||ids[0],null,b,k)); ac.append(r2); return; }   /* 2 mãos no Set 1: a secundária é só da alternativa */
+    const r=el("div",{class:"kx-cols"});
     const first=kxItem(ids[0],null,b,k);
     if("wohasc".includes(k)){ const x=qPick(bQf(b)(k),"Qualidade: "+itemNome((idInfo(ids[0])||{}).c||""),q=>{ bQ(b).p[k]=q; if(b._refresh) b._refresh(); }); qsl.push([k,x]); const ex=ePick(bEnf(b)(k),"Encantamento: "+itemNome((idInfo(ids[0])||{}).c||""),e=>{ bEn(b).p[k]=e; if(b._refresh) b._refresh(); }); esl.push([k,ex]); const tx=first.querySelector(".kx-tx"); const pk=el("div",{class:"kx-pk"}); pk.append(x,ex); (tx||first).append(pk); }
     r.append(first); r.append(ids[1]?kxItem(ids[1],null,b,k):el("div")); ac.append(r); });
@@ -710,9 +731,8 @@ function renderBuilds(){
   const present=new Set(list.map(b=>b.l));
   const grid=$("bWeapons"); grid.textContent="";
   // arma: seleção múltipla com ícone e nome (eram 18 ícones sem nome)
-  const nl=new Map(); list.forEach(b=>{ if(b.l) nl.set(b.l,(nl.get(b.l)||0)+1); });
-  msel(grid,{label:"",all:"Todas",opts:Object.entries(LINE_ICON).filter(([l])=>present.has(l)||bLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),sel:bLine,onChange:s=>{ bLine=s; bOpen=null; renderBuilds(); }});
-  if(bLine.length) list=list.filter(b=>bLine.includes(b.l));
+  msel(grid,{label:"",all:"Todas",opts:armaOpts(list,armasDe,bLine),sel:bLine,onChange:s=>{ bLine=s; bOpen=null; renderBuilds(); }});
+  if(bLine.length) list=list.filter(b=>armaBate(bLine,armasDe(b)));
   if(bSort==="nome") list=list.slice().sort((a,b)=>a.nome.localeCompare(b.nome,"pt"));
   else if(bSort==="spec") list=list.slice().sort((a,b)=>(gbSoma(b)-gbSoma(a))||(gbSpec(b)-gbSpec(a))||(b.pop-a.pop));
   else list=list.slice().sort((a,b)=>b.pop-a.pop);
@@ -735,7 +755,7 @@ let GB_DATE = "";
    Antes cada cartão repetia a sua barra (20 a 30 cópias por página); agora ela só aparece dentro do cartão aberto, para mudar só aquela build. ================= */
 const BLD_GERAIS=new Map();
 function bldBarraGeral(){
-  for(const id of ["bList","pvList","zList"]){ const host=$(id); if(!host) continue;
+  for(const id of ["bList","pvList"]){ const host=$(id); if(!host) continue;
     /* a barra pode estar temporariamente dentro do cartão aberto: traga de volta antes de a lista ser limpa */
     const ant=BLD_GERAIS.get(id); if(ant&&ant.isConnected){ if(ant.nextElementSibling!==host) host.before(ant); continue; }
     const box=el("div",{class:"bld-geral",role:"group","aria-label":"Custo das builds"});

@@ -1459,18 +1459,6 @@ select.kx-q:not([value="0"]){}
 .qp-n{min-width:122px}
 
 /* ZvZ: leitura do IP médio da luta (overgear, qualidade) */
-.zobs{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:8px 0 4px}
-.zobs-ip{min-width:132px;display:flex;flex-direction:column;justify-content:center;padding:6px 14px;border-radius:12px;border:1px solid var(--line,var(--line));background:rgba(239,226,196,.05)}
-.zobs-ip small{font:600 10px var(--f-body);letter-spacing:.06em;text-transform:none;color:var(--smoke,#9d8f7f)}
-.zobs-ip b{font:800 24px/1.1 var(--f-body);color:var(--parch,var(--parch));font-variant-numeric:tabular-nums}
-.zobs-c{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;max-width:380px;padding:7px 12px;border-radius:12px;border:1px solid var(--line,var(--line));font:500 12px/1.35 var(--f-body);color:var(--parch-2,var(--parch-2))}
-.zobs-c b{font:700 13px var(--f-body)}
-.zobs-c.over{border-color:#b9792e;background:rgba(232,171,69,.12)}.zobs-c.over b{color:#f0b43c}
-.zobs-c.qual{border-color:#7b4fb3;background:rgba(176,114,232,.12)}.zobs-c.qual b{color:#c79af0}
-.zobs-c.both{border-color:#c9892f;background:linear-gradient(90deg,rgba(232,171,69,.14),rgba(176,114,232,.14))}.zobs-c.both b{color:#f0c26a}
-.zobs-c.ok{border-color:#2f5a47;background:rgba(124,199,154,.08)}.zobs-c.ok b{color:var(--gain,var(--gain))}
-.zobs-c.low{border-color:#6b3a33;background:rgba(238,134,112,.08)}.zobs-c.low b{color:var(--loss,var(--loss))}
-.zobs-max b{color:var(--parch-2,var(--parch-2))}
 
 .wk-best{font-weight:800;box-shadow:inset 0 -2px 0 var(--gain,var(--gain))}
 

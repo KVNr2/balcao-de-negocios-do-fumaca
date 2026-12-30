@@ -1,13 +1,16 @@
 name: Atualizar ZvZ (diário)
+# Duas vezes por dia: logo depois do horário das lutas grandes (05:41 UTC) e à tarde, que também cobre se a primeira falhar.
 on:
   schedule:
     - cron: "41 5 * * *"
+    - cron: "41 17 * * *"
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   atualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Ferramentas (repositório privado)

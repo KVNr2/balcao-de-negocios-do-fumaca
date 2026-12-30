@@ -2077,31 +2077,45 @@ function renderCaca(){ arvoreSecao($("pfCaca"),"cacaSum",({ico,cartao})=>{ const
 
 /* ================= dropbox: um único componente de seleção múltipla (o das armas) =================
    mselCore(host,{label,all,unit,opts:[{k,t,n,ic}],sel:[...],shared,immediate,onChange}).
+   Uma opção pode ter sub:[{k,t,n,ic}] (família e armas): marcar a família vale por todas; abrir a seta deixa escolher uma a uma.
    shared = Set externo (mselUI); immediate = aplica ao marcar (mselUI) em vez de só no "Pronto" (msel). */
 function mselCore(host,o){
   host.textContent=""; host.classList.remove("seg","wrap"); host.classList.add("msel"); host.removeAttribute("role");
-  const sel=o.shared||new Set(o.sel||[]), opts=()=>o.opts||[];
-  const name=k=>{ const x=opts().find(p=>String(p.k)===String(k)); return x?x.t:String(k); };
+  const sel=o.shared||new Set(o.sel||[]), opts=()=>o.opts||[], todas=()=>opts().flatMap(x=>x.sub?[x,...x.sub]:[x]);
+  const name=k=>{ const x=todas().find(p=>String(p.k)===String(k)); return x?x.t:String(k); };
   const resumo=()=>{ if(!sel.size) return o.all||"Todos"; const ns=[...sel].map(name); return ns.length<=2?ns.join(", "):`${ns.length} ${o.unit||"selecionados"}`; };
   const b=el("button",{type:"button",class:"msel-b","aria-haspopup":"true","aria-expanded":"false"});
   const v=el("span",{class:"msel-v",text:resumo()});
   if(o.label) b.append(el("span",{class:"msel-l",text:o.label}));
   b.append(v); b.insertAdjacentHTML("beforeend",'<svg class="msel-c" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
   const p=el("div",{class:"msel-p",role:"group","aria-label":o.label||"Opções"}); p.hidden=true;
-  let q=null; if(opts().length>8){ q=el("input",{type:"search",class:"msel-q",placeholder:"Procurar…","aria-label":"Procurar em "+(o.label||"opções")}); p.append(q); }
+  let q=null; if(todas().length>8){ q=el("input",{type:"search",class:"msel-q",placeholder:"Procurar…","aria-label":"Procurar em "+(o.label||"opções")}); p.append(q); }
   const list=el("div",{class:"msel-list"}); p.append(list);
   let rows=[];
   const paint=()=>{ v.textContent=resumo(); b.title=[...sel].map(name).join(", ")||(o.all||"Todos"); host.classList.toggle("on",!!sel.size);
-    rows.forEach(r=>{ r.cb.checked=sel.has(r.x.k); r.lab.classList.toggle("on",sel.has(r.x.k)); });
+    rows.forEach(r=>{ const on=sel.has(r.x.k)||!!r.pai&&sel.has(r.pai.k); r.cb.checked=on; r.cb.indeterminate=!on&&!!r.x.sub&&r.x.sub.some(y=>sel.has(y.k)); r.lab.classList.toggle("on",on); });
     let x=host.querySelector(":scope>.msel-x");
     if(sel.size&&!x){ x=el("button",{type:"button",class:"msel-x","aria-label":"Limpar "+(o.label||"filtro"),title:"Limpar",text:"×"}); x.addEventListener("click",()=>muda([])); host.append(x); }
     else if(!sel.size&&x) x.remove(); };
   const muda=novo=>{ sel.clear(); novo.forEach(k=>sel.add(k)); paint(); host.dispatchEvent(new Event("change",{bubbles:true})); };
-  const filtrar=()=>{ if(!q) return; const s=q.value.trim().toLowerCase(); rows.forEach(r=>r.lab.hidden=!!s&&!String(r.x.t).toLowerCase().includes(s)); };
-  const build=()=>{ list.replaceChildren(); rows=opts().map(x=>{ const lab=el("label",{class:"msel-o"}), cb=el("input",{type:"checkbox"}); cb.checked=sel.has(x.k);
-      cb.addEventListener("change",ev=>{ ev.stopPropagation(); cb.checked?sel.add(x.k):sel.delete(x.k); paint(); if(o.immediate) muda([...sel]); });
+  const filtrar=()=>{ if(!q) return; const s=q.value.trim().toLowerCase(); const bate=x=>!s||String(x.t).toLowerCase().includes(s);
+    rows.forEach(r=>{ if(r.pai) return; const f=bate(r.x), subs=rows.filter(y=>y.pai===r.x), algum=!!s&&!f&&subs.some(y=>bate(y.x));
+      (r.linha||r.lab).hidden=!f&&!algum; subs.forEach(y=>y.lab.hidden=algum&&!bate(y.x)); if(r.abre) r.abre(algum||(!s&&r.aberta)); }); };
+  const build=()=>{ list.replaceChildren(); rows=[]; const linha=(x,pai)=>{ const lab=el("label",{class:"msel-o"}), cb=el("input",{type:"checkbox"}); cb.checked=sel.has(x.k);
+      cb.addEventListener("change",ev=>{ ev.stopPropagation(); const liga=cb.checked;
+        if(pai&&!liga&&sel.has(pai.k)){ sel.delete(pai.k); pai.sub.forEach(y=>{ if(y.k!==x.k) sel.add(y.k); }); }   /* tirar uma de uma família marcada deixa as outras */
+        else liga?sel.add(x.k):sel.delete(x.k);
+        if(x.sub) x.sub.forEach(y=>sel.delete(y.k));
+        if(pai&&liga&&pai.sub.length>1&&pai.sub.every(y=>sel.has(y.k))){ pai.sub.forEach(y=>sel.delete(y.k)); sel.add(pai.k); }
+        paint(); if(o.immediate) muda([...sel]); });
       if(x.ic){ lab.classList.add("ic"); lab.append(cb,x.ic(),el("span",{class:"msel-t",text:x.t})); } else lab.append(cb,el("span",{class:"msel-t",text:x.t}));
-      if(x.n!=null) lab.append(el("span",{class:"msel-n num",text:String(x.n)})); list.append(lab); return {x,lab,cb}; }); filtrar(); };
+      if(x.n!=null) lab.append(el("span",{class:"msel-n num",text:String(x.n)})); const r={x,lab,cb,pai}; rows.push(r); return r; };
+    for(const x of opts()){ const r=linha(x); if(!x.sub||!x.sub.length){ list.append(r.lab); continue; }
+      const cx=el("div",{class:"msel-g"}), top=el("div",{class:"msel-gt"}), dentro=el("div",{class:"msel-gs",role:"group","aria-label":x.t}), sb=el("button",{type:"button",class:"msel-gb","aria-expanded":"false","aria-label":"Ver cada arma de "+x.t,title:"Escolher uma a uma"});
+      sb.insertAdjacentHTML("beforeend",'<svg class="msel-c" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'); x.sub.forEach(y=>dentro.append(linha(y,x).lab));
+      r.linha=cx; r.aberta=x.sub.some(y=>sel.has(y.k)); r.abre=v=>{ dentro.hidden=!v; sb.setAttribute("aria-expanded",String(v)); }; sb.addEventListener("click",()=>{ r.aberta=dentro.hidden; r.abre(r.aberta); });
+      top.append(r.lab,sb); cx.append(top,dentro); r.abre(r.aberta); list.append(cx); }
+    filtrar(); };
   const ft=el("div",{class:"msel-f"}), lim=el("button",{type:"button",class:"linkbtn",text:"Limpar"}), ok=el("button",{type:"button",class:"btn sm",text:"Pronto"});
   lim.addEventListener("click",()=>muda([])); ft.append(lim,ok); p.append(ft);
   const ini=[...sel].sort().join("|");
@@ -2117,8 +2131,8 @@ function mselCore(host,o){
   host.addEventListener("change",()=>{ if(o.onChange) o.onChange([...sel]); });
   Object.defineProperty(host,"value",{configurable:true,
     get:()=>[...sel].sort((a,c)=>typeof a==="number"&&typeof c==="number"?a-c:String(a).localeCompare(String(c))).join(","),
-    set:x=>{ sel.clear(); String(x||"").split(",").forEach(z=>{ z=z.trim(); if(z!==""&&opts().some(y=>String(y.k)===z)) sel.add(typeof opts()[0].k==="number"?+z:z); }); paint(); }});
-  host._msel={setOpts:o2=>{ o.opts=o2; for(const k of [...sel]) if(!opts().some(y=>String(y.k)===String(k))) sel.delete(k); build(); paint(); },paint,muda};
+    set:x=>{ sel.clear(); String(x||"").split(",").forEach(z=>{ z=z.trim(); if(z!==""&&todas().some(y=>String(y.k)===z)) sel.add(typeof opts()[0].k==="number"?+z:z); }); paint(); }});
+  host._msel={setOpts:o2=>{ o.opts=o2; for(const k of [...sel]) if(!todas().some(y=>String(y.k)===String(k))) sel.delete(k); build(); paint(); },paint,muda};
   build(); paint();
 }
 function msel(host,o){ return mselCore(host,o); }

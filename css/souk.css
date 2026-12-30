@@ -268,7 +268,6 @@ details.spsubn>summary,
 .arv-sec,
 .bm-tag,
 .hist-tile small,
-.zobs-ip small,
 .bcard .bld-k,
 .bld-k,
 .av-rt,
@@ -908,3 +907,46 @@ img.kx-spell{background:#151c2b}
 /* aviso de dados parados (o robô da aba deixou de trazer dados) */
 .dados-parados{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--saffron);border-radius:8px;background:var(--night-2);color:var(--parch-2);line-height:1.5}
 .dados-parados b{color:var(--parch)}
+
+/* metamorfo: habilidades de escolha de um lado, as fixas da transformação do outro */
+.forma-dois.tem{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,1fr);gap:16px;align-items:start}
+.forma-fx{border:1px solid var(--line);border-left:3px solid var(--saffron);border-radius:10px;background:var(--night-2);padding:12px 14px}
+.forma-t{display:block;color:var(--parch);font-size:15px}
+.forma-fx p{margin:2px 0 8px}
+.forma-g{display:grid;gap:4px}
+.forma-s summary{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;min-height:48px;list-style:none;cursor:pointer;border-radius:8px}
+.forma-s summary::-webkit-details-marker{display:none}
+.forma-s summary:hover b{color:var(--saffron)}
+.forma-s summary:focus-visible{outline:2px solid var(--saffron)}
+.forma-s .forma-i{width:44px;height:44px;border-radius:50%}
+.forma-x{display:grid;grid-column:2;line-height:1.3}
+.forma-x small{color:var(--brass);font-weight:600}
+.forma-x b{color:var(--parch);font-weight:600}
+.forma-fx .forma-d{margin:2px 0 8px 54px;color:var(--parch-2);font-size:13.5px;line-height:1.45;white-space:pre-line}
+.nb-R .forma-fx{position:sticky;top:0}
+.nb-R .forma-dois.tem .nb-skc{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){.forma-dois.tem{grid-template-columns:minmax(0,1fr)}.nb-R .forma-fx{position:static;order:-1}}
+/* Set 2 ainda sem arma própria: clicável, ao contrário das casas travadas */
+button.nb-cell.nb-trocar:not(:disabled){cursor:pointer;border-color:var(--saffron)}
+button.nb-cell.nb-trocar:not(:disabled) .nb-lk{color:var(--saffron)}
+/* filtro por arma em dois níveis: família e, na seta, cada arma */
+.msel-gt{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
+.msel-gb{display:grid;place-items:center;width:40px;height:36px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
+.msel-gb:hover{background:var(--cloth-2)}
+.msel-gb:focus-visible{outline:2px solid var(--saffron);outline-offset:-2px}
+.msel-gb svg{transition:transform .15s}
+.msel-gb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.msel-gs{display:flex;flex-direction:column;margin:0 0 4px 17px;padding-left:9px;border-left:1px solid var(--line-soft)}
+.msel-gs[hidden],.msel-g[hidden]{display:none}
+@media (pointer:coarse){.msel-gb,.msel-g .msel-o{min-height:44px;height:auto}}
+@media (prefers-reduced-motion:reduce){.msel-gb svg{transition:none}}
+
+/* ZvZ: cartão só com a build. Peças de um lado, habilidades do outro; no celular, uma coluna */
+:is(.blist>.bcard,#nbBox .bcard).open .kx.kx-simples{grid-template-columns:minmax(0,1fr)}
+.zv-copia{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.zv-copia textarea{flex:1 1 100%;min-width:0}
+@media (min-width:1000px){.kx-simples .kx-dyn{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);column-gap:22px;align-items:start}.kx-simples .kb-board,.kx-simples .kb-hint{grid-column:1}.kx-simples .kb-pick{grid-column:2;grid-row:1/span 2;margin-top:0;border-top:0;padding-top:0}}
+/* celular: nada pode passar da largura da tela (a barra de qualidade e a contagem dos filtros empurravam a página para o lado) */
+.filter-block .filter-row{grid-template-columns:minmax(0,1fr)}
+.filter-block .filter-row>.filter-c{width:auto}
+@media (max-width:760px){.kx-alb{max-width:100%;min-width:0;flex-wrap:wrap}.kx-alb .kx-qtop{flex-wrap:wrap;min-width:0;max-width:100%}.kx-alb .qp,.kx-alb .ep{flex-wrap:wrap;min-width:0}}

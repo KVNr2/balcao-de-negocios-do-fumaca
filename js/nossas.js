@@ -39,6 +39,7 @@ function nbPrepBuild(b){
   /* loadouts importados antes podem trazer as peças como texto; o resto do site espera listas */
   for(const sl of ["o","h","a","s","c","p","f"]) if(typeof b[sl]==="string") b[sl]=b[sl]?[b[sl]]:[];
   if(b.wc&&!b.l&&typeof W2LINE!=="undefined"&&W2LINE) b.l=W2LINE[b.wc]||"";
+  if(b.w2&&!b.wc2) b.wc2=b.w2.replace(/^T\d_/,"").replace(/@\d$/,"");
   if(!b.nome) b.nome=b.t||codeName(b.wc||"");
 }
 function nbPrepAll(){
@@ -53,7 +54,8 @@ function nbConts(b){
 const nbCompIntervalo = c => { const vs=nbVagas(c); const np=nbJog(vs.filter(v=>v.g==="p")), nt=nbJog(vs);
   const min=Array.isArray(c.v)&&c.v.length?Math.max(1,np):Math.max(1,+c.min||1), max=Array.isArray(c.v)&&c.v.length?Math.max(min,nt):Math.max(min,+c.max||min);
   return min===max?`${min} ${min===1?"jogador":"jogadores"}`:`${min} a ${max} jogadores`; };
-const nbCompLinhas = c => [...new Set(nbMembers(c).map(m=>{ const b=nbResolve(m); return b&&b.l; }).filter(Boolean))];
+/* armas de uma entrada, para o filtro: a build conta pelo Set 1 e pelo Set 2; a composição, pelas builds de dentro */
+const nbArmas = b => nbIsComp(b)?nbMembers(b).flatMap(m=>{ const x=nbResolve(m); return x?armasDe(x):[]; }):armasDe(b);
 async function nbLoad(){
   if(NB_REPO) return;
   NB_REPO=[]; try{ NB_CFG=await need("nuvem"); NB_CLOUD=!!(NB_CFG.url&&NB_CFG.key); }catch(e){ NB_CLOUD=false; }
@@ -96,11 +98,15 @@ async function nbEnviar(id,data,editar){
   if(r.ok) nbGuardaChave(id,k); return r.ok;
 }
 /* build publicada -> dados iniciais do formulário de build (Set 1 / Set 2, skills, qualidade, extras) */
+/* habilidades salvas da arma -> posição certa (Q, W, E, passiva), mesmo quando alguma ficou sem escolher */
+const nbSkArma=(id,l)=>{ const o=SKS&&SKS.i[semTier(id)]; if(!o) return [...l]; const p=[]; l.forEach((v,i)=>{ const k=o.findIndex(x=>x.includes(v)); p[k<0?i:k]=v; }); return p; };
 function nbPreDeBuild(b){
   const sel={}, sel2={}, sk1={}, sk2={}, arr=v=>Array.isArray(v)?v:(v?[v]:[]);
-  for(const [x] of NB_SLOTS){ if(x==="w"){ if(b.w) sel.w=b.w; if(b.w2) sel2.w=b.w2; continue; } const a=arr(b[x]); if(a[0]) sel[x]=a[0]; if(a[1]) sel2[x]=a[1]; }
+  for(const [x] of NB_SLOTS){ if(x==="w"){ if(b.w) sel.w=b.w; if(b.w2) sel2.w=b.w2; continue; } const a=arr(b[x]);
+    if(x==="o"&&/^T\d_2H_/.test(b.w||"")){ if(b.w2&&a.length) sel2.o=a[a.length-1]; continue; }   /* 2 mãos no Set 1: a secundária guardada é a do Set 2 */
+    if(a[0]) sel[x]=a[0]; if(a[1]) sel2[x]=a[1]; }
   for(const [x] of NB_EXTRAS){ const v=b.x&&b.x[x]; if(v) sel[x]=v; }
-  const s=b.sk||{}; if(Array.isArray(s.w)) sk1.w=[...s.w];
+  const s=b.sk||{}; if(Array.isArray(s.w)) sk1.w=nbSkArma(b.w,s.w); if(Array.isArray(s.w2)) sk2.w=nbSkArma(b.w2,s.w2);
   /* cada habilidade volta para a posição certa pelo tipo: ativa, passiva comum, passiva de placa */
   const posicoes=l=>{ const p=[]; for(const v of arr(l)){ if(!v) continue; const i=NB_PLACA.test(v)?2:/^PASSIVE_/.test(v)?1:0; if(!p[i]) p[i]=v; } return p; };
   for(const x of ["h","a","s"]){ const l=s[x]; if(!Array.isArray(l)) continue; const lists=l.map(arr); if(lists[0]) sk1[x]=posicoes(lists[0]); if(lists[1]) sk2[x]=posicoes(lists[1]); }
@@ -128,6 +134,7 @@ function nbCard(b){
   mid.append(el("h4",{text:b.t}));
   nbConts(b).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"}))); if(nbConts(b).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(b).length-3)})); meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")}));
   { const t=gbSpecTag(b); if(t) meta.append(t); const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`})); }
+  if(b.w2){ const s2=armasDe(b)[1], so2=nbLine.length&&!armaBate(nbLine,armasDe(b).slice(0,1)); if(s2!==b.wc) meta.append(el("span",{class:"tag"+(so2?" good":" mute"),title:so2?"A arma do filtro está no Set 2 desta build":"Arma da alternativa",text:"Set 2: "+codeName(s2)})); }
   if(b.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
   const ib=albionBadge(b); rt.append(nbVoteBtn(b)); top.append(rt); card.append(top);
@@ -316,12 +323,11 @@ function nbRender(){
   const used=new Map(); base.forEach(b=>nbConts(b).forEach(k=>used.set(k,(used.get(k)||0)+1)));
   const cc=el("div"); msel(cc,{label:"Conteúdo",all:`Todos (${base.length})`,opts:[...used.keys()].map(k=>({k,t:k?contName(k):"Outro",n:used.get(k)})),sel:nbCont,onChange:x=>{ nbCont=x; nbLine=[]; nbOpen=null; nbRender(); }}); if(base.length){ const rc=el("div",{class:"row-ctl"}); rc.append(cc); box.append(rc); }
   const wg=el("div",{class:"bweapons",role:"group","aria-label":"Filtrar por arma"}); const inCont=base.filter(b=>!nbCont.length||nbConts(b).some(k=>nbCont.includes(k)));
-  { const nl=new Map(); inCont.forEach(b=>{ (nbIsComp(b)?nbCompLinhas(b):[b.l]).filter(Boolean).forEach(l=>nl.set(l,(nl.get(l)||0)+1)); });
-    const present=new Set(inCont.flatMap(b=>nbIsComp(b)?nbCompLinhas(b):[b.l]).filter(Boolean));
-    msel(wg,{label:"Arma",all:"Todas",opts:Object.entries(LINE_ICON).filter(([l])=>present.has(l)||nbLine.includes(l)).map(([l,code])=>({k:l,t:LINE_NAME[l]||l,n:nl.get(l)||0,ic:()=>itemImg(code,[8,7,6,5,4,3])})),sel:nbLine,onChange:x=>{ nbLine=x; nbOpen=null; nbRender(); }}); }
+  {
+    msel(wg,{label:"Arma",all:"Todas",opts:armaOpts(inCont,nbArmas,nbLine),sel:nbLine,onChange:x=>{ nbLine=x; nbOpen=null; nbRender(); }}); }
   if(base.length){ const bf=el("div",{class:"bfilters"}), sr=el("div",{class:"bsortrow"}), lb=el("label",{class:"f"}); lb.append("Ordem",sort); sr.append(lb,cnt); bf.append(wg,sr); box.append(bf); }
   const ord=a=>a.slice().sort((x,y)=>nbSort==="novas"?String(y.data||"").localeCompare(String(x.data||"")):(nbVotesOf(y)-nbVotesOf(x)));
-  const flt=a=>a.filter(b=>(!nbCont.length||nbConts(b).some(k=>nbCont.includes(k)))&&(!nbLine.length||nbLine.includes(b.l)||(nbIsComp(b)&&nbCompLinhas(b).some(l=>nbLine.includes(l)))));
+  const flt=a=>a.filter(b=>(!nbCont.length||nbConts(b).some(k=>nbCont.includes(k)))&&armaBate(nbLine,nbArmas(b)));
   const sec=(title,sub,list,empty)=>{ const s=el("section",{class:"nb-sec"}); s.append(el("h3",{class:"orn",text:title}),el("p",{class:"muted small",text:sub})); const l=el("div",{class:"blist"}); if(!list.length) l.append(el("p",{class:"empty",text:empty})); const pg=pgSlice("nb:"+nbView+":"+title,list,[nbCont,nbLine,nbSort].join("|"),nbRender); pg.items.forEach(b=>l.append(nbIsComp(b)?nbCompCard(b):nbCard(b))); s.append(l,pg.bar); box.append(s); };
   const publicadas=flt(base.filter(b=>b.repo||b.cloud)), minhas=flt(base.filter(b=>b.local));
   if(nbView==="build"){
@@ -373,7 +379,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   const K=msel(NB_TIPOS,{ph:"Selecione um ou mais tipos (os mesmos do bot da guilda)…",ini:pre&&pre.ks}), T=msel(["PvE","PvP","Solo","Grupo","Fame Farm","Tank","Healer","DPS","Suporte","Mobilidade"].map(x=>[x,x]),{max:6,ph:"Selecione até 6 características…",ini:pre&&pre.tg});
   const ds=el("textarea",{rows:"3",maxlength:"400",placeholder:"Como jogar, rotação, observações…"}); if(pre&&pre.desc) ds.value=pre.desc;
   const g1=el("div",{class:"nb-g"}); g1.append(fld("Nome da build",nome),fld("Autor",au),); body.append(g1); { const l1=el("div",{class:"nb-f nb-wide"}); l1.append(el("span",{text:"Tipo (escolha um ou mais)"}),K.box); const l2=el("div",{class:"nb-f nb-wide"}); l2.append(el("span",{text:"Características (opcional, aparecem como etiquetas no cartão)"}),T.box); body.append(l1,l2); } body.append(fld("Descrição",ds));
-  body.append(el("h4",{text:"Peças e habilidades"}),el("p",{class:"muted small",text:"Clique em uma casa para escolher a peça e as habilidades dela. Use Set 1 / Set 2 para montar uma alternativa (no Set 2 só a mão secundária muda)."}));
+  body.append(el("h4",{text:"Peças e habilidades"}),el("p",{class:"muted small",text:"Clique em uma casa para escolher a peça e as habilidades dela. Use Set 1 / Set 2 para montar uma alternativa: no Set 2 dá para trocar a arma e a mão secundária."}));
   let SKD={i:{},s:{}}; try{ SKD=await skLoad()||SKD; }catch(e){}
   let sk=SETS[0].sk; const setBar=el("div",{class:"seg nb-sets",role:"group","aria-label":"Set"}); const wrap=el("div",{class:"nb-vg"}); const grid=el("div",{class:"kx-g nb-kg"}); const pick=el("div",{class:"nb-pick"}); const exBox=el("div",{class:"nb-ex"}); wrap.append(grid); const qBox=el("section",{class:"nb-q"}); const QS={}; if(pre&&pre.q) Object.assign(QS,pre.q); body.append(setBar,wrap,qBox,exBox,pick);
   const code=id=>String(id||"").replace(/^T\d+_/,"").replace(/@\d$/,"");
@@ -385,10 +391,14 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     return o; };
   const nSk=s=>s==="w"?4:(s==="a"&&spellOpts(s,sel[s]).length>2?3:2);
   const POS={w:["Q","W","E","Passiva"]}; const posLab=(s,i)=>s==="w"?POS.w[i]:(i===2?"Passiva de placa":i?"Passiva":"Habilidade");
-  const is2h=()=>/^T\d+_2H_/.test(SETS[0].sel.w||"");   // a arma é sempre a do Set 1
-  const drawSets=()=>{ segButtons(setBar,SETS.map((st,i)=>{ const n=Object.keys(st.sel).length; return [i,i?`Set 2 (outra secundária)${n?" · "+n:""}`:`Set 1 (recomendado)${n?" · "+n:""}`]; }),cs,i=>{ cs=i; sel=SETS[i].sel; sk=SETS[i].sk; curPick=null; pick.textContent=""; draw(); drawSets(); });
-    if(cs===1) setBar.append(el("span",{class:"muted small nb-sethint",text:"No Set 2 as peças são iguais às do Set 1; só a mão secundária pode mudar (e a ferramenta, se a arma do Set 1 for de coleta)."})); };
-  const draw=()=>{ grid.textContent=""; [null,"h","c","w","a","o","p","s","f"].forEach(s=>{ if(s==="o"&&is2h()){ const off=el("button",{type:"button",class:"kx-c nb-cell nb-off",disabled:true,title:"Arma de 2 mãos ocupa a secundária"}); off.append(el("span",{class:"nb-plus",text:"⛔"}),el("small",{text:"Arma de 2 mãos"})); grid.append(off); return; } if(s&&s!=="o"&&cs===1&&!(s==="w"&&/_TOOL_/.test(SETS[0].sel.w||""))){ const w1=SETS[0].sel[s], lk=el("button",{type:"button",class:"kx-c nb-cell nb-lock",disabled:true,title:"Igual ao Set 1: no Set 2 só a mão secundária muda"});
+  const D2=/^T\d+_2H_/, armaDo=i=>SETS[i].sel.w||SETS[0].sel.w||"", is2h=(i=cs)=>D2.test(armaDo(i));   // sem arma própria, o Set 2 usa a do Set 1
+  const offDe=()=>(!is2h(0)&&SETS[0].sel.o)||(!is2h(1)&&SETS[1].sel.o)||"";   // secundária que aparece em qualidade e encantamento
+  const drawSets=()=>{ segButtons(setBar,SETS.map((st,i)=>{ const n=Object.keys(st.sel).length; return [i,i?`Set 2 (alternativa)${n?" · "+n:""}`:`Set 1 (recomendado)${n?" · "+n:""}`]; }),cs,i=>{ cs=i; sel=SETS[i].sel; sk=SETS[i].sk; curPick=null; pick.textContent=""; draw(); drawSets(); });
+    if(cs===1) setBar.append(el("span",{class:"muted small nb-sethint",text:"No Set 2 você troca a arma e a secundária, com as habilidades delas. As outras peças são as do Set 1."})); };
+  const draw=()=>{ grid.textContent=""; [null,"h","c","w","a","o","p","s","f"].forEach(s=>{ if(s==="o"&&is2h()){ const off=el("button",{type:"button",class:"kx-c nb-cell nb-off",disabled:true,title:"Arma de 2 mãos ocupa a secundária"}); off.append(el("span",{class:"nb-plus",text:"⛔"}),el("small",{text:"Arma de 2 mãos"})); grid.append(off); return; } if(s==="w"&&cs===1&&!sel.w){ const w1=SETS[0].sel.w, tr=el("button",{type:"button",class:"kx-c nb-cell nb-lock nb-trocar",disabled:!w1,title:w1?"Escolher outra arma para o Set 2":"Escolha primeiro a arma do Set 1"});
+        if(w1){ const im=fullImg(w1,"nico kx-big"); if(im) tr.append(im); tr.append(el("span",{class:"nb-lk",text:"Trocar a arma"})); tr.addEventListener("click",()=>openPick("w","Arma do Set 2")); } else tr.append(el("span",{class:"nb-plus",text:"🔒"}),el("small",{text:"Defina no Set 1"}));
+        grid.append(tr); return; }
+      if(s&&s!=="o"&&s!=="w"&&cs===1){ const w1=SETS[0].sel[s], lk=el("button",{type:"button",class:"kx-c nb-cell nb-lock",disabled:true,title:"Igual ao Set 1: no Set 2 mudam a arma e a mão secundária"});
       if(w1){ const im=fullImg(w1,"nico kx-big"); if(im) lk.append(im); const l=(SETS[0].sk[s]||[]).filter(Boolean), auto=!!CONS_LAB[s]&&CONS_RE.test((idInfo(w1)||{}).c||"");
         if(l.length||auto){ const ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); if(auto){ const bdg=consImg(w1,"kx-sm nb-consi"); if(bdg) ov.append(bdg); } else l.forEach(v=>ov.append(spellImg(v,"kx-sm"))); lk.append(ov); }
         lk.append(el("span",{class:"nb-lk",text:"🔒 Igual ao Set 1"})); }
@@ -402,21 +412,21 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=nSk(s), ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm")); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
       else cell.append(el("span",{class:"nb-plus",text:"+"}),el("small",{text:lab}));
       if(sel[s]){ const x=el("span",{class:"nb-x",role:"button",tabindex:"0",title:"Remover "+lab.toLowerCase(),"aria-label":"Remover "+lab.toLowerCase(),text:"✕"});
-        const rm=ev=>{ ev.stopPropagation(); ev.preventDefault(); delete sel[s]; delete sk[s]; if(cs===0&&s==="w") delete SETS[1].sel.w; if(curPick&&curPick[0]===s){ curPick=null; pick.textContent=""; } draw(); };
+        const rm=ev=>{ ev.stopPropagation(); ev.preventDefault(); delete sel[s]; delete sk[s]; if(curPick&&curPick[0]===s){ curPick=null; pick.textContent=""; } draw(); };
         x.addEventListener("click",rm); x.addEventListener("keydown",ev=>{ if(ev.key==="Enter"||ev.key===" ") rm(ev); }); cell.append(x); }
       cell.addEventListener("click",()=>openPick(s,lab)); grid.append(cell); }); drawSets(); drawEx(); drawQ(); };
   /* qualidade de cada peça de equipamento (vale para os dois sets); "todas" aplica a todas de uma vez */
-  const drawQ=()=>{ qBox.textContent=""; const ks=["w","o","h","a","s","c"].filter(k=>SETS[0].sel[k]&&!(k==="o"&&is2h())); if(!ks.length) return;
+  const drawQ=()=>{ qBox.textContent=""; const idQ=k=>k==="o"?offDe():SETS[0].sel[k], ks=["w","o","h","a","s","c"].filter(idQ); if(!ks.length) return;
     qBox.append(el("h4",{text:"Qualidade e encantamento das peças"}),el("p",{class:"muted small",text:"Qualidade (quadradinhos, cor da borda): Normal por padrão; muda o IP e o que vai ao Albion ao copiar. Encantamento (bolinhas .0 a .4): troca o encanto da peça escolhida."}));
     if(!NB_IDS&&NB_CAT) NB_IDS=new Set(NB_CAT.i.map(r=>r[0]));
-    const enOf=k=>(idInfo(SETS[0].sel[k])||{e:0}).e, hasEn=(k,e)=>{ const m=idInfo(SETS[0].sel[k]); return !!m&&(!NB_IDS||NB_IDS.has(`T${m.t}_${m.c}${e?"@"+e:""}`)); };
-    const setEn=(k,e)=>{ if(!hasEn(k,e)) return false; SETS.forEach((st,i)=>{ if(i&&k==="o") return; const m=idInfo(st.sel[k]); if(m) st.sel[k]=`T${m.t}_${m.c}${e?"@"+e:""}`; }); return true; };
+    const enOf=k=>(idInfo(idQ(k))||{e:0}).e, hasEn=(k,e)=>{ const m=idInfo(idQ(k)); return !!m&&(!NB_IDS||NB_IDS.has(`T${m.t}_${m.c}${e?"@"+e:""}`)); };
+    const setEn=(k,e)=>{ if(!hasEn(k,e)) return false; SETS.forEach(st=>{ const m=idInfo(st.sel[k]); if(m) st.sel[k]=`T${m.t}_${m.c}${e?"@"+e:""}`; }); return true; };
     const offUnavail=(g,ks)=>{ [...g.querySelectorAll(".ep-d")].forEach((bt,e)=>{ if(!ks.some(k=>hasEn(k,e))){ bt.disabled=true; bt.title="Sem esse encantamento nesta peça"; } }); };
     const all0=el("div",{class:"nb-qr nb-qa"}); const eAll=ePick(ks.every(k=>enOf(k)===enOf(ks[0]))?enOf(ks[0]):-1,"Encantamento de todas as peças",e=>{ if(e<0) e=0; ks.forEach(k=>setEn(k,e)); draw(); });
     offUnavail(eAll,ks); all0.append(el("b",{text:"Encantamento de todas"}),eAll); qBox.append(all0);
     const rows=[]; const all=el("div",{class:"nb-qr nb-qa"}); const apick=qPick(ks.every(k=>(QS[k]||1)===(QS[ks[0]]||1))?(QS[ks[0]]||1):1,"Qualidade de todas as peças",q=>{ ks.forEach(k=>{ QS[k]=q; }); rows.forEach(([k,x])=>{ x.value=String(q); }); });
     all.append(el("b",{text:"Todas as peças"}),apick); qBox.append(all);
-    ks.forEach(k=>{ const id=SETS[0].sel[k], i=idInfo(id)||{c:""}; const r=el("div",{class:"nb-qr"}); const im=fullImg(id,"nico nb-qi",QS[k]||1); const x=qPick(QS[k]||1,"Qualidade: "+itemNome(i.c),q=>{ QS[k]=q; if(im&&im._q) im._q(q); }); rows.push([k,x]); const ex=ePick(enOf(k),"Encantamento: "+itemNome(i.c),e=>{ if(e<0) e=0; setEn(k,e); draw(); }); offUnavail(ex,[k]); if(im) r.append(im); r.append(el("span",{class:"nb-qn",text:itemNome(i.c)}),x,ex); qBox.append(r); }); };
+    ks.forEach(k=>{ const id=idQ(k), i=idInfo(id)||{c:""}; const r=el("div",{class:"nb-qr"}); const im=fullImg(id,"nico nb-qi",QS[k]||1); const x=qPick(QS[k]||1,"Qualidade: "+itemNome(i.c),q=>{ QS[k]=q; if(im&&im._q) im._q(q); }); rows.push([k,x]); const ex=ePick(enOf(k),"Encantamento: "+itemNome(i.c),e=>{ if(e<0) e=0; setEn(k,e); draw(); }); offUnavail(ex,[k]); if(im) r.append(im); r.append(el("span",{class:"nb-qn",text:itemNome(i.c)}),x,ex); qBox.append(r); }); };
   /* coleta e extras: ferramenta, set de coleta, bolsa e montaria (iguais nos dois sets; edite no Set 1) */
   const drawEx=()=>{ exBox.textContent=""; exBox.append(el("h4",{text:"Extras"}),el("p",{class:"muted small",text:cs===1?"Iguais ao Set 1.":"Bolsa e montaria. São as mesmas nos dois sets."}));
     const row=el("div",{class:"nb-exg"}); NB_EXTRAS.forEach(([x,lab])=>{ const id=SETS[0].sel[x]; const c=el("button",{type:"button",class:"nb-xc"+(id?" on":"")+(cs===1?" nb-lock2":""),title:lab,disabled:cs===1});
@@ -437,15 +447,15 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         const id=sel[s]; consInfoWait(id,x=>{ if(curPick&&curPick[0]===s&&sel[s]===id){ nm.textContent=x.partes[0]?x.partes[0].split("\n")[0]:x.nome; ds.textContent=x.txt||"Sem habilidade neste item."; } });
         return; }
       if(!["w","h","a","s"].includes(s)) return; const o=spellOpts(s,sel[s]); if(!o.some(x=>x.length)){ if(!/GATHERER|_TOOL_/.test(sel[s])) spk.append(el("p",{class:"muted small",text:"Não tenho a lista de habilidades desta peça."})); return; }
-      spk.append(el("b",{class:"small",text:"Escolha as habilidades"}));
+      const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
       o.forEach((list,i)=>{ if(!list.length) return; const grp=el("div",{class:"nb-skg"}); grp.append(el("h5",{class:"nb-skl",text:posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}));
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const inf=(SKD.s||{})[v]||[]; const nome=spellName(v), desc=spellDesc(v);
           const b=el("button",{type:"button",class:"nb-skcard"+((sk[s]||[])[i]===v?" on":""),"aria-pressed":String((sk[s]||[])[i]===v)}); const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm"));
           const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:nome}),el("small",{text:desc}));
           b.append(ic,tx); b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=sk[s][i]===v?undefined:v; draw(); drawSk(); }); cards.append(b); });
-        grp.append(cards); spk.append(grp); }); };
+        grp.append(cards); esc.append(grp); }); };
     drawSk();
-    const rows=NB_CAT.i.filter(r=>NB_FILTER[s](r)&&/^T\d_/.test(r[0])&&(!(s==="w"&&cs===1)||r[1]==="gathering")); const by=new Map(); for(const r of rows){ const c=r[0].replace(/^T\d+_/,""), key=(s==="p"||s==="f")?r[0]:c; if(!by.has(key)) by.set(key,{c,nome:LANG==="en"?r[6]:r[5],en:r[6],pt:r[5],tiers:new Set(),ench:0,sub:r[1]==="gathering"?"gather":r[2],mat:(/^(cloth|leather|plate)_/.exec(r[2])||[])[1]||(r[1]==="gathering"?"gather":"")}); const o=by.get(key); o.tiers.add(r[3]); if(r[4]) o.ench=1; }
+    const rows=NB_CAT.i.filter(r=>NB_FILTER[s](r)&&/^T\d_/.test(r[0])); const by=new Map(); for(const r of rows){ const c=r[0].replace(/^T\d+_/,""), key=(s==="p"||s==="f")?r[0]:c; if(!by.has(key)) by.set(key,{c,nome:LANG==="en"?r[6]:r[5],en:r[6],pt:r[5],tiers:new Set(),ench:0,sub:r[1]==="gathering"?"gather":r[2],mat:(/^(cloth|leather|plate)_/.exec(r[2])||[])[1]||(r[1]==="gathering"?"gather":"")}); const o=by.get(key); o.tiers.add(r[3]); if(r[4]) o.ench=1; }
     const list=[...by.values()].filter(o=>o.pt&&o.en).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
     let mat=""; const matBar=el("div",{class:"seg nb-mat",role:"group","aria-label":"Material"});
     const drawMat=()=>segButtons(matBar,[["","Todos"],["cloth","Tecido"],["leather","Couro"],["plate","Placa"],["gather","Coleta"]],mat,k=>{ mat=k; drawMat(); show(); });
@@ -457,7 +467,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       cnt.textContent=`${out.length} ${out.length===1?"item":"itens"}`;
       if(!out.length) res.append(el("p",{class:"muted small",text:"Nada encontrado neste tier. Troque o tier ou o filtro."}));
       out.forEach(o=>{ const b=el("button",{type:"button",class:"nb-it"}); const tt=Math.max(...[...o.tiers].filter(n=>n<=+t.value),...[...o.tiers].slice(0,1)); b.append(fullImg(`T${tt}_${o.c}${o.ench&&+e.value?"@"+e.value:""}`,"nico nb-ri")||"",el("span",{text:o.nome}));
-        b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete sk[s]; sel[s]=nid; if(cs===0&&s==="w"&&!/_TOOL_/.test(nid)) delete SETS[1].sel.w; if(s==="w"&&/^T\d+_2H_/.test(nid)){ SETS.forEach(st=>{ delete st.sel.o; delete st.sk.o; }); } draw(); drawSk(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
+        b.addEventListener("click",()=>{ const ts=[...o.tiers].sort((a,b)=>a-b); const tier=ts.includes(+t.value)?+t.value:ts[ts.length-1]; const en=o.ench?+e.value:0; const nid=`T${tier}_${o.c}${en?"@"+en:""}`; if(!sel[s]||code(sel[s])!==o.c) delete sk[s]; sel[s]=nid; if(s==="w"&&D2.test(nid)) SETS.forEach((st,i)=>{ if(is2h(i)){ delete st.sel.o; delete st.sk.o; } }); draw(); drawSk(); head.querySelector("b").textContent=lab; }); res.append(b); }); };
     [q,t,e].forEach(n=>n.addEventListener("input",show)); show(); q.focus({preventScroll:true}); };
   draw(); drawSets(); NB_REFRESH=()=>{ draw(); if(curPick) openPick(curPick[0],curPick[1]); };
   const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:editando?"Salvar alterações":"Salvar build"});
@@ -465,11 +475,11 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     const b={id:editando?pre.edit.id:nbId(nome.value),t:nome.value.trim(),au:au.value.trim()||"Visitante",ks:[...K.st],k:[...K.st][0]||"",tg:[...T.st],desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:editando?(+pre.edit.votos||0):0};
     /* Set 1 = recomendado, Set 2 = alternativa (peças, e habilidades de arma/elmo/peito/botas) */
     const S1=SETS[0], S2=SETS[1], K2={};
-    for(const [x] of NB_SLOTS){ const ids=[S1.sel[x],S2.sel[x]].filter(Boolean); if(!ids.length) continue; if(x==="w"){ b.w=S1.sel.w; if(S2.sel.w&&/_TOOL_/.test(S1.sel.w)) b.w2=S2.sel.w; } else b[x]=ids; }
+    for(const [x] of NB_SLOTS){ const ids=(x==="o"?[!is2h(0)&&S1.sel.o,!is2h(1)&&S2.sel.o]:[S1.sel[x],S2.sel[x]]).filter(Boolean); if(x==="w"){ b.w=S1.sel.w; if(S2.sel.w) b.w2=S2.sel.w; continue; } if(!ids.length) continue; b[x]=ids; }
     const skl=(st,x)=>{ const l=st.sk[x]||[], n=x==="w"?4:3; if(!st.sel[x]||!l.some(Boolean)) return null; const a=Array.from({length:n},(_,i)=>l[i]||"").filter(Boolean); return a; };
-    for(const x of ["w","h","a","s"]){ if(x==="w"){ const a=skl(S1,"w"); if(a) K2.w=a;  } else { const a=[S1,S2].filter(st=>st.sel[x]).map(st=>skl(st,x)||[]); if(a.some(l=>l.length)) K2[x]=a; } }
+    for(const x of ["w","h","a","s"]){ if(x==="w"){ const a=skl(S1,"w"), a2=skl(S2,"w"); if(a) K2.w=a; if(a2) K2.w2=a2; } else { const a=[S1,S2].filter(st=>st.sel[x]).map(st=>skl(st,x)||[]); if(a.some(l=>l.length)) K2[x]=a; } }
     if(Object.keys(K2).length) b.sk=K2;
-    { const Q={}; for(const k in QS) if(S1.sel[k]&&QS[k]>1&&!(k==="o"&&is2h())) Q[k]=QS[k]; if(Object.keys(Q).length) b.q=Q; }
+    { const Q={}; for(const k in QS) if((k==="o"?offDe():S1.sel[k])&&QS[k]>1) Q[k]=QS[k]; if(Object.keys(Q).length) b.q=Q; }
     { const X={}; for(const [x] of NB_EXTRAS) if(S1.sel[x]) X[x]=S1.sel[x]; if(Object.keys(X).length) b.x=X; }
     try{ store.set("nbAuthor",au.value.trim()); }catch(e){} const fim=()=>{ nbOpen=b.id; nbRender(); setTimeout(()=>{ const c=document.querySelector("#nbBox .bcard.open"); if(c) c.scrollIntoView({block:"center",behavior:"smooth"}); },100); };
     if(NB_CLOUD){ save.disabled=true; save.textContent=editando?"Salvando…":"Publicando…"; const o={...b}; delete o.id; delete o.votos;

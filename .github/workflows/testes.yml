@@ -28,3 +28,4 @@ jobs:
           node tests/rede.js
           node tests/telas.js
           node tests/partes.js
+          node tests/builds.js

@@ -177,12 +177,12 @@ const TOURS = {
     [["#bList .bc-tog", "#bCount"], "Abra os detalhes", "Habilidades, custo na cidade e no tier que você escolher, e Copiar para o Albion: no jogo, abra Loadouts e cole."],
     ["#subTabs button:nth-child(2)", "Crie a sua", "Em Nossas, use Criar build e clique em cada casa para escolher a peça. Ao salvar, o grupo vê e pode votar."]],
   "p-zvz": [
-    [null, "O que dá para fazer em Build ZvZ", "", {lista:["Ver as armas mais usadas nas maiores lutas recentes", "Abrir as builds de cada arma", "Ver como cada aliança monta a composição"]}],
+    [null, "O que dá para fazer em Build ZvZ", "", {lista:["Ver as armas mais usadas nas lutas recentes de 120 jogadores ou mais", "Abrir as builds de cada arma", "Ver como cada aliança monta a composição"]}],
     ["#zView", "Builds ou composições", "Builds mostra arma por arma. Composições mostra como cada lado divide os jogadores por função."],
     ["#zRoles", "Escolha a função", "Tank, curandeiro, suporte, dano à distância ou corpo a corpo.", {x:1}],
     ["label:has(>#zAli)", "Uma aliança só", "Escolha uma aliança para ver o que ela usou."],
-    [["#zList > *", "#zCount"], "Leia o cartão", "Quantos jogadores usaram a arma e quantos estavam em quem venceu. O botão abre as builds, com IP, custo e Copiar para o Albion."],
-    ["#zNote", "De onde vem", "Das maiores lutas recentes. A data de atualização fica aqui."]],
+    [["#zList > *", "#zCount"], "Leia o cartão", "Quantos jogadores usaram a arma e quantos estavam em quem venceu. O botão abre as builds, com as peças, as habilidades mais comuns e Copiar para o Albion."],
+    ["#zNote", "De onde vem", "Das lutas grandes mais recentes, lidas da API oficial do Albion. A data fica aqui e, se a busca parar, um aviso aparece no topo."]],
   "p-pvp": [
     [null, "O que dá para fazer em PVP", "", {lista:["Ver quais builds ganham mais em cada conteúdo", "Saber contra quais builds cada uma é forte ou fraca", "Ver o custo e o IP com a sua ficha"]}],
     ["#pvCont", "Qual conteúdo?", "Hellgate, Corrompidas, Brumas, Profundezas ou Terras Antigas."],
