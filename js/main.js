@@ -2,7 +2,7 @@
 const tabs=[...document.querySelectorAll("nav.tabs [role=tab]")];
 function setPageHead(btn){ if(!btn) return; let g=btn.previousElementSibling; while(g&&!g.classList.contains("grp")) g=g.previousElementSibling;
   const fl=(btn.querySelector(".fl")||{}).textContent||""; $("phKick").textContent=(typeof GRUPO_DE!=="undefined"&&GRUPO_DE[btn.id])?(GRUPO_DE[btn.id].kick||GRUPO_DE[btn.id].nome):g?g.textContent:"";
-  $("phTitle").textContent=btn.querySelector(".tl").textContent; const gd=(typeof GUIA!=="undefined"&&GUIA[btn.getAttribute("aria-controls")])||[]; $("phDesc").textContent=gd[0]||""; document.title=`${btn.querySelector(".tl").textContent} · Balcão de Negócios do Fumaça`; }
+  $("phTitle").textContent=btn.querySelector(".tl").textContent; $("phDesc").textContent=(typeof GUIA!=="undefined"&&GUIA[btn.getAttribute("aria-controls")])||""; document.title=`${btn.querySelector(".tl").textContent} · Balcão de Negócios do Fumaça`; }
 /* Menu agrupado: Builds (no grupo Combate: Builds, Build ZvZ, PVP, Matchups) e Sobre o site (Patch, Fontes, Versão) viram uma entrada só no menu,
    com as páginas como sub-abas no alto. As abas continuam existindo (links, atalhos e #endereços seguem funcionando). */
 const GRUPOS=[{k:"combate",nome:"Builds",kick:"Combate",ids:["t-builds","t-zvz","t-pvp","t-matchup"]},{k:"sobre",nome:"Sobre o site",ids:["t-patch","t-fontes","t-versao"]}];
@@ -18,8 +18,8 @@ function subTabs(id){ let bar=$("subTabs"); const g=GRUPO_DE[id];
   bar.hidden=false; bar.textContent="";
   for(const i of g.ids){ const t=$(i), b=el("button",{type:"button",text:t.querySelector(".tl").textContent}); b.setAttribute("aria-pressed",String(i===id)); b.addEventListener("click",()=>showTab(i)); bar.append(b); }
   GRUPOS.forEach(x=>x.rep&&x.rep.setAttribute("aria-selected",String(x===g))); try{ localStorage.setItem("grupo:"+g.k,id); }catch(e){} }
-function showTab(id, quiet){ if(id!=="t-bug") try{ sessionStorage.setItem("bug:pagina",id.slice(2)); }catch(e){} setPageHead(tabs.find(b=>b.id===id)); tabs.forEach(b=>b.tabIndex=b.id===id?0:-1);
-  { const sel=(GRUPO_DE[id]&&GRUPO_DE[id].rep)||tabs.find(b=>b.id===id); if(sel&&matchMedia("(max-width:900px)").matches) sel.scrollIntoView({block:"nearest",inline:"center",behavior:quiet||RM?"auto":"smooth"}); } let panel=null; tabs.forEach(b=>{const on=b.id===id; b.setAttribute("aria-selected",String(on)); const p=$(b.getAttribute("aria-controls")); p.hidden=!on; if(on) panel=p;}); tip.hidden=true; store.set("tab",id); if(id==="t-craft") renderCraft();
+function showTab(id, quiet){ document.documentElement.classList.remove("fora-ini"); if(id!=="t-bug") try{ sessionStorage.setItem("bug:pagina",id.slice(2)); }catch(e){} setPageHead(tabs.find(b=>b.id===id)); tabs.forEach(b=>b.tabIndex=b.id===id?0:-1);
+  { const sel=(GRUPO_DE[id]&&GRUPO_DE[id].rep)||tabs.find(b=>b.id===id); if(sel&&matchMedia("(max-width:900px)").matches) sel.scrollIntoView({block:"nearest",inline:"center",behavior:quiet||RM?"auto":"smooth"}); } let panel=null; tabs.forEach(b=>{const on=b.id===id; b.setAttribute("aria-selected",String(on)); const p=$(b.getAttribute("aria-controls")); p.hidden=!on; if(on) panel=p;}); tip.hidden=true; store.set("tab",id); try{ if(id!=="t-admin") sessionStorage.setItem("tab",id); }catch(e){} if(window.Tour) Tour.pinta(); document.dispatchEvent(new CustomEvent("pagina",{detail:id})); if(id==="t-inicio"&&window.renderInicio) renderInicio(); if(id==="t-craft") renderCraft(); if(id==="t-builds") renderBuilds(); if(id==="t-ficha") renderPlanoEvo();
   if(id==="t-cozinha") renderCook(); if(id==="t-avalon") renderAv(); if(id==="t-portais"&&window.renderPortais) renderPortais(); if(id==="t-mapas") renderMaps(); if(id==="t-mercado") renderBM(); if(id==="t-transp") renderTransp(); if(id==="t-rot") renderRot(); if(id==="t-compras") renderCompras(); if(id==="t-trab") renderWK(); if(id==="t-matchup") renderMU(); if(id==="t-craft"||id==="t-refino") renderOf(); if(id==="t-mk") renderMk(); if(id==="t-encantar") renderEN(); if(id==="t-fazenda") renderFZ(); if(id==="t-pesca") renderPesca(); if(id==="t-plano") renderPlano(); if(id==="t-craft"||id==="t-refino"||id==="t-plano") fichaLembrete(id.replace("t-","p-")); if(id==="t-zvz") renderZvz(); if(id==="t-pvp") renderPvp(); if(id==="t-versao") renderVersao(); if(id==="t-patch") renderPatch(); if(id==="t-live"&&window.renderLive) renderLive();
   subTabs(id); { const t=tabs.find(b=>b.id===id), g=GRUPO_DE[id]; moveTabLamp(g&&g.rep?g.rep:t, quiet); } addFlourishes(panel||document);
   if(!quiet&&panel){ animatePanel(panel); if(FX.ok&&!RM){ revealOnScroll(); tiltCards(); if(window.ScrollTrigger) ScrollTrigger.refresh(); } } }
@@ -69,14 +69,17 @@ function applyMeta(){ if(DATA.ouro){ $("goldV").textContent=fmt(DATA.ouro); $("p
     $("whenBox").classList.toggle("stale",!LIVE); $("whenBox").classList.remove("off");
     $("whenBox").title=LIVE?"Consultados agora no Albion Online Data; cada preço é o anúncio mais recente de até 3 dias":"Preços salvos no site: "+DATA.janela; } }
 async function loadCraftFamilies(){ const keys=Object.keys(PF.craft).filter(k=>PF.craft[k].lv>0); for(const k of keys){ const [s,m]=k.split("_"); await ensureFamily(s,m); } renderRecs(); renderHero(); }
-function recompute(reset){ $("resNote").textContent=RES[st.res].note; renderHeat(); calc(!!reset); renderRecs(); renderHero(); renderBuilds(); if(!$("p-craft").hidden) renderCraft(); if(!$("p-refino").hidden||!$("p-craft").hidden) renderOf(); if(!$("p-mercado").hidden) renderBM(); if(!$("p-fazenda").hidden&&FARM) renderFZ(); if(!$("p-encantar").hidden&&GEAR) renderEN(); if(LIVE) loadCraftFamilies(); }
+function recompute(reset){ $("resNote").textContent=RES[st.res].note; renderHeat(); calc(!!reset); renderRecs(); renderHero(); if(!$("p-builds").hidden) renderBuilds(); if(!$("p-craft").hidden) renderCraft(); if(!$("p-refino").hidden||!$("p-craft").hidden) renderOf(); if(!$("p-mercado").hidden) renderBM(); if(!$("p-fazenda").hidden&&FARM) renderFZ(); if(!$("p-encantar").hidden&&GEAR) renderEN(); if(LIVE) loadCraftFamilies(); }
 
 loadProfile(); renderProfile(); renderWho(); renderActs("all");
 stallIntro();
 (async()=>{
   try{ const [p,c,z,g,sp,io]=await Promise.all([need("precos"),need("cook"),need("zones"),need("gear"),need("specs"),need("ipoff").catch(()=>({}))]); DATA=p; COOK=c; cookExpand(); ZONES=z; GEAR=g; SPECS=sp; IPOFF=io||{}; indexSpecs(); }catch(e){ $("when").textContent="Não consegui abrir os dados do site"; }
   applyMeta(); renderSpecs(); renderCookProfile(); importFromHash();
-  const hash=location.hash.slice(1).split("/")[0].split("=")[0], start=tabs.find(b=>b.id==="t-"+hash)?"t-"+hash:(store.get("tab")||"t-voce"); recompute(true); if($(start)) showTab(start,true);
+  /* visita nova abre no Início; recarregar (F5 ou versão nova) volta para a mesma página; dentro do overlay vale a última página usada */
+  let daSessao=null; try{ daSessao=sessionStorage.getItem("tab"); }catch(e){}
+  const noOverlay=document.documentElement.classList.contains("em-overlay"), padrao=noOverlay?(store.get("tab")||"t-voce"):(daSessao||"t-inicio");
+  const hash=location.hash.slice(1).split("/")[0].split("=")[0], start=tabs.find(b=>b.id==="t-"+hash)?"t-"+hash:padrao; recompute(true); showTab($(start)?start:"t-inicio",true);
   loadBuilds(); loadLive();
 })();
 

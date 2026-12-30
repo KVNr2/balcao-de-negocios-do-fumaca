@@ -28,16 +28,19 @@
   var mic = null, micOn = true, somOn = true, volGeral = 1;
   var pessoas = [], conns = {}, ctx = null, medidor = 0, loc = null;
   var tela = null, vt = {}, canais = [], pretoT = 0, avEnviado = null;
+  /* chat da sala: as mensagens vêm junto da consulta de presença (voz_sync, p_msg), então não há pedido a mais; enviar é voz_falar.
+     O banco guarda só enquanto a sala está aberta. Banco sem o chat ainda: voz_sync responde 404 e a sala segue sem ele. */
+  var msgs = [], ultMsg = 0, semChat = false, chatFechado = false, naoLidas = 0, abaChat = false, mandando = false;
   var presencaPronta = false, sonsTocados = [], sonsUri = {}, saidasTocadas = {}, ultimoSairT = 0;
   function meuAv(){ var v = ls("lv:avatar"); return typeof v === "string" ? v : ""; }
 
   function ls(k, v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} return null; }
   function rpc(nomeFn, args){
     /* "eu" é visto por todos da sala; a chave só este navegador tem. É ela que prova ao banco que o pedido é meu. */
-    if(args && chave && /^voz_(sync|enviar|sair|usar|privar)$/.test(nomeFn)) args.p_chave = chave;
+    if(args && chave && /^voz_(sync|enviar|sair|usar|privar|falar)$/.test(nomeFn)) args.p_chave = chave;
     return Promise.resolve(cfg || need("nuvem")).then(function(c){
       cfg = c;
-      return fetch(c.url.replace(/\/$/, "") + "/rest/v1/rpc/" + nomeFn, { method: "POST", cache: "no-store", keepalive: nomeFn === "voz_sair",
+      return fetch(c.url.replace(/\/$/, "") + "/rest/v1/rpc/" + nomeFn, { method: "POST", /* sem cache:"no-store": com ele o navegador refaz a pergunta de permissão (OPTIONS) a cada pedido */ keepalive: nomeFn === "voz_sair",
         headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
     }).then(function(r){ if(!r.ok) throw new Error(nomeFn + " " + r.status); return r.json(); });
   }
@@ -473,7 +476,7 @@
     var b = $("vzTela"); b.querySelector(".tx").textContent = tela ? "Parar transmissao" : "Transmitir tela"; b.classList.toggle("on", !!tela); $("vzPalco").classList.toggle("com-tela", mostraTela()); b.disabled = !tela && !!quem;
     b.title = !tela && quem ? quem.nome + " ja esta transmitindo" : (tela ? "Parar a transmissao" : "Transmitir a tela para a sala");
     var bt = $("vzTrocarTela"); if(bt) bt.hidden = !tela;
-    var mostra = !!tela || !!quem; $("vzStage").hidden = !mostra; $("vzStage").classList.toggle("eu", !!tela); $("vzFull").hidden = !!tela; $("vzDicaTela").hidden = !tela;
+    var mostra = !!tela || !!quem; $("vzStage").hidden = !mostra; $("vzSo").hidden = !(dentro && pessoas.length < 2 && !tela); $("vzStage").classList.toggle("eu", !!tela); $("vzFull").hidden = !!tela; $("vzDicaTela").hidden = !tela;
     $("vzBadge").textContent = tela ? "TRANSMITINDO" : (quem ? "AO VIVO - " + quem.nome : "AO VIVO");
     aplicarVolumes();
   }
@@ -560,12 +563,12 @@
     if(g !== gen || !dentro || syncando) return;
     syncando = true;
     var t0 = Date.now();
-    var avM = meuAv(), avArgs = { p_sala: sala, p_eu: eu, p_nome: nome, p_tela: !!tela }; if(avM !== avEnviado) avArgs.p_avatar = avM;
+    var avM = meuAv(), avArgs = { p_sala: sala, p_eu: eu, p_nome: nome, p_tela: !!tela }; if(avM !== avEnviado) avArgs.p_avatar = avM; if(!semChat) avArgs.p_msg = ultMsg;
     rpc("voz_sync", avArgs).then(function(r){ if(r && r.ok) avEnviado = avM;
       if(g !== gen || !dentro) return;
       falhas = 0;
       if(!r || !r.ok){ sair(r && r.err === "cheia" ? "A sala esta cheia (maximo de " + MAX + " pessoas)." : ((r && r.err) || "Perdi a conexao com a sala.")); return; }
-      var antesIds = pessoas.map(function(p){ return p.eu; });
+      var antesIds = pessoas.map(function(p){ return p.eu; }), antesNomes = {}; pessoas.forEach(function(p){ antesNomes[p.eu] = p.nome; });
       var antes = pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join(); var lista = r.pessoas || [], na = {}; lista.forEach(function(p){ na[p.eu] = 1; if(conns[p.eu]) conns[p.eu].falta = null; });
       var segurando = pessoas.filter(function(p){ return p.eu !== eu && !na[p.eu] && segura(p.eu); });
       pessoas = lista.concat(segurando);
@@ -585,15 +588,20 @@
         if(!conns[p.eu] && souIniciador(p)) ofertar(p, g);
       });
       gerirTela(g, ids);
+      if(presencaPronta){ pessoas.forEach(function(p){ if(p.eu !== eu && antesIds.indexOf(p.eu) < 0) avisoChat((p.nome || "Alguém") + " entrou"); }); antesIds.forEach(function(id){ if(id !== eu && !ids[id]) avisoChat((antesNomes[id] || "Alguém") + " saiu"); }); }
+      if(r.chat === false && !semChat){ semChat = true; modoChat(); }
+      receberMsgs(r.msgs);
       if(presencaPronta) avisarPresenca(antesIds, depoisIds); // a primeira resposta so monta a sala; nao toca para quem ja estava
       presencaPronta = true;
       var mudou = antes !== pessoas.map(function(p){ return p.eu + p.nome + p.tela; }).join();
       if(mudou){ desenharGente(); desenharCanais(); }
       var ligando = pessoas.some(function(p){ return p.eu !== eu && !(conns[p.eu] && conns[p.eu].ok); });
-      calmos = mudou || ligando || segurando.length || (r.sinais || []).length ? 0 : calmos + 1;
+      calmos = mudou || ligando || segurando.length || (r.sinais || []).length || (r.msgs || []).length ? 0 : calmos + 1;
       $("vzSt").textContent = pessoas.length + (pessoas.length === 1 ? " pessoa na sala" : " pessoas na sala"); $("vzSt").classList.add("on");
       if(Date.now() - usadoT > 300000){ usadoT = Date.now(); rpc("voz_usar", { p_sala: sala, p_eu: eu, p_privada: privadaNova }).then(listarCanais).catch(function(){}); }
-    }).catch(function(e){ if(!(g === gen && dentro)) return; falhas++;
+    }).catch(function(e){ if(!(g === gen && dentro)) return;
+      if(!semChat && / 404$/.test((e && e.message) || "")){ semChat = true; modoChat(); return; }
+      falhas++;
       if(Object.keys(conns).some(function(k){ return viva(conns[k]); })){ $("vzSt").textContent = "servidor lento, a conversa continua"; return; }
       if(falhas >= 4){ sair("Nao consegui falar com o servidor das salas (" + ((e && e.message) || "erro") + "). Tente de novo em instantes."); } }).then(function(){ syncando = false; if(g === gen && dentro) agendarSync(g, Date.now() - t0); });
   }
@@ -621,11 +629,81 @@
       el.appendChild(t);
     });
   }
-  function modo(dentroUi){ $("vzOn").hidden = !dentroUi; $("vzVazio").hidden = dentroUi; $("vzSalaAtual").textContent = dentroUi ? sala : ""; if(dentroUi) abrirNovo(false); desenharCanais(); }
-  function abrirNovo(abre){ $("vzNovo").hidden = !abre; $("vzMais").setAttribute("aria-expanded", abre ? "true" : "false"); if(abre) $("vzSala").focus(); }
+  function modo(dentroUi){ $("vzOn").hidden = !dentroUi; $("vzVazio").hidden = dentroUi; $("vzSalaAtual").textContent = dentroUi ? sala : ""; $("vz").classList.toggle("fora", !dentroUi); abrirNovo(false); modoChat(); desenharCanais(); }
+  /* o formulário de sala nova é um só: fica no meio da entrada e, com a pessoa já numa sala, abre na lateral */
+  function abrirNovo(abre){ var f = $("vzNovo"), casa = dentro ? $("vzNovoLado") : $("vzNovoMeio"); if(f.parentNode !== casa) casa.appendChild(f); $("vzNovoLado").hidden = !(dentro && abre); $("vzMais").setAttribute("aria-expanded", abre ? "true" : "false"); if(abre) $("vzSala").focus(); }
+
+  /* ---- chat da sala ---- */
+  function chatVisto(){ var p = $("p-live"); return dentro && !semChat && p && !p.hidden && !document.hidden && $("vzChat").getClientRects().length > 0; }
+  function modoChat(){
+    var tem = dentro && !semChat, vz = $("vz"); $("vzChat").hidden = !tem || chatFechado; vz.classList.toggle("com-chat", tem && !chatFechado); vz.classList.toggle("aba-chat", tem && abaChat);
+    $("vzChatBt").hidden = !tem; $("vzChatBt").setAttribute("aria-expanded", String(tem && !chatFechado)); $("vzAbaChat").parentNode.hidden = !tem;
+    $("vzAbaSala").setAttribute("aria-pressed", String(!abaChat)); $("vzAbaChat").setAttribute("aria-pressed", String(abaChat)); lerChat(); barra();
+  }
+  function lerChat(){ if(naoLidas && chatVisto()){ naoLidas = 0; } marcaNl(); }
+  function marcaNl(){
+    Array.prototype.forEach.call($("vz").querySelectorAll(".dz-nl"), function(i){ i.hidden = !naoLidas; i.textContent = naoLidas > 99 ? "99+" : String(naoLidas); });
+    var t = $("t-live"); if(t){ var n = t.querySelector(".tb-nl"); if(!n && naoLidas){ n = document.createElement("i"); n.className = "tb-nl"; t.appendChild(n); } if(n){ n.hidden = !naoLidas; n.textContent = naoLidas > 99 ? "99+" : String(naoLidas); n.setAttribute("aria-label", naoLidas + " mensagens novas no chat da sala"); } }
+  }
+  function avisoChat(texto){ if(semChat) return; msgs.push({ sis: true, texto: texto, t: Date.now() }); if(msgs.length > 300) msgs.shift(); desenharMsgs(); }
+  function receberMsgs(l){
+    if(!Array.isArray(l) || !l.length) return; var novas = 0, primeira = ultMsg === 0;
+    l.forEach(function(m){ if(!(m.id > ultMsg)) return; ultMsg = m.id; msgs.push({ id: m.id, eu: m.eu, nome: m.nome, av: m.av, texto: String(m.texto || ""), t: Date.parse(m.t) || Date.now() }); if(m.eu !== eu) novas++; });
+    while(msgs.length > 300) msgs.shift();
+    if(novas && !primeira && !chatVisto()) naoLidas += novas;
+    desenharMsgs(); lerChat(); barra();
+  }
+  /* texto de outra pessoa entra sempre como texto; só endereço http(s) vira link */
+  function corpoMsg(txt){ var s = document.createElement("span"); s.className = "dz-mt"; txt.split(/(https?:\/\/[^\s<>"']+)/).forEach(function(p, i){ if(!p) return; if(i % 2){ var a = document.createElement("a"); a.href = p; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; a.textContent = p; s.appendChild(a); } else s.appendChild(document.createTextNode(p)); }); return s; }
+  function desenharMsgs(){
+    var L = $("vzMsgs"), noFim = L.scrollHeight - L.scrollTop - L.clientHeight < 60, ant = null; L.textContent = "";
+    if(!msgs.some(function(m){ return !m.sis; })){ var v = document.createElement("p"); v.className = "dz-m0"; v.textContent = "Nenhuma mensagem ainda. Quem está sem microfone pode falar por aqui."; L.appendChild(v); }
+    msgs.forEach(function(m){
+      if(m.sis){ var a = document.createElement("p"); a.className = "dz-msis"; a.textContent = m.texto; L.appendChild(a); ant = null; return; }
+      var d = document.createElement("div"), junto = ant && ant.eu === m.eu && m.t - ant.t < 300000; d.className = "dz-msg" + (junto ? " junto" : "") + (m.eu === eu ? " eu" : "");
+      if(!junto){ d.appendChild(avatar(m.nome, "dz-av-p", m.eu === eu ? meuAv() : m.av)); var h = document.createElement("div"); h.className = "dz-mh"; var b = document.createElement("b"); b.textContent = m.nome || "Alguém"; var t = document.createElement("time"); t.textContent = new Date(m.t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); h.appendChild(b); h.appendChild(t); d.appendChild(h); }
+      d.appendChild(corpoMsg(m.texto)); L.appendChild(d); ant = m;
+    });
+    if(noFim) L.scrollTop = L.scrollHeight;
+  }
+  function erroChat(t){ var e = $("vzEscE"); e.textContent = t || ""; e.hidden = !t; }
+  function falar(){
+    var c = $("vzTxt"), txt = c.value.replace(/\s+$/g, "").replace(/^\s+/g, ""); if(!txt || mandando || !dentro) return;
+    mandando = true; erroChat(""); var g = gen;
+    rpc("voz_falar", { p_sala: sala, p_eu: eu, p_texto: txt.slice(0, 500) }).then(function(r){
+      if(!r || !r.ok) throw new Error((r && r.err) || "Não consegui enviar.");
+      c.value = ""; alturaTxt(); var L = $("vzMsgs"); L.scrollTop = L.scrollHeight;
+      if(g === gen && dentro){ calmos = 0; clearTimeout(timer); if(!syncando) sync(g); else agendarSync(g, POLL); }
+    }).catch(function(e){ erroChat(/^voz_/.test(e.message) ? "Não consegui enviar. O texto continua aqui, tente de novo." : e.message); }).then(function(){ mandando = false; });
+  }
+  function alturaTxt(){ var c = $("vzTxt"); c.style.height = "auto"; c.style.height = Math.min(120, c.scrollHeight + 2) + "px"; }
+  /* barrinha da sala: aparece quando a pessoa está numa sala e abre outra página do site (no overlay cada aba é um quadro à parte) */
+  function barra(){
+    var b = $("vzBarra"), p = $("p-live"), mostra = dentro && p && p.hidden && !document.documentElement.classList.contains("em-overlay");
+    if(!b){ if(!mostra) return; b = document.createElement("div"); b.id = "vzBarra"; b.className = "dz-barra"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Sala de voz em que você está");
+      b.innerHTML = '<button type="button" class="dz-bv"><span class="dz-bp"></span><b></b><small></small></button><button type="button" class="dz-bb" data-a="mic"></button><button type="button" class="dz-bb" data-a="som"></button><button type="button" class="dz-bb dz-bs" data-a="sair"></button>';
+      document.body.appendChild(b);
+      [["mic", "vzMic"], ["som", "vzSom"], ["sair", "vzSair"]].forEach(function(x){ var e = b.querySelector('[data-a="' + x[0] + '"]'); e.appendChild($(x[1]).querySelector("svg").cloneNode(true)); e.addEventListener("click", function(){ $(x[1]).click(); barra(); }); });
+      b.querySelector(".dz-bv").addEventListener("click", function(){ var t = $("t-live"); if(t) t.click(); }); }
+    b.hidden = !mostra; document.documentElement.classList.toggle("com-barra", !!mostra); if(!mostra) return;
+    b.querySelector("b").textContent = sala; b.querySelector("small").textContent = naoLidas ? naoLidas + (naoLidas === 1 ? " mensagem nova" : " mensagens novas") : pessoas.length + (pessoas.length === 1 ? " pessoa" : " pessoas"); b.querySelector(".dz-bv").title = "Voltar para a sala " + sala;
+    [["mic", "vzMic", "microfone"], ["som", "vzSom", "áudio"]].forEach(function(x){ var e = b.querySelector('[data-a="' + x[0] + '"]'), o = $(x[1]); e.dataset.on = o.dataset.on; e.disabled = o.disabled; e.title = o.getAttribute("aria-label"); e.setAttribute("aria-label", o.getAttribute("aria-label")); });
+    var s = b.querySelector('[data-a="sair"]'); s.title = "Sair da sala"; s.setAttribute("aria-label", "Sair da sala");
+  }
+  /* salas abertas, em cartões, na entrada */
+  function desenharAbertas(){
+    var L = $("vzAbertas"); if(!L) return; L.textContent = "";
+    canais.forEach(function(c){ var gente = c.gente || [], cheia = gente.length >= MAX, b = document.createElement("button"); b.type = "button"; b.className = "dz-ab"; b.setAttribute("role", "listitem"); b.disabled = cheia;
+      var t = document.createElement("span"); t.className = "dz-ab-t"; var n = document.createElement("b"); n.textContent = c.sala; t.appendChild(n); var s = document.createElement("small"); s.textContent = gente.length ? gente.map(function(g){ return g.nome; }).join(", ") : "Vazia"; t.appendChild(s);
+      var av = document.createElement("span"); av.className = "dz-ab-av"; gente.forEach(function(g){ av.appendChild(avatar(g.nome, "dz-av-p", g.av)); }); b.appendChild(av); b.appendChild(t);
+      if(gente.some(function(g){ return g.tela; })){ var l = document.createElement("span"); l.className = "dz-live"; l.textContent = "AO VIVO"; b.appendChild(l); }
+      var q = document.createElement("span"); q.className = "dz-ab-e"; q.textContent = cheia ? "Cheia" : "Entrar"; b.appendChild(q); b.addEventListener("click", function(){ entrar(c.sala, false); }); L.appendChild(b); });
+    if(!canais.length){ var v = document.createElement("p"); v.className = "dz-sem"; v.textContent = "Nenhuma sala aberta agora. Crie a primeira aqui em cima."; L.appendChild(v); }
+  }
 
   /* ---- lista de salas (como os canais do Discord) ---- */
   function desenharCanais(){
+    desenharAbertas(); $("vzTopoN").textContent = pessoas.length + " de " + MAX; $("vzSo").hidden = !(dentro && pessoas.length < 2 && !tela); if(dentro) $("vzSoLink").textContent = linkConvite().replace(/^https?:\/\//, ""); barra();
     var L = $("vzCanais"); L.textContent = "";
     var lista = canais.slice();
     if(dentro && !lista.some(function(c){ return c.sala === sala; })) lista.unshift({ sala: sala, gente: [] });
@@ -679,7 +757,7 @@
       mic = null;
       erro(e && e.name === "NotAllowedError" ? "Microfone não liberado: você entra só ouvindo. Libere o microfone no cadeado do navegador e entre de novo para falar." : e && e.name === "Tempo" ? "O navegador não respondeu ao pedido do microfone: você entra só ouvindo." : "Não achei um microfone: você entra só ouvindo.");
     }).then(function(){ return turnP; }).then(function(){
-      $("vzCriar").disabled = false; sala = s; eu = rnd(16); chave = rnd(32); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; falhas = 0; presencaPronta = false;
+      $("vzCriar").disabled = false; sala = s; eu = rnd(16); chave = rnd(32); avEnviado = null; dentro = true; entrando = false; pessoas = []; conns = {}; vt = {}; falhasPar = {}; tela = null; gen++; loc = {}; usadoT = 0; calmos = 0; falhas = 0; presencaPronta = false; msgs = []; ultMsg = 0; semChat = false; naoLidas = 0; abaChat = false; desenharMsgs(); erroChat("");
       micOn = true; somOn = true; $("vzSom").dataset.on = "1"; $("vzSom").setAttribute("aria-label", "Silenciar o áudio da sala");
       $("vzMic").disabled = !mic; aplicarMicOn(); if(mic) ligarMedidor("eu", mic);
       modo(true); listarAparelhos(); atualizarTelaUi(); $("vzSt").textContent = "entrando…"; sync(gen);
@@ -715,7 +793,7 @@
     if(!$("vz")) return;
     var p = prefs(); $("vzNome").value = ls("lv:nome") || "";
     $("vzEco").checked = p.eco; $("vzRuido").checked = p.ruido; $("vzGanho").checked = p.ganho; $("vzGate").checked = p.gate;
-    $("vzMais").addEventListener("click", function(){ abrirNovo($("vzNovo").hidden); });
+    $("vzMais").addEventListener("click", function(){ abrirNovo(!dentro || $("vzNovoLado").hidden); });
     function atualizaEuAv(){ pintarAv($("vzEuAv"), $("vzNome").value.trim(), meuAv()); }
     /* escolha do avatar: 16 emblemas autorais e 6 cores de fundo */
     var pick = $("vzAvPick"), grade = $("vzAvGrade"), cores = $("vzAvCores");
@@ -761,6 +839,16 @@
       var b = this, l = linkConvite();
       var tx = b.querySelector(".tx"); copiar(l).then(function(){ tx.textContent = "Link copiado!"; }, function(){ tx.textContent = "Não copiou"; erro("Link do convite: " + l); }).then(function(){ setTimeout(function(){ tx.textContent = "Convidar"; }, 2500); });
     });
+    $("vzSoCopiar").addEventListener("click", function(){ var b = this; copiar(linkConvite()).then(function(){ b.textContent = "Copiado!"; }, function(){ b.textContent = "Não copiou"; }).then(function(){ setTimeout(function(){ b.textContent = "Copiar convite"; }, 2500); }); });
+    $("vzEsc").addEventListener("submit", function(e){ e.preventDefault(); falar(); });
+    $("vzTxt").addEventListener("keydown", function(e){ if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); falar(); } });
+    $("vzTxt").addEventListener("input", alturaTxt);
+    chatFechado = ls("vz:chatFechado") === true;
+    $("vzChatBt").addEventListener("click", function(){ chatFechado = !chatFechado; ls("vz:chatFechado", chatFechado); modoChat(); });
+    $("vzAbaSala").addEventListener("click", function(){ abaChat = false; modoChat(); });
+    $("vzAbaChat").addEventListener("click", function(){ abaChat = true; if(chatFechado){ chatFechado = false; ls("vz:chatFechado", false); } modoChat(); var L = $("vzMsgs"); L.scrollTop = L.scrollHeight; });
+    document.addEventListener("pagina", function(){ setTimeout(function(){ lerChat(); barra(); }, 0); });
+    $("vz").classList.add("fora"); modoChat();
     convidado();
     var vd = $("vzVideo"); vd.addEventListener("loadedmetadata", function(){ if(vd.videoWidth && vd.videoHeight) $("vzStage").style.aspectRatio = vd.videoWidth + " / " + vd.videoHeight; });
     vd.addEventListener("dblclick", function(){ if(!tela) $("vzFull").click(); });
@@ -783,14 +871,15 @@
     window.addEventListener("pagehide", function(){ if(dentro && sala && eu) rpc("voz_sair", { p_sala: sala, p_eu: eu }).catch(function(){}); });
     document.addEventListener("visibilitychange", function(){
       if(document.hidden) return;
-      calmos = 0;
+      calmos = 0; lerChat();
       if(dentro && !syncando){ clearTimeout(timer); sync(gen); }
       listarCanais();
     });
     var antigo = window.renderLive; window.renderLive = function(){ if(antigo) antigo(); listarCanais(); }; // ao abrir a aba, já mostra as salas
     listarCanais(); setInterval(listarCanais, 8000);
   }
-  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, calmos: calmos, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6) }; };
+  window.vzEstado = function(){ return { rn: rnOk, dentro: dentro, sala: sala, eu: eu, calmos: calmos, pessoas: pessoas.length, conectados: Object.keys(conns).filter(function(k){ return conns[k].ok; }).length, mic: !!mic, micOn: micOn, somOn: somOn, transmitindo: !!tela, assistindo: Object.keys(vt).length, sons: sonsTocados.slice(-6), chat: !semChat, msgs: msgs.length, naoLidas: naoLidas }; };
+  window.vzListar = function(){ return rpc("voz_canais"); }; // Início: quem está nas salas
   window.vzMudancaPresenca = eventosPresenca; // diagnóstico/teste: quais avisos uma mudança de lista geraria
   window.vzTom = tomUri; // diagnóstico/teste: o áudio gerado para cada aviso
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();

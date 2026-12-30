@@ -194,7 +194,7 @@
 
   function rpc(nome, args) {
     return window.fetch(NV.url + "/rest/v1/rpc/" + nome, {
-      method: "POST", cache: "no-store",
+      method: "POST",
       headers: { apikey: NV.key, Authorization: "Bearer " + NV.key, "Content-Type": "application/json" },
       body: JSON.stringify(args || {})
     }).then(function (r) {

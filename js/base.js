@@ -4,14 +4,15 @@ const $ = id => document.getElementById(id);
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
 /* números no formato do Albion: abaixo de mil, inteiro sem separador (735); de mil para cima, K = mil, M = milhão, B = bilhão, com 1 decimal (735,3K, 20,4M, 1,2B) */
+const NF_K=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1,useGrouping:false}), NF_1=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1}), NF_2=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}); /* um formatador só: criar outro a cada número pesava no celular */
 const fmt = n => { if(n==null||!isFinite(n)) return "—"; const r=Math.round(n), a=Math.abs(r); if(a<1000) return String(r);
-  const f=(v,u)=>{ let t=v.toLocaleString("pt-BR",{maximumFractionDigits:1,useGrouping:false}); return t+u; };
+  const f=(v,u)=>{ return NF_K.format(v)+u; };
   if(a>=999950000) return f(n/1e9,"B"); if(a>=999950) return f(n/1e6,"M"); return f(n/1e3,"K"); };
 const fmtS = fmt;
 const sgn = n => (n>0?"+":"")+fmt(n);
 // valor curto no padrão do jogo: 20,4M acima de 1 milhão, 735,3K entre mil e um milhão (K = mil, M = milhão), 1,5B acima de 1 bilhão; abaixo de mil, o número inteiro
 
-const dec = n => Math.abs(n)>=999.95 ? fmt(n) : n.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
+const dec = n => Math.abs(n)>=999.95 ? fmt(n) : NF_1.format(n);
 /* texto vindo de dados (ex.: fonte do PVP) com número em ponto de milhar: troca para K/M/B */
 const fmtTxt = t => String(t==null?"":t).replace(/(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d])/g, m=>fmt(+m.replace(/\./g,"")));
 const el = (tag, props={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(props)){ if(k==="class") e.className=v; else if(k==="text") e.textContent=v; else if(k==="role"||k.startsWith("data-")||k.startsWith("aria-")) e.setAttribute(k,v); else e[k]=v; } for(const c of kids) if(c!=null) e.append(c); return e; };
@@ -1020,7 +1021,7 @@ function nm(en){ if(LANG==="en"||!GEAR||!en) return en; return expandAlts(en).ma
 const nmKey = (k,en) => LANG==="pt"&&GEAR&&GEAR.p[k] ? GEAR.p[k] : en;
 const nmFood = f => (LANG==="en"||!f) ? f : FOOD_PT.reduce((s,[rx,pt])=>s.replace(rx,pt),f);
 function setLang(l){ LANG=l; store.set("lang",l); document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===l)));
-  renderBuilds(); renderRecs(); renderSpecs(); ["p-mercado","p-encantar","p-matchup"].forEach(id=>{ if(!$(id).hidden) ({"p-mercado":renderBM,"p-encantar":renderEN,"p-matchup":renderMU})[id](); }); }
+  if(!$("p-builds").hidden) renderBuilds(); renderRecs(); renderSpecs(); ["p-mercado","p-encantar","p-matchup"].forEach(id=>{ if(!$(id).hidden) ({"p-mercado":renderBM,"p-encantar":renderEN,"p-matchup":renderMU})[id](); }); }
 
 /* ================= profile editor ================= */
 function segRow(label, val, labels, onSet){ const row=el("div",{class:"lv"}); row.append(el("span",{class:"lbl",text:label})); const seg=el("div",{class:"seg sm",role:"group","aria-label":label});
@@ -1067,7 +1068,7 @@ function evoFameStep(cur){ return Math.max(0, evoFameTo(cur+1)-evoFameTo(cur)); 
 function evoFameBetween(cur,to){ return Math.max(0, evoFameTo(to)-evoFameTo(cur)); }
 function evoPeso(code){ return /^2H_/.test(code||"")?2:1; } // arma de duas mãos conta nas duas posições do IP médio
 function evoEficiencia(r){ const f=evoFameStep(r.cur); return f>0 ? (r.gain*(r.wei||evoPeso(r.code))/6)/(f/1e6) : 0; } // IP médio por 1M de fama no próximo nível
-const evoIpFmt = v => (+v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const evoIpFmt = v => NF_2.format(+v||0);
 /* ================= builds da comunidade (PvP/PvE) =================
    Lê data/builds-grind.json uma vez e conta, por linha de arma, quantas builds usam o mesmo
    tipo de set (Placa/Couro/Pano) e quantas são PvP/PvE. Serve para ordenar as recomendações. */
@@ -1076,7 +1077,7 @@ function evoMetaLoad(){
   if(EVO_META) return EVO_META;
   if(EVO_META_REQ) return null;
   EVO_META_REQ = 1;
-  fetch("data/builds-grind.json",{cache:"force-cache"}).then(r=>r.ok?r.json():null).then(j=>{
+  need("builds-grind").then(j=>{
     EVO_META = evoMetaIndex(j&&j.builds); EVO_META_REQ = 2;
     try{ renderPlanoEvo(); }catch(e){}
   }).catch(()=>{ EVO_META_REQ = 2; });
@@ -1164,6 +1165,7 @@ function evoItemIcon(code, slot){
 }
 function renderPlanoEvo(){
   const out=$("pfEvoOut"), sum=$("pfEvoSum"); if(!out||!SPECS||!PF) return;
+  if($("p-ficha").hidden||$("pfViewEvo").hidden) return;   /* só com a vista aberta; showTab e applyPfView chamam de novo */
   evoMetaLoad(); evoEnsureSet();
   const setKey=($("pfEvoSet")&&$("pfEvoSet").value)||"plate";
   evoEnsureWpn();
@@ -1446,7 +1448,8 @@ function spSummary(g){ const st=spGet(g.k), s=st.s||{}, m=spMastery(g.k), vals=g
 function renderSpecs(){
   if(!SPECS) return;
   for(const [sec,box] of SP_SECS){ const root=$(box); if(!root) continue; root.textContent=""; let sub=null, grid=null; const subs=[];
-    const refreshSubs=()=>{ for(const sn of subs){ const on=sn._gs.filter(x=>spSummary(x)!=="sem spec").length; sn._cnt.textContent=on?`${on} de ${sn._gs.length} com spec`:""; sn._cnt.classList.toggle("on",!!on); sn._cnt.style.setProperty("--p",(sn._gs.length?Math.round(on/sn._gs.length*100):0)+"%"); } refreshSec(); };
+    let montando=true;   /* enquanto monta a lista, o resumo espera: é feito uma vez no fim */
+    const refreshSubs=()=>{ if(montando) return; for(const sn of subs){ const on=sn._gs.filter(x=>spSummary(x)!=="sem spec").length; sn._cnt.textContent=on?`${on} de ${sn._gs.length} com spec`:""; sn._cnt.classList.toggle("on",!!on); sn._cnt.style.setProperty("--p",(sn._gs.length?Math.round(on/sn._gs.length*100):0)+"%"); } refreshSec(); };
     for(const g of SPECS.g.filter(x=>x.sec===sec)){
       if(g.sub!==sub){ sub=g.sub; const sn=el("details",{class:"spsubn"}), ss=el("summary"); const lab=el("span",{text:sub}), cnt=el("span",{class:"secsum"}); ss.append(lab,cnt); sn.append(ss); grid=el("div",{class:"spgroups"}); sn.append(grid); root.append(sn); sn._cnt=cnt; sn._grid=grid; subs.push(sn); sn._gs=[]; }
       const curSub=subs[subs.length-1]; curSub._gs.push(g);
@@ -1476,7 +1479,7 @@ function renderSpecs(){
         if(g.k.startsWith("a:")){ const kk=g.k.slice(2); body.append(tagIn("Foco T6.0 no jogo",numIn((PF.craft[kk]||{}).obs||0,99999,`Custo de foco no jogo para ${g.nome} T6.0`,x=>{ spEnsure(g.k).obs=x; saveProfile(); upd(); },"—"))); }
       });
       upd(); grid.append(d); }
-    refreshSubs(); } }
+    montando=false; refreshSubs(); } }
 const MEAL_PT = {SOUP:"Sopa",SALAD:"Salada",SEAWEEDSALAD:"Salada de algas",PIE:"Torta",OMELETTE:"Omelete",STEW:"Guisado",SANDWICH:"Sanduíche",ROAST:"Assado",GRILLEDFISH:"Peixe grelhado"};
 function cookTypes(kind){ const m={}; for(const id in COOK.r){ const r=COOK.r[id]; if(r[1]!==kind||!r[3]) continue; const tp=cookType(id); if(!m[tp]) m[tp]= MEAL_PT[tp] || r[0].replace(/^Poção\s+((de|da|do)\s+)?/i,"").replace(/\s+(Menor|Maior)$/,""); } return m; }
 /* ícones da cozinha e da alquimia: começa pelo T4 e, se o prato não existe nele (Omelete, por exemplo, é T3, T5 e T7), pega o mais próximo que existe;
@@ -1997,7 +2000,7 @@ function renderGo(){
 }
 
 /* ================= builds semanais ================= */
-async function loadBuilds(){ try{ const r=await fetch("builds.json",{cache:"no-store"}); if(!r.ok) return; const j=await r.json(); if(Array.isArray(j.builds)&&j.builds.length>20){ BUILDS=j.builds; BUILDS_DATE=j.atualizado||""; renderBuilds(); renderRecs(); } }catch(e){} }
+async function loadBuilds(){ try{ const r=await fetch("builds.json",{cache:"no-store"}); if(!r.ok) return; const j=await r.json(); if(Array.isArray(j.builds)&&j.builds.length>20){ BUILDS=j.builds; BUILDS_DATE=j.atualizado||""; if(!$("p-builds").hidden) renderBuilds(); renderRecs(); } }catch(e){} }
 let BUILDS_DATE="";
 
 /* link da ficha: o código vai depois do # e não sai do navegador */

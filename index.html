@@ -1,6 +1,6 @@
 <!doctype html>
 
-<html lang="pt-BR" data-v="d3922d6f" data-d="3e9b0681">
+<html lang="pt-BR" data-v="4a2532cc" data-d="3e9b0681">
 
 <head>
 
@@ -8,8 +8,8 @@
 
 <meta charset="utf-8">
 
-<script>/* aberto dentro do Albion Overlay (?overlay=1): sem cabeçalho nem menu lateral, só a página pedida (o overlay tem o próprio menu) */if(/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("em-overlay");if(/[?&]atual=1\b/.test(location.search))document.documentElement.classList.add("em-atual");</script>
-<script src="js/login.js?v=d3922d6f"></script>
+<script>/* aberto dentro do Albion Overlay (?overlay=1): sem cabeçalho nem menu lateral, só a página pedida (o overlay tem o próprio menu) */if(/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("em-overlay");if(/[?&]atual=1\b/.test(location.search))document.documentElement.classList.add("em-atual");/* vai abrir em outra página (endereço com #, página da sessão ou overlay): o Início não pisca antes */try{var tb=sessionStorage.getItem("tab");if(location.hash.length>1||tb&&tb!=="t-inicio"||/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("fora-ini")}catch(e){}</script>
+<script src="js/login.js?v=4a2532cc"></script>
 
 <style>
 
@@ -49,19 +49,21 @@ html.em-atual .av-card{margin:0}
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10 10 4-10 4-4 10-4-10-10-4 10-4z' fill='%23e8ab45'/%3E%3C/svg%3E">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preload" href="fontes/el-messiri-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fontes.css?v=4a2532cc">
 
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/balcao.css?v=4a2532cc">
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="css/vip.css?v=4a2532cc">
 
-<link rel="stylesheet" href="css/balcao.css?v=d3922d6f">
+<link rel="stylesheet" href="css/avicons.css?v=4a2532cc">
 
-<link rel="stylesheet" href="css/vip.css?v=evo83">
+<link rel="stylesheet" href="css/souk.css?v=4a2532cc">
 
-<link rel="stylesheet" href="css/avicons.css?v=d3922d6f">
+<link rel="stylesheet" href="css/inicio.css?v=4a2532cc">
 
-<link rel="stylesheet" href="css/souk.css?v=d3922d6f">
+<link rel="stylesheet" href="css/live.css?v=4a2532cc">
 
 </head>
 
@@ -71,7 +73,7 @@ html.em-atual .av-card{margin:0}
 
 <header class="vip-top" role="banner">
 
-  <a class="brand" href="#" aria-label="Balcão de Negócios do Fumaça">
+  <a class="brand" href="#inicio" id="marca" aria-label="Balcão de Negócios do Fumaça, ir para o início">
 
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lt-metal" d="M13 4h6l2.4 3.6H10.6z"/><circle cx="16" cy="3" r="1.4" fill="none" stroke="var(--brass)" stroke-width="1"/><path class="lt-body" d="M10.6 7.6h10.8l2 8.4-2.4 8.8h-9.6L9 16z"/><path class="lt-pane" d="M12.6 10h6.8l1.3 6-1.6 6.6h-6.2L11.3 16z"/><path d="M16 11.4l1.2 3.6 3 1-3 1-1.2 3.6-1.2-3.6-3-1 3-1z" fill="#3a2614" opacity=".75"/><path class="lt-metal" d="M11 24.8h10l-2.4 3h-5.2z"/></svg>
 
@@ -82,6 +84,8 @@ html.em-atual .av-card{margin:0}
   </a>
 
   <span class="status" id="whenBox" title="Quando os preços foram lidos"><i class="pulse" aria-hidden="true"></i><span class="fl">Preços</span> <strong id="when">carregando…</strong></span>
+
+  <div class="fx-barra" role="status" aria-live="polite"></div>
 
   <div class="facts" aria-label="Situação do mercado">
 
@@ -109,11 +113,15 @@ html.em-atual .av-card{margin:0}
 
     <div class="lang" role="group" aria-label="Nomes dos itens"><span>Nomes</span><button type="button" data-lang="pt" aria-pressed="true">PT</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
 
+    <button type="button" class="nav-busca" id="navBusca" aria-label="Ir para uma página" title="Ir para uma página (Ctrl + K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Ir para…</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+
     <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Páginas"><span class="lamp" id="tabLamp" aria-hidden="true"></span>
+
+      <button role="tab" id="t-inicio" aria-controls="p-inicio" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/></svg><span class="tl">Início</span></button>
 
       <span class="grp" aria-hidden="true">Livro-caixa</span>
 
-      <button role="tab" id="t-voce" aria-controls="p-voce" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span class="tl">Para você</span><em class="fl">fl. 1</em></button>
+      <button role="tab" id="t-voce" aria-controls="p-voce" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span class="tl">Para você</span><em class="fl">fl. 1</em></button>
 
       <button role="tab" id="t-plano" aria-controls="p-plano" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9h16"/><path d="M8 13.5l2 2 4-4"/></svg><span class="tl">Plano do dia</span><em class="fl">Hoje</em></button>
 
@@ -193,15 +201,61 @@ html.em-atual .av-card{margin:0}
 
 
 
-  <div class="pagehead" id="pagehead"><span class="ph-k" id="phKick">Livro-caixa, folha 1</span><h1 class="ph-t" id="phTitle">Para você</h1><p class="ph-d" id="phDesc"></p></div>
+  <div class="pagehead" id="pagehead"><span class="ph-k" id="phKick"></span><h1 class="ph-t" id="phTitle">Início</h1><p class="ph-d" id="phDesc">O que rende mais hoje, o que está acontecendo agora e o caminho para cada página do site.</p><button type="button" id="tourBt" class="tour-bt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Conhecer o site</span></button></div>
 
 <div class="leaves">
 
 
 
+  <!-- INÍCIO (js/inicio.js) -->
+
+  <section class="panel" id="p-inicio" role="tabpanel" aria-labelledby="t-inicio">
+
+    <div class="ini" id="ini">
+
+      <div class="ini-topo">
+
+        <div class="ini-tit" role="heading" aria-level="2">O que vamos fazer hoje?</div>
+
+        <form class="ini-busca" id="iniBusca" role="search">
+
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+
+          <input id="iniQ" type="text" autocomplete="off" spellcheck="false" placeholder="O que você quer fazer?" aria-label="Procurar uma página ou um item" role="combobox" aria-expanded="false" aria-controls="iniRes" aria-autocomplete="list">
+
+          <kbd aria-hidden="true">Ctrl K</kbd>
+
+          <ul class="ini-res" id="iniRes" role="listbox" aria-label="Resultados" hidden></ul>
+
+        </form>
+
+        <div class="ini-rec" id="iniRec" hidden></div>
+
+      </div>
+
+      <section class="ini-portas" id="iniPortas" aria-label="Páginas por assunto"></section>
+
+      <section class="ini-dia" id="iniDia" aria-label="O que mais rende hoje" aria-live="polite"></section>
+
+      <section class="ini-agora" id="iniAgora" aria-label="Acontecendo agora">
+
+        <div class="ini-cx" id="iniSalas"></div>
+
+        <div class="ini-cx" id="iniRede"></div>
+
+      </section>
+
+      <section class="ini-nov" id="iniNov" aria-label="Novidades" hidden></section>
+
+    </div>
+
+  </section>
+
+
+
   <!-- PARA VOCÊ -->
 
-  <section class="panel" id="p-voce" role="tabpanel" aria-labelledby="t-voce">
+  <section class="panel" id="p-voce" role="tabpanel" aria-labelledby="t-voce" hidden>
 
     
 
@@ -1239,15 +1293,7 @@ html.em-atual .av-card{margin:0}
 
         <div class="dz-lado-h"><span>Salas de voz</span><button id="vzMais" type="button" class="dz-novo-b" aria-expanded="false" title="Criar sala nova"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova sala</button></div>
 
-        <form class="dz-novo" id="vzNovo" hidden>
-
-          <input id="vzSala" type="text" maxlength="30" autocomplete="off" placeholder="Nome da sala" aria-label="Nome da sala nova">
-
-          <label class="lv-chk"><input id="vzPriv" type="checkbox"> Privada: fora da lista, só entra por convite</label>
-
-          <button id="vzCriar" type="submit" class="of-btn">Criar e entrar</button>
-
-        </form>
+        <div id="vzNovoLado" class="dz-novo-lado" hidden></div>
 
         <div class="dz-convite" id="vzConvite" hidden><span>Convite para <b id="vzConviteSala"></b></span><div><button id="vzConviteEntrar" type="button" class="of-btn">Entrar</button><button id="vzConviteFechar" type="button" class="of-btn lv-sec">Agora não</button></div></div>
 
@@ -1283,19 +1329,41 @@ html.em-atual .av-card{margin:0}
 
         <div class="dz-vazio" id="vzVazio">
 
-          <span class="dz-vazio-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
+          <div class="dz-criar" id="vzNovoMeio">
 
-          <h3>Escolha uma sala para conversar</h3>
+            <h3>Abra uma sala</h3>
 
-          <p>Clique numa sala da lista ou crie uma em Nova sala. Quem entra fala por microfone e pode transmitir a tela com som para todos assistirem juntos.</p>
+            <p>Voz, chat e transmissão de tela, direto no navegador.</p>
 
-          <p class="dz-vazio-d" id="vzDica">Use <b>fones de ouvido</b> para ninguém ouvir eco. Se o Discord estiver aberto, o som dele entra na transmissão da tela inteira: compartilhe só a janela ou a aba do filme. Uma pessoa transmite por vez e cabem 6 por sala.</p>
+            <form class="dz-novo" id="vzNovo">
+
+              <div class="dz-novo-l"><input id="vzSala" type="text" maxlength="30" autocomplete="off" placeholder="Nome da sala" aria-label="Nome da sala nova"><button id="vzCriar" type="submit" class="of-btn">Criar e entrar</button></div>
+
+              <label class="lv-chk"><input id="vzPriv" type="checkbox"> Privada: fora da lista, só entra por convite</label>
+
+            </form>
+
+          </div>
+
+          <div class="dz-abertas">
+
+            <h3>Salas abertas</h3>
+
+            <div id="vzAbertas" class="dz-ab-l" role="list" aria-label="Salas abertas"></div>
+
+          </div>
+
+          <p class="dz-vazio-d" id="vzDica">Use <b>fones de ouvido</b> para ninguém ouvir eco. Cabem 6 pessoas por sala e uma transmite por vez. Se o Discord estiver aberto, o som dele entra na transmissão da tela inteira: compartilhe só a janela ou a aba.</p>
 
         </div>
 
         <div class="dz-on" id="vzOn" hidden>
 
-          <header class="dz-topo"><span class="dz-topo-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><b id="vzSalaAtual"></b><span class="dz-topo-d">Sala de voz</span></header>
+          <header class="dz-topo"><span class="dz-topo-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><b id="vzSalaAtual"></b><span class="dz-topo-d" id="vzTopoN"></span><span class="dz-topo-s"></span>
+
+            <div class="dz-abas" role="group" aria-label="O que mostrar"><button type="button" id="vzAbaSala" aria-pressed="true">Sala</button><button type="button" id="vzAbaChat" aria-pressed="false">Chat <i class="dz-nl" hidden></i></button></div>
+
+            <button type="button" class="dz-ib" id="vzChatBt" aria-expanded="true" aria-controls="vzChat" title="Mostrar ou esconder o chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10.5H11L7 19v-3.5H5z"/></svg><i class="dz-nl" hidden></i></button></header>
 
           <div class="dz-palco" id="vzPalco">
 
@@ -1310,6 +1378,8 @@ html.em-atual .av-card{margin:0}
             </div>
 
             <p class="dz-dica-tela" id="vzDicaTela" hidden>Você está transmitindo. Aqui só aparece uma miniatura, para ninguém ver a tela dentro da tela. A barra “Compartilhando esta guia” e a borda verde são do Chrome: não aparecem se você compartilhar a <b>janela</b> ou a tela inteira em vez da aba.</p>
+
+            <div class="dz-so" id="vzSo" hidden><b>Só você por aqui</b><span>Mande o convite para alguém entrar.</span><div class="dz-so-l"><code id="vzSoLink"></code><button type="button" class="of-btn" id="vzSoCopiar">Copiar convite</button></div></div>
 
             <div class="dz-gente" id="vzGente"></div>
 
@@ -1362,6 +1432,18 @@ html.em-atual .av-card{margin:0}
         <div id="vzAudios" hidden></div>
 
       </section>
+
+      <aside class="dz-chat" id="vzChat" aria-label="Chat da sala" hidden>
+
+        <div class="dz-chat-h"><b>Chat da sala</b><small>Some quando a sala fecha</small></div>
+
+        <div class="dz-msgs" id="vzMsgs" role="log" aria-live="polite" tabindex="0" aria-label="Mensagens"></div>
+
+        <form class="dz-esc" id="vzEsc"><textarea id="vzTxt" rows="1" maxlength="500" placeholder="Escreva para a sala" aria-label="Mensagem para a sala"></textarea><button type="submit" id="vzMandar" aria-label="Enviar" title="Enviar (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 16-3-6.5z"/></svg></button></form>
+
+        <p class="dz-esc-e" id="vzEscE" role="alert" hidden></p>
+
+      </aside>
 
     </div>
 
@@ -2091,71 +2173,74 @@ html.em-atual .av-card{margin:0}
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js" integrity="sha384-hk4mr+NXgJSfCJFF+LKzt26e6ZekZmmXAesF9r58nbaoAqB/VAlvY4T8k2plkXf+" crossorigin="anonymous"></script>
 
-<script src="js/icons.js?v=d3922d6f"></script>
+<script src="js/icons.js?v=4a2532cc"></script>
 
-<script src="js/exemplo-ficha.js?v=evo83"></script>
-<script src="js/base.js?v=evo86"></script>
+<script src="js/base.js?v=4a2532cc"></script>
 
-<script src="js/precos.js?v=d3922d6f"></script>
+<script src="js/precos.js?v=4a2532cc"></script>
 
-<script src="js/fx.js?v=d3922d6f"></script>
+<script src="js/fx.js?v=4a2532cc"></script>
 
-<script src="js/biz.js?v=d3922d6f"></script>
+<script src="js/biz.js?v=4a2532cc"></script>
 
-<script src="js/builds.js?v=d3922d6f"></script>
+<script src="js/builds.js?v=4a2532cc"></script>
 
-<script src="js/nossas.js?v=d3922d6f"></script>
+<script src="js/nossas.js?v=4a2532cc"></script>
 
-<script src="js/ip.js?v=d3922d6f"></script>
+<script src="js/ip.js?v=4a2532cc"></script>
 
-<script src="js/zvz.js?v=d3922d6f"></script>
+<script src="js/zvz.js?v=4a2532cc"></script>
 
-<script src="js/pvp.js?v=d3922d6f"></script>
+<script src="js/pvp.js?v=4a2532cc"></script>
 
-<script src="js/novos.js?v=d3922d6f"></script>
+<script src="js/novos.js?v=4a2532cc"></script>
 
-<script src="js/guia.js?v=d3922d6f"></script>
+<script src="js/guia.js?v=4a2532cc"></script>
 
-<script src="js/ui.js?v=d3922d6f"></script>
+<script src="js/tour.js?v=4a2532cc"></script>
 
-<script src="js/avalon.js?v=d3922d6f"></script>
+<script src="js/ui.js?v=4a2532cc"></script>
 
-<script src="js/portais.js?v=d3922d6f"></script>
+<script src="js/avalon.js?v=4a2532cc"></script>
 
-<script src="js/rede.js?v=d3922d6f"></script>
+<script src="js/portais.js?v=4a2532cc"></script>
 
-<script src="js/oficina.js?v=d3922d6f"></script>
+<script src="js/rede.js?v=4a2532cc"></script>
 
-<script src="js/patch.js?v=d3922d6f"></script>
+<script src="js/oficina.js?v=4a2532cc"></script>
 
-<script src="js/versao.js?v=d3922d6f"></script>
+<script src="js/patch.js?v=4a2532cc"></script>
 
-<script src="js/bag.js?v=d3922d6f"></script>
+<script src="js/versao.js?v=4a2532cc"></script>
 
-<script src="js/plano.js?v=d3922d6f"></script>
+<script src="js/bag.js?v=4a2532cc"></script>
 
-<script src="js/pesca.js?v=d3922d6f"></script>
+<script src="js/plano.js?v=4a2532cc"></script>
 
-<script src="js/listfil.js?v=d3922d6f"></script>
+<script src="js/pesca.js?v=4a2532cc"></script>
 
-<script src="js/fav.js?v=d3922d6f"></script>
+<script src="js/listfil.js?v=4a2532cc"></script>
 
-<script src="js/festas.js?v=d3922d6f"></script>
+<script src="js/fav.js?v=4a2532cc"></script>
 
-<script src="js/transporte.js?v=d3922d6f"></script>
+<script src="js/festas.js?v=4a2532cc"></script>
 
-<script src="js/rotacao.js?v=d3922d6f"></script>
+<script src="js/transporte.js?v=4a2532cc"></script>
 
-<script src="js/menucraft.js?v=d3922d6f"></script>
+<script src="js/rotacao.js?v=4a2532cc"></script>
 
-<script src="js/compras.js?v=d3922d6f"></script>
+<script src="js/menucraft.js?v=4a2532cc"></script>
+
+<script src="js/compras.js?v=4a2532cc"></script>
 
 
-<script src="js/ajuda.js?v=d3922d6f"></script>
+<script src="js/ajuda.js?v=4a2532cc"></script>
 
-<script src="js/voz.js?v=d3922d6f"></script>
+<script src="js/voz.js?v=4a2532cc"></script>
 
-<script src="js/main.js?v=evo83"></script>
+<script src="js/inicio.js?v=4a2532cc"></script>
+
+<script src="js/main.js?v=4a2532cc"></script>
 
 </body>
 

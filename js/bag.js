@@ -171,4 +171,4 @@ function bagFromHash(){ const m=/#bag=([A-Za-z0-9+/_-]+)/.exec(location.hash); i
     Object.assign(BAG,{items,bag:o.b||BAG.bag,food:o.f||"",mount:o.m||"",from:o.o||"",to:o.d||""}); bagSave(); bagToggle(true); toast("Bag do link aberta");
   }catch(e){ toast("Esse link de bag não abriu"); } }
 
-(function bagBoot(){ bagFab(); bagData().then(()=>bagFab()).catch(()=>{}); window.addEventListener("hashchange",bagFromHash); setTimeout(bagFromHash,1500); })();
+(function bagBoot(){ bagFab(); if(BAG.items.length) bagData().then(()=>bagFab()).catch(()=>{}); /* bag vazia: os pesos só são baixados quando ela abre */ window.addEventListener("hashchange",bagFromHash); setTimeout(bagFromHash,1500); })();

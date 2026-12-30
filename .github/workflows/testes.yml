@@ -26,3 +26,4 @@ jobs:
           sleep 2
           node tests/rodar.js
           node tests/rede.js
+          node tests/telas.js

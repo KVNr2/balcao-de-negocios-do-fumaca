@@ -856,3 +856,18 @@ img.kx-spell{background:#151c2b}
   :is(.blist>.bcard,#nbBox .bcard) .bc-kit img.bki{width:28px;height:28px}
   :is(.blist>.bcard,#nbBox .bcard) .bc-meta .tag{font-size:10.5px;padding:1px 6px}
   }
+
+/* celular: cada item do Craft e do Refino vira um cartão (antes a linha de cinco colunas não cabia e um item tomava a tela inteira) */
+@media (max-width:760px){
+  .of-lh{display:none}   /* ordenar fica nos botões "Ordenar por", logo acima */
+  .oflist .of-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:12px 10px;padding:14px;min-width:0}
+  .oflist .of-row .itemcell{grid-column:1/-1;padding:0 34px 0 0;min-width:0;max-width:none;width:auto;position:static}
+  .oflist .inm>small,.oflist .of-bon,.oflist .of-rec{max-width:none;white-space:normal}
+  .oflist .of-stat,.oflist .of-stat+.of-stat{padding:0;text-align:left;border-left:0;min-width:0;align-self:start}
+  .oflist .of-fl{grid-column:1/-1;border-top:1px solid var(--row-line);padding-top:12px}
+  .oflist .of-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0}
+  .oflist .of-flow .of-blk,.oflist .of-flow .of-blk:first-child{padding:0;border-left:0;min-width:0}
+  .oflist .of-tile img{width:36px;height:36px}
+  .oflist .of-row:not(.open) .of-flow .of-hs{display:none}   /* média e vendas por dia aparecem ao abrir */
+  .oflist .of-pr b{font-size:17px}
+}

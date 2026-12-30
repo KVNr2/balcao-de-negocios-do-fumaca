@@ -154,6 +154,7 @@
     }
     if(!m.length) return esconder();
 
+    if(!barra) barra = document.querySelector(".vip-top .fx-barra"); /* o index.html já guarda o lugar dela, para o cabeçalho não crescer depois */
     if(!barra){
       barra = document.createElement("div");
       barra.className = "fx-barra";
