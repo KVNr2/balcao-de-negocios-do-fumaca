@@ -1,6 +1,13 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T09:57:16Z",
+   "titulo": "Filtro de arma depois de pesquisar",
+   "itens": [
+    "Em Builds e em Nossas builds, pesquisar uma arma e clicar no resultado agora aplica o filtro de verdade. Antes, o filtro fechava como se nada tivesse sido escolhido."
+   ]
+  },
+  {
    "t": "2026-12-30T09:38:36Z",
    "programa": "3.0.4",
    "titulo": "Menu do overlay acompanha o site novo",
