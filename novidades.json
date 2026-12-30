@@ -1,6 +1,15 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T12:45:00Z",
+   "titulo": "Nossas builds: autoria pelo login",
+   "itens": [
+    "Agora quem publica uma build ou composição em \"Nossas builds\" é automaticamente o autor (usa seu login do site). Não precisa mais digitar o nome.",
+    "Só o autor pode editar ou apagar a build. O botão \"Editar\" e \"Apagar\" só aparecem para quem criou.",
+    "Builds antigas sem autor ficam atribuídas ao Balcão do Fumaça; quem quiser assumir, republica."
+   ]
+  },
+  {
    "t": "2026-12-30T09:57:16Z",
    "titulo": "Filtro de arma depois de pesquisar",
    "itens": [
