@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T02:50:36Z",
+   "programa": "3.0.2",
+   "titulo": "Albion Overlay 3.0.2: tempo dos portais de Avalon em mais telas",
+   "itens": [
+    "A leitura do tempo dos portais de Avalon foi refeita para funcionar em mais telas: menores, maiores, esticadas ou com barras pretas.",
+    "Ela também se ajusta quando a interface do jogo está maior ou menor que 100%.",
+    "Quando o overlay não consegue confirmar o tempo, ele não grava nada, para não mostrar um tempo errado na Rede.",
+    "Para ajudar, passe o mouse no portal e espere a caixinha abrir inteira antes de atravessar.",
+    "Corrigimos uma falha em que, às vezes, a versão anterior não reabria sozinha quando uma atualização não abria."
+   ]
+  },
+  {
    "t": "2026-12-29T21:51:09Z",
    "programa": "3.0.1",
    "titulo": "Albion Overlay 3.0.1: sem abrir como Administrador",
