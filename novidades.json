@@ -1,6 +1,18 @@
 {
  "itens": [
   {
+   "t": "2026-12-30T03:29:27Z",
+   "programa": "3.0.3",
+   "titulo": "Albion Overlay 3.0.3: correção importante",
+   "itens": [
+    "Antes de atualizar, feche qualquer pasta ou aba com o nome \"Albion Overlay\". A versão que você tem agora ainda pode causar o problema abaixo nessa última troca.",
+    "Corrigimos um defeito sério: com uma pasta chamada \"Albion Overlay\" aberta no Windows, o overlay podia fechar o Explorador de Arquivos ao fechar ou ao se atualizar. A barra de tarefas sumia, e outros programas podiam fechar junto.",
+    "Agora o overlay só fecha o que ele mesmo abriu.",
+    "Se a barra de tarefas sumir: aperte Ctrl + Shift + Esc, clique em Executar nova tarefa, digite explorer.exe e aperte Enter.",
+    "O defeito já existia em versões anteriores. Pedimos desculpas a quem passou por isso."
+   ]
+  },
+  {
    "t": "2026-12-30T02:50:36Z",
    "programa": "3.0.2",
    "titulo": "Albion Overlay 3.0.2: tempo dos portais de Avalon em mais telas",
