@@ -52,13 +52,13 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     const bd = [{ id: "minha", data: { ...W, t: "Minha", au: "Eu" }, meu: true }, { id: "alheia", data: { ...W, t: "Alheia", au: "Zé & Cia" }, meu: false }, { id: "velha", data: { ...W, t: "Velha", au: "Antigo" }, meu: false },
       { id: "comp", data: { tipo: "comp", t: "Comp", au: "Eu", k: "", min: 1, max: 1, v: [{ f: "DPS", e: "", g: "p", n: 1, b: [{ ...W, t: "x", id: "minha" }] }], p: [], o: [] }, meu: true }];
     await p.route("**/rest/v1/rpc/**", r => { const f = r.request().url().split("/rpc/")[1], a = JSON.parse(r.request().postData() || "{}"); visto.push([f, a]); let j = [];
-      if (f === "nb_listar") j = bd; if (f === "nb_nome_autor") j = "Meu Nick"; if (f === "nb_criar") { j = "novo-1"; bd.unshift({ id: j, data: { ...a.p_data, au: "Meu Nick" }, meu: true }); }
+      if (f === "login_status") j = { ativo: true, logado: true, status: "liberado", email: "eu@x.com", nome: "Eu" }; if (f === "nb_listar") j = bd; if (f === "nb_nome_autor") j = "Meu Nick"; if (f === "nb_criar") { j = "novo-1"; bd.unshift({ id: j, data: { ...a.p_data, au: "Meu Nick" }, meu: true }); }
       if (f === "nb_assumir") { const l = bd.filter(x => a.p_chaves[x.id] === chave); l.forEach(x => x.meu = true); j = l.length; }
       if (f === "nb_editar_usuario") { const b = bd.find(x => x.id === a.p_id && x.meu); if (b) b.data = a.p_data; j = !!b; }
       if (f === "nb_apagar_usuario") { const i = bd.findIndex(x => x.id === a.p_id && x.meu); if (i >= 0) bd.splice(i, 1); j = i >= 0; }
       r.fulfill({ json: j }); });
     p.on("dialog", d => d.accept());
-    await p.evaluate(([k]) => { store.set("nb:chaves", JSON.stringify({ velha: k, sumiu: k })); nbSaveMine([{ id: "rascunho", t: "Rascunho", w: "T8_MAIN_SWORD" }]); [...document.querySelectorAll("#subTabs button")].find(x => /Nossas/.test(x.textContent)).click(); }, [chave]); await esp(1500);
+    await p.evaluate(() => FumacaLogin.checar()); await p.evaluate(([k]) => { store.set("nb:chaves", JSON.stringify({ velha: k, sumiu: k })); nbSaveMine([{ id: "rascunho", t: "Rascunho", w: "T8_MAIN_SWORD" }]); [...document.querySelectorAll("#subTabs button")].find(x => /Nossas/.test(x.textContent)).click(); }, [chave]); await esp(1500);
     const ver = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll("#nbBox .bcard")].map(c => [c.querySelector("h4").textContent, { por: ([...c.querySelectorAll(".tag")].find(x => /^por /.test(x.textContent)) || {}).textContent, bt: [...c.querySelectorAll("button")].map(x => x.textContent).filter(x => /^(Editar|Apagar|Publicar para todos)$/.test(x)).sort().join() }])));
     const v = await ver(); const as = visto.filter(x => x[0] === "nb_assumir");
     conf("Nossas: só a build da conta tem Editar e Apagar", v.Minha.bt === "Apagar,Editar" && v.Minha.por === "por você" && v.Alheia.bt === "" && v.Alheia.por === "por Zé & Cia", v);

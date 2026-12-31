@@ -57,16 +57,17 @@ const nbCompIntervalo = c => { const vs=nbVagas(c); const np=nbJog(vs.filter(v=>
   return min===max?`${min} ${min===1?"jogador":"jogadores"}`:`${min} a ${max} jogadores`; };
 /* armas de uma entrada, para o filtro: a build conta pelo Set 1 e pelo Set 2; a composição, pelas builds de dentro */
 const nbArmas = b => nbIsComp(b)?nbMembers(b).flatMap(m=>{ const x=nbResolve(m); return x?armasDe(x):[]; }):armasDe(b);
+/* builds de antes do login: a chave que ficou neste navegador, ou o nome do jogo registrado no Discord, prova quem criou; o banco liga a build à conta */
+function nbAssumir(rpc){ const L=window.FumacaLogin; if(nbLoad._assumiu||!L||!L.estado().logado) return; nbLoad._assumiu=1; const ch=nbChaves();
+  rpc("nb_assumir",{p_chaves:Object.fromEntries((NB_REPO||[]).filter(b=>!b.meu&&ch[b.id]).map(b=>[b.id,ch[b.id]]))}).then(r=>r.ok?r.json():0)
+    .then(n=>{ if(n>0){ NB_REPO=null; return nbLoad().then(()=>{ if(nbSrc==="nos") nbRender(); }); } }).catch(()=>{}); }
 async function nbLoad(){
   if(NB_REPO) return;
   NB_REPO=[]; try{ NB_CFG=await need("nuvem"); NB_CLOUD=!!(NB_CFG.url&&NB_CFG.key); }catch(e){ NB_CLOUD=false; }
   if(NB_CLOUD){ try{ const rpc=(f,o)=>nbApi("rpc/"+f,{method:"POST",body:JSON.stringify(o||{})}), [r0,rv,rm]=await Promise.all([rpc("nb_listar"),rpc("nb_totais"),rpc("nb_meus_votos",{p_voter:nbVoter()})]);
       if(!r0.ok) throw 0; let bs=await r0.json(); const tot={}; (rv.ok?await rv.json():[]).forEach(x=>tot[x.build_id]=x.n);
-      /* builds de antes do login: a chave que ficou neste navegador prova quem criou, e o banco liga a build à conta */
-      if(!nbLoad._assumiu){ nbLoad._assumiu=1; const ch=nbChaves(), l=Object.fromEntries(bs.filter(x=>!x.meu&&ch[x.id]).map(x=>[x.id,ch[x.id]]));
-        if(Object.keys(l).length) try{ const ra=await rpc("nb_assumir",{p_chaves:l}); if(ra.ok&&(await ra.json())>0){ const r2=await rpc("nb_listar"); if(r2.ok) bs=await r2.json(); } }catch(e){} }
       const mine=rm.ok?(await rm.json()).map(x=>typeof x==="string"?x:x.nb_meus_votos||x.build_id):[]; try{ store.set("nb:votes",JSON.stringify(mine)); }catch(e){}
-      NB_REPO=bs.map(x=>({...x.data,id:x.id,votos:tot[x.id]||0,cloud:true,meu:x.meu===true})); nbRefreshAll(); return; }catch(e){ NB_CLOUD=false; NB_REPO=[]; } }
+      NB_REPO=bs.map(x=>({...x.data,id:x.id,votos:tot[x.id]||0,cloud:true,meu:x.meu===true})); nbRefreshAll(); nbAssumir(rpc); return; }catch(e){ NB_CLOUD=false; NB_REPO=[]; } }
   try{ const r=await fetch(`builds/index.json?v=${VER}`); const idx=r.ok?await r.json():[];
     const all=await Promise.all(idx.map(f=>fetch(`builds/${f}?v=${VER}`).then(x=>x.ok?x.json():null).catch(()=>null)));
     NB_REPO=all.filter(b=>b&&b.id&&(b.w||nbIsComp(b))).map(b=>({...b,repo:true})); }catch(e){}
