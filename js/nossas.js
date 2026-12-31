@@ -473,10 +473,9 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         return; }
       if(!["w","h","a","s"].includes(s)) return; const o=spellOpts(s,sel[s]); if(!o.some(x=>x.length)){ if(!/GATHERER|_TOOL_/.test(sel[s])) spk.append(el("p",{class:"muted small",text:"Não tenho a lista de habilidades desta peça."})); return; }
       const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); esc.append(barraTier(),notaIP()); cols.append(esc); spk.append(cols); const pc={id:sel[s],q:QS[s]||1}, fx=s==="w"&&formaBox(sel[s],pc); if(fx){ cols.classList.add("tem"); cols.append(fx); }
-      /* o E da arma vem primeiro e já marcado: aparece assim que a arma é escolhida, sem rolar até ele */
-      const ord=s==="w"&&(o[2]||[]).length?[2,0,1,3]:o.map((_,i)=>i);
-      ord.forEach(i=>{ const list=o[i]||[]; if(!list.length) return; const eE=s==="w"&&i===2, grp=el("div",{class:"nb-skg"+(eE?" nb-ske":""),"data-i":i});
-        const h=el("h5",{class:"nb-skl",text:eE?"E da arma":posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}); if(eE) h.append(el("span",{class:"nb-skja",text:"já marcado"})); grp.append(h);
+      /* na ordem do jogo: Q, W, E e passiva; o E é fixo da arma e já vem marcado */
+      o.forEach((_,i)=>{ const list=o[i]||[]; if(!list.length) return; const eE=s==="w"&&i===2, grp=el("div",{class:"nb-skg"+(eE?" nb-ske":""),"data-i":i});
+        const h=el("h5",{class:"nb-skl",text:posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}); if(eE) h.append(el("span",{class:"nb-skja",text:"já marcado"})); grp.append(h);
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const on=(sk[s]||[])[i]===v;
           const b=el(eE?"div":"button",eE?{class:"nb-skcard on",title:"Cada arma tem um só E, ele vem com ela"}:{type:"button",class:"nb-skcard"+(on?" on":""),"aria-pressed":String(on)});
           const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm",pc));

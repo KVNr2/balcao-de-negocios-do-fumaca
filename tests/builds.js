@@ -124,8 +124,8 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     await p.evaluate(() => document.querySelectorAll(".nb-sets button")[1].click()); await esp(200);
     await p.evaluate(() => document.querySelector('.nb-kg .nb-cell[title="Trocar no Set 2: arma"]').click()); await esp(300);
     await p.evaluate(() => { const q = document.querySelector(".nb-pick input[type=search]"); q.value = "2H_BOW"; q.dispatchEvent(new Event("input")); document.querySelector(".nb-res .nb-it").click(); }); await esp(300);
-    const s2 = await p.evaluate(() => ({ on: [0, 1, 2, 3].map(i => document.querySelectorAll(`.forma-esc .nb-skg[data-i="${i}"] .nb-skcard.on`).length), prim: document.querySelector(".forma-esc .nb-skg").dataset.i }));
-    conf("trocar a arma do Set 2 já marca só o E dela, e ele é o primeiro à direita", JSON.stringify(s2.on) === "[0,0,1,0]" && s2.prim === "2", s2);
+    const s2 = await p.evaluate(() => ({ on: [0, 1, 2, 3].map(i => document.querySelectorAll(`.forma-esc .nb-skg[data-i="${i}"] .nb-skcard.on`).length), ordem: [...document.querySelectorAll(".forma-esc .nb-skg")].map(x => x.dataset.i + x.querySelector(".nb-skl").textContent[0]).join() }));
+    conf("trocar a arma do Set 2 já marca só o E dela, na ordem Q, W, E e passiva", JSON.stringify(s2.on) === "[0,0,1,0]" && s2.ordem === "0Q,1W,2E,3P", s2);
     await p.evaluate(() => { NB_CLOUD = false; [...document.querySelectorAll("#nbBox .nb-new")].pop().click(); }); await esp(500);
     const g = await p.evaluate(() => { const b = nbMine()[0]; return { w: b.w, w2: b.w2, sk: b.sk }; }); conf("salvar guarda o E dos dois sets", g.sk && g.sk.w.includes(E.esp) && g.sk.w2.length === 1 && /BOW/.test(g.w2), g);
     await p.evaluate(() => nbForm(nbPreDeBuild({ id: "velha", t: "Velha", w: "T8_MAIN_SWORD", w2: "T8_2H_BOW" }))); await esp(700);
