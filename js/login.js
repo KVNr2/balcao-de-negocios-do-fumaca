@@ -83,12 +83,20 @@
   var ses = null; /* {access, refresh, exp} */
   try { ses = JSON.parse(ler(LS) || "null"); } catch (e) { ses = null; }
   if (ses && (typeof ses.access !== "string" || typeof ses.exp !== "number")) ses = null;
-  var aviso = "", avisoOk = "", telaPedida = "";
+  var aviso = "", avisoOk = "", telaPedida = "", perdeu = null; /* perdeu: a sessão deste navegador acabou porque a conta entrou em outro lugar */
 
   function salvarSessao(j) {
     ses = { access: String(j.access_token), refresh: String(j.refresh_token || ""), exp: +j.expires_at || (agora() + (+j.expires_in || 3600)) };
     gravar(LS, JSON.stringify(ses));
   }
+
+  /* várias abas dividem a mesma sessão: se outra aba já renovou ou entrou de novo, esta usa a de lá */
+  function outraAba() {
+    var j = null; try { j = JSON.parse(ler(LS) || "null"); } catch (e) {}
+    if (!j || typeof j.access !== "string" || typeof j.exp !== "number" || (ses && j.access === ses.access)) return false;
+    ses = j; return true;
+  }
+  function esquecer() { ses = null; gravar(LS, null); gravar(LS_OK, null); }
 
   /* erros do Supabase em português, sem revelar se o e-mail existe */
   function traduz(j, st) {
@@ -161,13 +169,14 @@
     if (trocando) return trocando.then(function () { trocando = null; return token(); });
     if (!ses || !ses.access) return Promise.resolve(null);
     if (ses.exp - 60 > agora()) return Promise.resolve(ses.access);
+    if (outraAba() && ses.exp - 60 > agora()) return Promise.resolve(ses.access);
     if (!ses.refresh) return Promise.resolve(null);
     if (!renovando) {
       renovando = fetch0(NV.url + "/auth/v1/token?grant_type=refresh_token", {
         method: "POST", headers: { apikey: NV.key, "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: ses.refresh })
       }).then(function (r) {
-        if (r.status === 400 || r.status === 401 || r.status === 403) { ses = null; gravar(LS, null); return null; }
+        if (r.status === 400 || r.status === 401 || r.status === 403) { if (!outraAba()) { perdeu = perdeu || {}; esquecer(); } return null; }
         return r.ok ? r.json() : null;
       }).then(function (j) {
         if (j && j.access_token) salvarSessao({ access_token: j.access_token, refresh_token: j.refresh_token || ses.refresh, expires_at: j.expires_at, expires_in: j.expires_in });
@@ -316,10 +325,45 @@
 
   function sair() {
     var t = ses && ses.access;
-    ses = null; gravar(LS, null); gravar(LS_OK, null);
+    esquecer();
     var fim = function () { location.reload(); };
     if (!t || NO_OVERLAY) return fim();
-    fetch0(NV.url + "/auth/v1/logout", { method: "POST", headers: { apikey: NV.key, Authorization: "Bearer " + t } }).catch(function () {}).then(fim);
+    /* só este navegador: sem o scope, sair do site derrubava o overlay junto */
+    fetch0(NV.url + "/auth/v1/logout?scope=local", { method: "POST", headers: { apikey: NV.key, Authorization: "Bearer " + t } }).catch(function () {}).then(fim);
+  }
+
+  /* onde a conta está logada: uma lista igual no site, no overlay e na página da conta. Nunca mostra o IP. */
+  function quandoFoi(t) {
+    var d = new Date(t); if (isNaN(d)) return "";
+    var h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), hoje = new Date(), ontem = new Date(Date.now() - 864e5);
+    return d.toDateString() === hoje.toDateString() ? "hoje às " + h : d.toDateString() === ontem.toDateString() ? "ontem às " + h : "em " + d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + h;
+  }
+  function sessoes() { return rpc("minhas_sessoes").then(function (l) { return Array.isArray(l) ? l : []; }); }
+  function sessoesHtml(l) {
+    var linha = function (tipo, nome) {
+      var meus = l.filter(function (x) { return x.tipo === tipo; });
+      return '<div class="lg-sg"><b>' + nome + "</b>" + (meus.length ? meus.map(function (x) {
+        var ap = x.tipo === "overlay" ? (x.pc || "Albion Overlay") : String(x.aparelho || "");
+        return '<div class="lg-sl"><span class="lg-st"><span class="lg-ap">' + esc(ap) + "</span>" + (x.esta ? '<em class="lg-aqui">este aqui</em>' : "") +
+          "<small>Entrou " + quandoFoi(x.desde) + (x.esta ? "" : ", último uso " + quandoFoi(x.uso)) + "</small></span>" +
+          (x.esta ? "" : '<button type="button" class="lg-enc" data-enc="' + esc(x.id) + '">Sair de lá</button>') + "</div>";
+      }).join("") : '<div class="lg-sl"><span class="lg-st muted">Sem login agora</span></div>') + "</div>";
+    };
+    return '<div class="lg-ses">' + linha("site", "No site") + linha("overlay", "No overlay") + "</div>";
+  }
+  /* enche a caixa e cuida do botão "Sair de lá" (dois toques, para ninguém sair sem querer) */
+  function sessoesEm(cx) {
+    porCss();
+    var puxa = function () {
+      return sessoes().then(function (l) { cx.innerHTML = l.length ? sessoesHtml(l) : ""; })
+        .catch(function () { cx.innerHTML = '<p class="lg-sf">Não consegui ver agora onde a conta está logada.</p>'; });
+    };
+    if (!cx._lg) { cx._lg = 1; cx.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-enc]"); if (!b) return;
+      if (!b._sim) { b._sim = 1; b.textContent = "Confirmar"; setTimeout(function () { if (b.isConnected && !b.disabled) { b._sim = 0; b.textContent = "Sair de lá"; } }, 5000); return; }
+      b.disabled = true; b.textContent = "Saindo…"; rpc("sessao_encerrar", { p_id: b.getAttribute("data-enc") }).catch(function () {}).then(puxa);
+    }); }
+    return puxa();
   }
 
   /* 4) telas */
@@ -331,6 +375,11 @@
     "#lg-tela h2{font-family:var(--f-display,'El Messiri',Georgia,serif);font-weight:600;font-size:24px;margin:0 0 10px;color:var(--parch,#efe2c4)}" +
     "#lg-tela p{font-size:16px;line-height:1.5;margin:0 0 14px;color:var(--parch-2,#cdbd9c)}" +
     "#lg-tela .lg-mail{color:var(--parch,#efe2c4);font-weight:600}" +
+    ".lg-ses{display:grid;gap:12px;margin:0 0 16px}.lg-sg>b{display:block;font-size:14px;margin:0 0 4px;color:var(--brass,#c79a55)}" +
+    ".lg-sl{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;border:1px solid var(--line,#4a3527);border-radius:10px;background:var(--night-2,#1b1312)}.lg-sl+.lg-sl{margin-top:6px}" +
+    ".lg-st{min-width:0;overflow-wrap:anywhere;color:var(--parch,#efe2c4)}.lg-st.muted{color:var(--parch-2,#cdbd9c)}.lg-st small{display:block;font-size:13.5px;color:var(--parch-2,#cdbd9c)}" +
+    ".lg-aqui{font-style:normal;font-size:13px;font-weight:600;margin-left:8px;padding:1px 8px;border-radius:99px;color:var(--gain,#7cc79a);border:1px solid currentColor;white-space:nowrap}" +
+    ".lg-enc{flex:none;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line,#4a3527);background:transparent;color:var(--parch,#efe2c4);font:600 14px var(--f-body,'Alegreya Sans',sans-serif);cursor:pointer}.lg-enc:hover{border-color:var(--brass,#c79a55)}.lg-enc:focus-visible{outline:2px solid var(--saffron,#e9a93f);outline-offset:2px}" +
     "#lg-tela .lg-erro{color:var(--loss,#ee8670);font-size:14px;margin:10px 0 0}" +
     "#lg-tela .lg-ok{color:var(--gain,#7cc79a);font-size:14px;margin:0 0 12px}" +
     "#lg-tela .lg-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}" +
@@ -399,9 +448,10 @@
   var G = '<span class="lg-g" aria-hidden="true"><svg viewBox="0 0 48 48" width="13" height="13"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></span>';
   var BTN_G = '<button type="button" class="lg-sec" data-a="google">' + G + "Entrar com Google</button>";
 
+  function porCss() { if (!document.getElementById("lg-css")) { var st = document.createElement("style"); st.id = "lg-css"; st.textContent = CSS; document.head.appendChild(st); } }
   function tela(tipo) {
     quando(function () {
-      if (!document.getElementById("lg-css")) { var st = document.createElement("style"); st.id = "lg-css"; st.textContent = CSS; document.head.appendChild(st); }
+      porCss();
       var d = document.getElementById("lg-tela");
       if (!tipo) { if (d) d.remove(); trancar(false); return; }
       if (!d) { d = document.createElement("div"); d.id = "lg-tela"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "lg-titulo"); document.body.appendChild(d); }
@@ -451,11 +501,17 @@
           '<button class="lg-pri" type="submit">Salvar senha</button></form>' + err;
       } else if (tipo === "conta") {
         t = "Sua conta";
-        corpo = ok + '<p>Você entrou como <span class="lg-mail">' + esc(estado.email) + "</span>." +
+        corpo = ok + '<div id="lg-onde"></div><p>Você entrou como <span class="lg-mail">' + esc(estado.email) + "</span>." +
           (estado.status === "liberado" ? " O acesso está liberado." : estado.status === "bloqueado" ? " Esta conta está sem acesso." : " O acesso ainda espera liberação.") +
           "</p><p>No Albion Overlay, entre com este mesmo e-mail e senha (ou com o Google, se foi assim que você criou a conta).</p>";
         acoes = '<a class="lg-sec" style="display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:8px;text-decoration:none" href="' + esc(SITE) + '">Ir para o site</a>' +
           '<button class="lg-sec" data-a="ir-nova">Trocar a senha</button><button class="lg-sec" data-a="sair">Sair</button>';
+      } else if (tipo === "encerrada") {
+        var ql = perdeu && perdeu.email ? 'A conta <span class="lg-mail">' + esc(perdeu.email) + "</span>" : "A sua conta";
+        t = perdeu && perdeu.onde ? "Sua conta entrou em outro lugar" : "Entre de novo";
+        corpo = (perdeu && perdeu.onde ? "<p>" + ql + " entrou em outro navegador (" + esc(perdeu.onde) + ", " + quandoFoi(perdeu.desde) + "). Cada conta fica em um lugar no site e em um PC no overlay.</p><p>Se não foi você, entre aqui e troque a senha.</p>"
+          : "<p>O login deste navegador acabou. Isso acontece quando a conta entra em outro navegador ou quando você sai por outro aparelho.</p>");
+        acoes = '<button class="lg-pri" data-a="ir-entrar">Entrar aqui</button>';
       } else if (tipo === "pendente") {
         t = "Esperando liberação";
         corpo = ok + '<p>A conta <span class="lg-mail">' + esc(estado.email) + "</span> ainda não foi liberada. Assim que for, é só verificar de novo.</p>";
@@ -473,6 +529,7 @@
       d.innerHTML = '<div class="lg-c"><div class="lg-toldo"></div><div class="lg-in"><h2 id="lg-titulo">' + t + "</h2>" + corpo +
         (acoes ? '<div class="lg-acoes">' + acoes + "</div>" : "") + "</div></div>";
       var foco = d.querySelector("input,button"); if (foco) foco.focus();
+      var onde = document.getElementById("lg-onde"); if (onde) { onde.parentNode.insertBefore(onde.nextElementSibling, onde); sessoesEm(onde); }
       capId = null; capMontar();
     });
   }
@@ -518,12 +575,18 @@
   function checar() {
     if (checando) return checando;
     checando = rpc("login_status").then(function (j) {
-      estado = { ativo: !!j.ativo, logado: !!j.logado, status: String(j.status || ""), admin: !!j.admin, email: String(j.email || ""), nome: String(j.nome || "") };
+      if (j.encerrada && !NO_OVERLAY && outraAba()) return rpc("login_status"); /* outra aba deste navegador já entrou de novo */
+      return j;
+    }).then(function (j) {
+      if (j.encerrada && !NO_OVERLAY) { perdeu = { onde: j.onde, desde: j.desde, email: estado.email }; esquecer(); }
+      estado = { ativo: !!j.ativo, logado: !!j.logado, status: String(j.status || ""), admin: !!j.admin, email: String(j.email || ""), nome: String(j.nome || ""), pc: String(j.disp_nome || "") };
+      if (estado.logado) perdeu = null;
       gravar(LS_ATIVO, estado.ativo ? "1" : "0");
       var ok = !estado.ativo || (estado.logado && estado.status === "liberado");
       gravar(LS_OK, ok ? "1" : null);
       if (SO_API) { if (aviso) estado.erro = aviso; /* página que desenha a própria tela (admin.html) */ }
       else if (telaPedida && (telaPedida !== "nova-senha" || estado.logado)) { tela(telaPedida); telaPedida = ""; }
+      else if (!estado.logado && perdeu && (CONTA || estado.ativo) && !NO_OVERLAY) tela("encerrada");
       else if (CONTA) tela(estado.logado ? "conta" : (/^#(criar|esqueci)$/.test(location.hash) ? location.hash.slice(1) : "entrar"));
       else if (ok) tela(null);
       else if (!estado.logado) tela("entrar");
@@ -543,9 +606,15 @@
   window.FumacaLogin = {
     estado: function () { return estado; },
     checar: checar, entrar: entrarGoogle, sair: sair, token: token, rpc: rpc,
-    aoMudar: function (f) { avisos.push(f); },
+    aoMudar: function (f) { avisos.push(f); }, sessoesEm: sessoesEm, quandoFoi: quandoFoi, noOverlay: NO_OVERLAY, paginaOverlay: PAGINA_OV,
     url: NV.url, key: NV.key
   };
+
+  /* outra aba entrou, saiu ou renovou: esta acompanha */
+  window.addEventListener("storage", function (ev) {
+    if (ev.key !== LS || NO_OVERLAY) return;
+    if (outraAba()) { if (!estado.logado) checar(); } else if (!ler(LS) && ses) { ses = null; checar(); }
+  });
 
   checar();
   if (!SO_API && !CONTA) {

@@ -11,7 +11,7 @@
     document.documentElement.classList.add("dentro");
   }
   var L = window.FumacaLogin, app = document.getElementById("app"), quem = document.getElementById("quem");
-  var contas = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], lidos = [], atalhos = [], atErro = "", verAcertos = false, poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
+  var contas = [], logins = [], emails = [], emErro = "", relatos = [], bugErro = "", portais = [], lidos = [], atalhos = [], atErro = "", verAcertos = false, poErro = "", mapas = null, verTodos = false, cfg = null, filtro = "pendente", busca = "", confirmar = "", erro = "";
 
   /* uma aba por assunto; a escolhida fica no endereço (#portais), para voltar nela ao recarregar */
   var ABAS = [["contas", "Contas"], ["emails", "E-mails"], ["portais", "Portais"], ["bugs", "Bugs"]];
@@ -32,7 +32,7 @@
 
   function carregar() {
     return Promise.all([get("acesso?select=*&order=criado_em.desc"), get("login_config?select=ativo,admin_email")])
-      .then(function (r) { contas = r[0] || []; cfg = (r[1] || [])[0] || null; erro = ""; })
+      .then(function (r) { contas = r[0] || []; cfg = (r[1] || [])[0] || null; erro = ""; return L.rpc("admin_sessoes").then(function (l) { logins = Array.isArray(l) ? l : []; }, function () { logins = []; }); })
       .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; })
       .then(function () { return get("acesso_lista?select=discord_id,ign,email,criado_em&order=criado_em.desc"); })
       .then(function (r) { emails = r || []; emErro = ""; }).catch(function (e) { emErro = "Não consegui carregar os e-mails do Discord (" + e.message + ")."; })
@@ -214,6 +214,10 @@
       var info = (met ? "<span>Entra com " + esc(met) + "</span>" : "") + "<span>Primeiro acesso em " + data(c.criado_em) + "</span>" +
         (c.ultimo_acesso ? "<span>Último acesso em " + data(c.ultimo_acesso) + "</span>" : "") +
         (c.versao ? "<span>Overlay " + esc(c.versao) + "</span>" : "") +
+        ["site", "overlay"].map(function (t) {   /* onde a conta está logada agora, sem IP */
+          var l = logins.filter(function (x) { return x.user_id === c.user_id && x.tipo === t; });
+          return l.length ? "<span>Logada no " + t + ": " + l.map(function (x) { return esc(x.aparelho) + ", desde " + data(x.desde); }).join("; ") + "</span>" : "";
+        }).join("") +
         (c.disp_id
           ? "<span>PC do overlay: " + esc(c.disp_nome || "sem nome") + ", preso desde " + data(c.disp_vinculado_em) +
             (c.disp_ultimo_uso ? "; usado por último em " + data(c.disp_ultimo_uso) : "") + "</span>"

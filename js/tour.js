@@ -35,7 +35,7 @@ const TOURS = {
     ["#plIlha", "Da ilha até a venda", "Com os seus lotes informados, aparece a melhor opção: vender a colheita, criar animais ou cozinhar."]],
   "p-ficha": [
     [null, "O que dá para fazer na Minha ficha", "", {lista:["Guardar as suas specs, para as contas do site ficarem suas", "Ver o que vale subir a seguir", "Usar a mesma ficha em outro aparelho"]}],
-    ["#pfName", "Seu personagem", "A ficha fica salva só neste navegador."],
+    ["#pfName", "Seu personagem", "Com login, a ficha fica salva na sua conta e aparece onde você entrar."],
     ["#pfViewFicha .sheet:has(#pfCombat), #pfViewFicha details:has(#pfCombat), #pfCombat", "Preencha por grupo", "Combate, craft, coleta, refino, fazenda e cozinha. Abra o grupo e digite os níveis do seu Destiny Board. O que não souber, deixe em branco."],
     ["#pfProg", "Quanto já está pronto", "Quanto mais itens preenchidos, mais certos ficam o custo de foco e as recomendações."],
     ["#pfView", "Plano de evolução", "Na segunda parte, escolha a arma e o tipo de armadura e veja qual spec subir primeiro para ganhar mais IP com menos fama."],

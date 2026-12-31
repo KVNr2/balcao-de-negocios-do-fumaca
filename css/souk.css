@@ -954,3 +954,20 @@ button.nb-cell.nb-trocar:hover{outline-color:var(--saffron)}.nb-trocar:hover img
 @media (max-width:760px){.kx-alb{max-width:100%;min-width:0;flex-wrap:wrap}.kx-alb .kx-qtop{flex-wrap:wrap;min-width:0;max-width:100%}.kx-alb .qp,.kx-alb .ep{flex-wrap:wrap;min-width:0}}
 /* criar build: a coluna da direita e o X de remover ficam dentro do quadro */
 .nb-L .nb-kg{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding-right:12px}
+/* ---------- conta: quem está logado no topo, a janela "Sua conta" e a ficha da conta ---------- */
+.vip-top .who-chip{height:40px}
+.vip-top .who-chip .who-tx{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.2;overflow:hidden}
+.vip-top .who-chip .who-tx>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vip-top .who-chip b{font:600 14px var(--f-body);color:var(--parch)}
+.vip-top .who-chip b:not([hidden])+span{font-size:12.5px}
+dialog.conta-dlg{width:min(480px,94vw)}
+.conta-hd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.conta-hd h3{margin:0!important;overflow-wrap:anywhere;font-size:20px}
+.conta-onde .lg-ses{margin-bottom:10px}
+.conta-regra{margin:0 0 14px}.conta-fi{margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)}
+.conta-dlg .btnrow{flex-wrap:wrap}
+.pf-conta{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--night-2)}
+.pf-conta[hidden]{display:none}.pf-ctx{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;color:var(--parch-2)}.pf-ctx b{color:var(--parch)}.pf-cbt{display:flex;gap:8px;flex-wrap:wrap}
+.pf-duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.pf-op{display:grid;gap:4px;justify-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--cloth)}.pf-op .btn{margin-top:8px}
+@media (max-width:560px){ .conta-dlg .btnrow>*{flex:1 1 auto;justify-content:center} }

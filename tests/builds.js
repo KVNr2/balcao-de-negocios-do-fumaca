@@ -15,19 +15,19 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     await p.evaluate(() => nbForm({ t: "Teste", sel: { w: "T8_2H_SHAPESHIFTER_SET3", h: "T8_HEAD_LEATHER_SET1", a: "T8_ARMOR_CLOTH_SET1", s: "T8_SHOES_PLATE_SET1" } })); await esp(1300);
     const casa = t => p.evaluate(t => { const x = [...document.querySelectorAll(".nb-kg .nb-cell")].find(e => e.title === t && !e.disabled); if (x) x.click(); return !!x; }, t);
     await casa("Arma"); await esp(500);
-    const f = await p.evaluate(() => ({ g: [...document.querySelectorAll(".forma-esc .nb-skg")].map(x => x.querySelectorAll("button").length), fx: [...document.querySelectorAll(".nb-pick .forma-fx summary b")].map(x => x.textContent), t: (document.querySelector(".nb-pick .forma-t") || {}).textContent, bt: document.querySelectorAll(".forma-fx button").length }));
+    const f = await p.evaluate(() => ({ g: [0, 1, 2, 3].map(i => document.querySelectorAll(`.forma-esc .nb-skg[data-i="${i}"] .nb-skcard`).length), fx: [...document.querySelectorAll(".nb-pick .forma-fx summary b")].map(x => x.textContent), t: (document.querySelector(".nb-pick .forma-t") || {}).textContent, bt: document.querySelectorAll(".forma-fx button").length }));
     conf("metamorfo: habilidades de escolha aparecem", f.g.length === 4 && f.g[0] > 1 && f.g[1] > 1 && f.g[3] > 1, f);
     conf("metamorfo: ao lado, as quatro fixas da forma, sem escolha", f.fx.length === 4 && /Urso/.test(f.t) && f.bt === 0, f);
     const formas = await p.evaluate(() => Object.keys(SKS.i).filter(k => /SHAPESHIFTER/.test(k)).map(k => [k, (SKS.t[k] || []).filter(x => SKS.s[x]).length, formaNome("T8_" + k)]));
     conf("as 8 armas metamorfas têm a forma completa", formas.length === 8 && formas.every(x => x[1] === 4 && x[2]), formas);
-    for (let i = 0; i < 4; i++) await p.evaluate(i => document.querySelectorAll(".forma-esc .nb-skg")[i].querySelector("button").click(), i);
+    for (let i = 0; i < 4; i++) await p.evaluate(i => (document.querySelector(`.forma-esc .nb-skg[data-i="${i}"] button`) || document.body).click(), i);
     await p.evaluate(() => document.querySelectorAll(".nb-sets button")[1].click()); await esp(200);
     const cel = []; for (const w of [360, 390, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await esp(150); cel.push(await p.evaluate(() => { const q = document.querySelector(".nb-vg").getBoundingClientRect().right; return Math.max(...[...document.querySelectorAll(".nb-kg .nb-cell,.nb-kg .nb-x")].map(x => x.getBoundingClientRect().right)) - q; })); }
     conf("criar build: as casas e o X de remover ficam dentro do quadro", cel.every(x => x <= -4), cel);
     conf("Set 2: secundária travada enquanto a arma é de 2 mãos", !(await casa("Secundária")));
     await casa("Trocar no Set 2: arma"); await esp(300);
     await p.evaluate(() => { const q = document.querySelector(".nb-pick input[type=search]"); q.value = "MAIN_SWORD"; q.dispatchEvent(new Event("input")); document.querySelector(".nb-res .nb-it").click(); }); await esp(300);
-    await p.evaluate(() => document.querySelector(".forma-esc .nb-skg button").click());
+    await p.evaluate(() => document.querySelector(".forma-esc .nb-skg[data-i=\"0\"] button").click());
     conf("Set 2: com arma de 1 mão a secundária abre", await casa("Secundária")); await esp(300);
     await p.evaluate(() => document.querySelectorAll(".nb-res .nb-it")[2].click()); await esp(200);
     await casa("Trocar no Set 2: elmo"); await esp(300); await p.evaluate(() => { const q = document.querySelector(".nb-pick input[type=search]"); q.value = "HEAD_PLATE_SET1"; q.dispatchEvent(new Event("input")); document.querySelector(".nb-res .nb-it").click(); document.querySelectorAll(".forma-esc .nb-skg button")[0].click(); }); await esp(200);
@@ -113,8 +113,8 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     await p.evaluate(() => document.querySelectorAll(".nb-sets button")[1].click()); await esp(200);
     await p.evaluate(() => document.querySelector('.nb-kg .nb-cell[title="Trocar no Set 2: arma"]').click()); await esp(300);
     await p.evaluate(() => { const q = document.querySelector(".nb-pick input[type=search]"); q.value = "2H_BOW"; q.dispatchEvent(new Event("input")); document.querySelector(".nb-res .nb-it").click(); }); await esp(300);
-    const s2 = await p.evaluate(() => ({ on: [...document.querySelectorAll(".forma-esc .nb-skg")].map(x => x.querySelectorAll(".nb-skcard.on").length), arma: document.querySelector(".nb-pick .nb-skg:nth-of-type(3) .on b") }));
-    conf("trocar a arma do Set 2 já marca só o E dela", JSON.stringify(s2.on) === "[0,0,1,0]", s2);
+    const s2 = await p.evaluate(() => ({ on: [0, 1, 2, 3].map(i => document.querySelectorAll(`.forma-esc .nb-skg[data-i="${i}"] .nb-skcard.on`).length), prim: document.querySelector(".forma-esc .nb-skg").dataset.i }));
+    conf("trocar a arma do Set 2 já marca só o E dela, e ele é o primeiro à direita", JSON.stringify(s2.on) === "[0,0,1,0]" && s2.prim === "2", s2);
     await p.evaluate(() => { NB_CLOUD = false; [...document.querySelectorAll("#nbBox .nb-new")].pop().click(); }); await esp(500);
     const g = await p.evaluate(() => { const b = nbMine()[0]; return { w: b.w, w2: b.w2, sk: b.sk }; }); conf("salvar guarda o E dos dois sets", g.sk && g.sk.w.includes(E.esp) && g.sk.w2.length === 1 && /BOW/.test(g.w2), g);
     await p.evaluate(() => nbForm(nbPreDeBuild({ id: "velha", t: "Velha", w: "T8_MAIN_SWORD", w2: "T8_2H_BOW" }))); await esp(700);

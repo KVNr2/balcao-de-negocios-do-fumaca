@@ -1056,6 +1056,7 @@ button.nb-spb:hover{opacity:1}button.nb-spb.on{opacity:1;border-color:var(--saff
 .nb-skc{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;align-items:start}
 button.nb-skcard{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line-soft,rgba(255,255,255,.1));background:rgba(255,255,255,.03);color:inherit;cursor:pointer;font:inherit}
 button.nb-skcard:hover{border-color:var(--saffron,var(--saffron))}
+.nb-ske .nb-skcard{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;border:1px solid var(--gain,#5ec98c);background:rgba(94,201,140,.08)}.nb-R .nb-ske .nb-skc,.nb-ske .nb-skc{grid-template-columns:minmax(0,1fr)}.nb-skja{margin-left:8px;color:var(--gain,#5ec98c);font-weight:600}
 button.nb-skcard.on{border-color:var(--gain,#5ec98c);background:rgba(94,201,140,.08)}
 .nb-skic img.kx-sm{display:block;width:52px;flex:none}
 .nb-sktx{display:flex;flex-direction:column;gap:3px;min-width:0}.nb-sktx b{font-size:13.5px}.nb-sktx small{font-size:12px;line-height:1.35;color:var(--parch-2,#cdbf9f);white-space:pre-line}

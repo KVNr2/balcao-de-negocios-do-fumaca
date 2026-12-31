@@ -1,6 +1,6 @@
 <!doctype html>
 
-<html lang="pt-BR" data-v="cd82f81f" data-d="2741df26">
+<html lang="pt-BR" data-v="a38c5fa1" data-d="2741df26">
 
 <head>
 
@@ -9,7 +9,7 @@
 <meta charset="utf-8">
 
 <script>/* aberto dentro do Albion Overlay (?overlay=1): sem cabeçalho nem menu lateral, só a página pedida (o overlay tem o próprio menu) */if(/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("em-overlay");if(/[?&]atual=1\b/.test(location.search))document.documentElement.classList.add("em-atual");/* vai abrir em outra página (endereço com #, página da sessão ou overlay): o Início não pisca antes */try{var tb=sessionStorage.getItem("tab");if(location.hash.length>1||tb&&tb!=="t-inicio"||/[?&]overlay=1\b/.test(location.search))document.documentElement.classList.add("fora-ini")}catch(e){}</script>
-<script src="js/login.js?v=cd82f81f"></script>
+<script src="js/login.js?v=a38c5fa1"></script>
 
 <style>
 
@@ -51,19 +51,19 @@ html.em-atual .av-card{margin:0}
 
 <link rel="preload" href="fontes/el-messiri-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fontes/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fontes.css?v=cd82f81f">
+<link rel="stylesheet" href="css/fontes.css?v=a38c5fa1">
 
-<link rel="stylesheet" href="css/balcao.css?v=cd82f81f">
+<link rel="stylesheet" href="css/balcao.css?v=a38c5fa1">
 
-<link rel="stylesheet" href="css/vip.css?v=cd82f81f">
+<link rel="stylesheet" href="css/vip.css?v=a38c5fa1">
 
-<link rel="stylesheet" href="css/avicons.css?v=cd82f81f">
+<link rel="stylesheet" href="css/avicons.css?v=a38c5fa1">
 
-<link rel="stylesheet" href="css/souk.css?v=cd82f81f">
+<link rel="stylesheet" href="css/souk.css?v=a38c5fa1">
 
-<link rel="stylesheet" href="css/inicio.css?v=cd82f81f">
+<link rel="stylesheet" href="css/inicio.css?v=a38c5fa1">
 
-<link rel="stylesheet" href="css/live.css?v=cd82f81f">
+<link rel="stylesheet" href="css/live.css?v=a38c5fa1">
 
 </head>
 
@@ -101,7 +101,7 @@ html.em-atual .av-card{margin:0}
 
   <button type="button" id="olhoBtn" class="olho-chip" hidden title="Itens de olho: avisa quando o preço cai até o alvo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="olho-n">0</span></button>
 
-  <button type="button" class="who-chip" data-goto="t-ficha" title="Abrir Minha ficha"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg><span id="who"></span></button>
+  <button type="button" class="who-chip" id="contaBtn" title="Abrir Minha ficha"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg><span class="who-tx"><b id="whoConta" hidden></b><span id="who"></span></span></button>
 
 </header>
 
@@ -259,7 +259,7 @@ html.em-atual .av-card{margin:0}
 
     
 
-    <div class="banner big" id="exampleBanner" hidden><b>Você está vendo a ficha de exemplo do FumaHeLL.</b> Para as recomendações serem suas: abra <button type="button" class="linkbtn" data-goto="t-ficha">Minha ficha</button>, escreva o nome do personagem e coloque o nível das suas specs. Leva uns 5 minutos e fica salvo neste navegador.</div>
+    <div class="banner big" id="exampleBanner" hidden><b>Você está vendo a ficha de exemplo do FumaHeLL.</b> Para as recomendações serem suas: abra <button type="button" class="linkbtn" data-goto="t-ficha">Minha ficha</button>, escreva o nome do personagem e coloque o nível das suas specs. Leva uns 5 minutos e fica salvo.</div>
 
     <div class="deal sheet" aria-live="polite">
 
@@ -406,6 +406,8 @@ html.em-atual .av-card{margin:0}
   <section class="panel" id="p-ficha" role="tabpanel" aria-labelledby="t-ficha" hidden>
 
     <div class="block">
+      <div class="pf-conta" id="pfConta" role="status" hidden></div>
+      <div class="banner big" id="pfEscolha" role="region" aria-label="Escolher a ficha" hidden></div>
 
       <section class="primeira ovbox" id="pfOverlay" aria-label="O que é o Albion Overlay">
 
@@ -437,7 +439,7 @@ html.em-atual .av-card{margin:0}
 
         <li><b>Entre com o seu personagem no Albion.</b> Se o jogo já estiver aberto, saia para a seleção de personagem e entre de novo: a leitura acontece no login. Esta página recebe os níveis sozinha.</li>
 
-        <li><b>Pronto.</b> Site e overlay usam a mesma ficha: edite onde preferir. Ela fica só no seu PC e neste navegador; cada amigo usa o próprio programa e a própria ficha.</li>
+        <li><b>Pronto.</b> Site e overlay usam a mesma ficha: edite onde preferir. Com login, ela também fica salva na sua conta; cada amigo usa o próprio programa e a própria ficha.</li>
 
       </ol>
 
@@ -515,7 +517,7 @@ html.em-atual .av-card{margin:0}
 
         </ol>
 
-        <p class="tiny"><b>O que ele faz:</b> ouve só o tráfego local do Albion para ler o Destiny Board e os preços do mercado, e mostra este site numa janela. <b>O que ele não faz:</b> não altera o jogo, não aperta teclas por você, não lê senhas e não mexe em outros arquivos. A <b>ficha fica só no seu PC</b> e neste navegador, nada dela vai para a internet. Os <b>preços</b> são a única coisa enviada (item, cidade, qualidade, preço e quantidade), sem nome de personagem; dá para desligar em Ajustes.</p>
+        <p class="tiny"><b>O que ele faz:</b> ouve só o tráfego local do Albion para ler o Destiny Board e os preços do mercado, e mostra este site numa janela. <b>O que ele não faz:</b> não altera o jogo, não aperta teclas por você, não lê senhas e não mexe em outros arquivos. A <b>ficha</b> vai só para a sua conta, e ninguém mais vê. Os <b>preços</b> também são enviados (item, cidade, qualidade, preço e quantidade), sem nome de personagem; dá para desligar em Ajustes.</p>
 
         <p class="tiny muted">Quer conferir? Impressão digital (SHA-256) do arquivo: <code id="pfSha">carregando…</code> (versão <span id="pfVer">…</span>). No PowerShell: <code>Get-FileHash AlbionOverlay.exe</code>. <a href="programa/leia-me.html">Como funciona</a>.</p>
 
@@ -2171,40 +2173,41 @@ html.em-atual .av-card{margin:0}
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js" integrity="sha384-hk4mr+NXgJSfCJFF+LKzt26e6ZekZmmXAesF9r58nbaoAqB/VAlvY4T8k2plkXf+" crossorigin="anonymous"></script>
 
-<script src="js/icons.js?v=cd82f81f"></script>
+<script src="js/icons.js?v=a38c5fa1"></script>
 
-<script src="js/base.js?v=cd82f81f"></script>
+<script src="js/base.js?v=a38c5fa1"></script>
 
-<script src="js/precos.js?v=cd82f81f"></script>
+<script src="js/precos.js?v=a38c5fa1"></script>
 
-<script src="js/partes.js?v=cd82f81f"></script>
+<script src="js/partes.js?v=a38c5fa1"></script>
 
-<script src="js/fx.js?v=cd82f81f"></script>
+<script src="js/fx.js?v=a38c5fa1"></script>
 
-<script src="js/biz.js?v=cd82f81f"></script>
+<script src="js/biz.js?v=a38c5fa1"></script>
 
-<script src="js/novos.js?v=cd82f81f"></script>
+<script src="js/novos.js?v=a38c5fa1"></script>
 
-<script src="js/guia.js?v=cd82f81f"></script>
+<script src="js/guia.js?v=a38c5fa1"></script>
 
-<script src="js/ui.js?v=cd82f81f"></script>
+<script src="js/ui.js?v=a38c5fa1"></script>
 
-<script src="js/versao.js?v=cd82f81f"></script>
+<script src="js/versao.js?v=a38c5fa1"></script>
 
-<script src="js/bag.js?v=cd82f81f"></script>
+<script src="js/bag.js?v=a38c5fa1"></script>
 
-<script src="js/listfil.js?v=cd82f81f"></script>
+<script src="js/listfil.js?v=a38c5fa1"></script>
 
-<script src="js/fav.js?v=cd82f81f"></script>
+<script src="js/fav.js?v=a38c5fa1"></script>
 
-<script src="js/festas.js?v=cd82f81f"></script>
+<script src="js/festas.js?v=a38c5fa1"></script>
 
-<script src="js/compras.js?v=cd82f81f"></script>
+<script src="js/compras.js?v=a38c5fa1"></script>
 
 
-<script src="js/inicio.js?v=cd82f81f"></script>
+<script src="js/inicio.js?v=a38c5fa1"></script>
 
-<script src="js/main.js?v=cd82f81f"></script>
+<script src="js/main.js?v=a38c5fa1"></script>
+<script src="js/conta.js?v=a38c5fa1"></script>
 
 </body>
 

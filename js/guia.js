@@ -3,7 +3,7 @@
 const GUIA = {
   "p-inicio": "O que rende mais hoje, o que está acontecendo agora e o caminho para cada página do site.",
   "p-voce": "O resumo do seu dia no Albion, montado a partir da sua ficha.",
-  "p-ficha": "A sua ficha de personagem, salva só no seu navegador.",
+  "p-ficha": "A sua ficha de personagem. Com login, ela fica salva na sua conta.",
   "p-refino": "A oficina de refino: custo, venda e lucro de cada recurso refinado (barra, tecido, couro, tábua e bloco de pedra) com os preços de agora.",
   "p-craft": "A oficina: receita, custo e lucro de cada item que dá para fabricar.",
   "p-mk": "O comparador de mercado, com todos os itens do jogo.",

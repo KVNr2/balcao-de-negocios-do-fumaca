@@ -221,7 +221,7 @@ function fichaLembrete(panelId){
   go.addEventListener("click",()=>showTab("t-ficha")); ok.addEventListener("click",()=>{ try{ localStorage.setItem("fichaLembAte",String(Date.now())); }catch(e){} b.remove(); });
   b.append(el("span",{text:txt}),go,ok);
 }
-function saveProfile(quieto){ IS_EXAMPLE=false; deriveLv(); PF.atualizado=Date.now(); store.set("ficha",JSON.stringify(PF)); if(typeof ponteEmpurrar==="function") ponteEmpurrar(); if(!quieto){ $("pfStatus").textContent="Ficha salva neste navegador."; toast("Ficha guardada no livro"); coinBurst(); } renderWho(); recompute(); }   /* quieto: ficha que chegou do programa/jogo, não uma edição da pessoa (sem aviso nem moedinhas) */
+function saveProfile(quieto){ IS_EXAMPLE=false; deriveLv(); PF.atualizado=Date.now(); store.set("ficha",JSON.stringify(PF)); if(typeof ponteEmpurrar==="function") ponteEmpurrar(); if(typeof fichaConta==="function") fichaConta(true); if(!quieto){ $("pfStatus").textContent=typeof fichaConta==="function"&&fichaConta.ligada()?"Ficha salva.":"Ficha salva neste navegador."; toast("Ficha guardada no livro"); coinBurst(); } renderWho(); recompute(); }   /* quieto: ficha que chegou do programa/jogo, não uma edição da pessoa (sem aviso nem moedinhas) */
 const spMax = g => g ? Math.max(g.m||0,...Object.values(g.s||{}).map(x=>+x||0)) : 0;
 const wl = k => band(Math.max(PF.armas[k]||0, spMax((PF.sp||{})["c:"+k])));
 const armorLv = t => band(PF.armaduras[t]||0);
@@ -1517,7 +1517,7 @@ const AF_OS = (()=>{ const ua=navigator.userAgent||"", uad=navigator.userAgentDa
   return "windows"; })();
 if(AF_OS!=="windows"){ document.body.classList.add("sem-sync"); const cel=["android","ios","mobile"].includes(AF_OS);
   $("pfSemTit").textContent=cel?"Sincronizar ainda não funciona no celular":"Sincronizar só funciona no Windows";
-  $("pfSemTxt").textContent=cel?"Por enquanto não há suporte para sincronizar a ficha pelo celular. Nesse aparelho você digita tudo manualmente: abra cada seção abaixo (Combate, Craft, Coleta, Refino, Árvore da fazenda e da cozinha, Caçada) e preencha os níveis do seu Destiny Board. A ficha fica salva neste navegador.":"O programa de sincronia é feito para Windows. Neste sistema você digita os níveis manualmente: abra cada seção abaixo e preencha os do seu Destiny Board. A ficha fica salva neste navegador.";
+  $("pfSemTxt").textContent=cel?"Por enquanto não há suporte para sincronizar a ficha pelo celular. Nesse aparelho você digita tudo manualmente: abra cada seção abaixo (Combate, Craft, Coleta, Refino, Árvore da fazenda e da cozinha, Caçada) e preencha os níveis do seu Destiny Board. A ficha fica salva neste navegador e, com login, na sua conta.":"O programa de sincronia é feito para Windows. Neste sistema você digita os níveis manualmente: abra cada seção abaixo e preencha os do seu Destiny Board. A ficha fica salva neste navegador e, com login, na sua conta.";
   $("pfSemSync").hidden=false; $("pfOverlay").hidden=true; }
 $("pfAlbion").href="albion-ficha://iniciar?voltar="+encodeURIComponent(location.origin+location.pathname);
 async function lerFichaDoAlbion(txt){ txt=decodeURIComponent(txt);
