@@ -431,7 +431,7 @@ const { simular, precoBase } = require("./simular.js");
   conf("PvP: skills do item correto, aviso de sugestão e ? quando não há dados",
     pvs.titulos.some(t => /Escudo Expurgador/.test(t)) && !pvs.titulos.some(t => /Emissão de Energia/.test(t)) &&
     /Sugestão/.test(pvs.aviso || "") && /não informa/.test(pvs.aviso || "") && /não refletem/.test(pvs.aviso || "") &&
-    pvs.duvidas.length === 4 && pvs.duvidas.every(t => t === "?") && pvs.armas.length === 0, pvs);
+    pvs.duvidas.length === 3 && pvs.duvidas.every(t => t === "?") && pvs.armas.length === 1, pvs);   // o E é fixo da arma: aparece mesmo sem dados
 
   /* 8a. PvP: o seletor de set fica no painel lateral, como em Builds, e alterna o carregamento */
   const pvSet = await p.evaluate(async () => {
