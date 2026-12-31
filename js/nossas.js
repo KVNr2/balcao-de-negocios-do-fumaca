@@ -103,8 +103,6 @@ const nbApagar=async id=>(await nbRpc("nb_apagar_usuario",{p_id:id}))===true;
 const nbLinhaAutor=pre=>{ const p=el("p",{class:"muted small nb-autor"}); if(pre&&pre.au){ p.textContent="Autor: "+pre.au; return p; }
   p.textContent="O autor é a sua conta."; if(NB_CLOUD) nbRpc("nb_nome_autor",{}).then(n=>{ if(n) p.textContent="Vai aparecer como: "+n; }).catch(()=>{}); return p; };
 /* build publicada -> dados iniciais do formulário de build (Set 1 / Set 2, skills, qualidade, extras) */
-/* habilidades salvas da arma -> posição certa (Q, W, E, passiva), mesmo quando alguma ficou sem escolher */
-const nbSkArma=(id,l)=>{ const o=SKS&&SKS.i[semTier(id)]; if(!o) return [...l]; const p=[]; l.forEach((v,i)=>{ const k=o.findIndex(x=>x.includes(v)); p[k<0?i:k]=v; }); return p; };
 function nbPreDeBuild(b){
   if(!b) return {edit:null,t:"",sel:{},sel2:{},sk1:{},sk2:{},q:{},ks:[],tg:[],desc:""};
   const sel={}, sel2={}, sk1={}, sk2={}, arr=v=>Array.isArray(v)?v:(v?[v]:[]);
@@ -113,7 +111,7 @@ function nbPreDeBuild(b){
   for(const [x] of NB_SLOTS){ if(x==="w"){ if(get(b,"w")) sel.w=get(b,"w"); if(get(b,"w2")) sel2.w=get(b,"w2"); continue; } const a=arr(get(b,x));
     if(a[0]) sel[x]=a[0]; if(a[1]) sel2[x]=a[1]; }
   for(const [x] of NB_EXTRAS){ const v=b.x?.[x]??get(b,x); if(v) sel[x]=v; }
-  const s=b.sk||{}; if(Array.isArray(s.w)) sk1.w=nbSkArma(get(b,"w"),s.w); if(Array.isArray(s.w2)) sk2.w=nbSkArma(get(b,"w2"),s.w2);
+  const s=b.sk||{}; if(Array.isArray(s.w)) sk1.w=skArma(get(b,"w"),s.w); if(Array.isArray(s.w2)) sk2.w=skArma(get(b,"w2"),s.w2);
   /* cada habilidade volta para a posição certa pelo tipo: ativa, passiva comum, passiva de placa */
   const posicoes=l=>{ const p=[]; for(const v of arr(l)){ if(!v) continue; const i=NB_PLACA.test(v)?2:/^PASSIVE_/.test(v)?1:0; if(!p[i]) p[i]=v; } return p; };
   for(const x of ["h","a","s"]){ const l=s[x]; if(!Array.isArray(l)) continue; const lists=l.map(arr); if(lists[0]) sk1[x]=posicoes(lists[0]); if(lists[1]) sk2[x]=posicoes(lists[1]); }
@@ -412,7 +410,9 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
   const pecaDe=s=>s==="o"?(!is2h(0)&&SETS[0].sel.o)||(!is2h(1)&&SETS[1].sel.o)||"":SETS[0].sel[s]||SETS[1].sel[s]||"";   // peça que aparece em qualidade e encantamento
   const drawSets=()=>{ segButtons(setBar,SETS.map((st,i)=>{ const n=Object.keys(st.sel).length; if(i===0) return [0,`Set 1 (recomendado)${n?" · "+n:""}`]; return [1,`Set 2`,`Alternativa${n?" · "+n:""}`]; }),cs,i=>{ cs=i; sel=SETS[i].sel; sk=SETS[i].sk; curPick=null; pick.textContent=""; draw(); drawSets(); });
     if(cs===1) setBar.append(el("span",{class:"muted small nb-sethint",text:"As peças apagadas são as do Set 1. Toque em qualquer uma para trocar."})); };
-  const draw=()=>{ grid.textContent=""; [null,"h","c","w","a","o","p","s","f"].forEach(s=>{ if(s==="o"&&is2h()){ const off=el("button",{type:"button",class:"kx-c nb-cell nb-off",disabled:true,title:"Arma de 2 mãos ocupa a secundária"}); off.append(el("span",{class:"nb-plus",text:"⛔"}),el("small",{text:"Arma de 2 mãos"})); grid.append(off); return; } const lab=s&&NB_SLOTS.find(x=>x[0]===s)[1];
+  /* o E é fixo da arma: já entra marcado nos dois sets, ao escolher, importar ou abrir uma build salva sem ele */
+  const poeE=()=>SETS.forEach(st=>{ const e=st.sel.w&&(spellOpts("w",st.sel.w)[2]||[])[0]; if(e){ st.sk.w=st.sk.w||[]; st.sk.w[2]=e; } });
+  const draw=()=>{ poeE(); grid.textContent=""; [null,"h","c","w","a","o","p","s","f"].forEach(s=>{ if(s==="o"&&is2h()){ const off=el("button",{type:"button",class:"kx-c nb-cell nb-off",disabled:true,title:"Arma de 2 mãos ocupa a secundária"}); off.append(el("span",{class:"nb-plus",text:"⛔"}),el("small",{text:"Arma de 2 mãos"})); grid.append(off); return; } const lab=s&&NB_SLOTS.find(x=>x[0]===s)[1];
       /* Set 2 sem peça própria: mostra a do Set 1 apagada; tocar escolhe outra */
       const w1=s&&cs===1&&!sel[s]&&!(s==="o"&&is2h(0))&&SETS[0].sel[s];
       if(w1){ const tr=el("button",{type:"button",class:"kx-c nb-cell nb-trocar",title:"Trocar no Set 2: "+lab.toLowerCase()}), im=fullImg(w1,"nico kx-big"); if(im) tr.append(im);
@@ -453,19 +453,6 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     const head=el("div",{class:"nb-ph"}); head.append(el("b",{text:lab}),q,t,e); if(sel[s]){ const cl=el("button",{type:"button",class:"bc-more",text:"Remover peça"}); cl.addEventListener("click",()=>{ delete sel[s]; delete sk[s]; pick.textContent=""; draw(); }); head.append(cl); }
     const ok=el("button",{type:"button",class:"bc-more",text:"Fechar"}); ok.addEventListener("click",()=>{ pick.textContent=""; }); head.append(ok); pick.append(head,res,spk);
     const drawSk=()=>{ spk.textContent=""; if(!sel[s]) return;
-      // Auto-selecionar E skill da arma apenas quando a arma muda (não a cada drawSk)
-      if(s==="w"){
-        const currentWeapon = sel[s];
-        if(!sk._lastWeapon || sk._lastWeapon !== currentWeapon){
-          sk._lastWeapon = currentWeapon;
-          sk[s]=sk[s]||[];
-          const o=spellOpts(s,sel[s]);
-          const eSkillOpts = o[2]; // índice 2 = E skill
-          if(eSkillOpts && eSkillOpts.length>0 && !sk[s][2]){
-            sk[s][2] = eSkillOpts[0];
-          }
-        }
-      }
       /* poção, comida e capa: o efeito vem junto com o item e não é escolhido */
       if(CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"")){
         const auto=el("div",{class:"nb-autosk"});

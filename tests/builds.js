@@ -101,7 +101,28 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     conf("ZvZ no celular não passa da largura da tela", r.larg <= 386 && !r.fora, r); conf("ZvZ sem erro de script", !p.erros.length, p.erros); await p.context().close();
     const n = await abre("zvz", false, 3); conf("ZvZ em dia não mostra aviso", await n.evaluate(() => !!document.querySelector("#zList .zcard") && !document.getElementById("zParado"))); await n.context().close(); };
 
+  /* o E é fixo de cada arma: vem marcado ao importar, escolher, trocar no Set 2 e nas builds salvas sem ele */
+  const eSempre = async () => { const p = await abre("builds"), ico = q => p.evaluate(q => [...document.querySelectorAll(q)].map(x => (x.getAttribute("src") || "").split("/").pop().replace(".png", "")), q);
+    await p.evaluate(() => { nbSaveMine([{ id: "velha", t: "Velha", w: "T8_MAIN_SWORD", w2: "T8_2H_BOW", h: ["T8_HEAD_LEATHER_SET1"] }]); [...document.querySelectorAll("#subTabs button")].find(x => /Nossas/.test(x.textContent)).click(); }); await esp(900);
+    await p.evaluate(() => skLoad()); const E = await p.evaluate(() => ({ esp: armaE("T8_MAIN_SWORD"), arco: armaE("T8_2H_BOW"), todas: Object.keys(SKS.i).filter(k => /^(MAIN|2H)_/.test(k) && !/_TOOL_/.test(k)).every(k => armaE("T8_" + k)) }));
+    conf("todas as armas têm o seu E", E.todas && E.esp && E.arco, E);
+    const v = await p.evaluate(() => { const b = nbMine()[0]; return [bSkills(b, "w"), bSkills(b, "w2")]; }); conf("build salva sem o E mostra o E nos dois sets", v[0][2] === E.esp && v[1][2] === E.arco, v);
+    const cs = await p.evaluate(() => { const d = document.createElement("div"); const b = { ...nbMine()[0] }; d.append(kbPanel(b)); return [...d.querySelectorAll(".kb-spi")].length; }); conf("build aberta desenha o E", cs === 1, cs);
+    await p.evaluate(() => nbForm(nbParseAlbion(JSON.stringify({ name: "Do jogo", equipment: [{ item: "T8_MAIN_SWORD" }, { item: "T8_HEAD_LEATHER_SET1" }] })))); await esp(1000);
+    conf("importar do Albion já marca o E, sem abrir a arma", (await ico(".nb-kg .nb-cell[title=Arma] .kx-sm")).includes(E.esp), await ico(".nb-kg .kx-sm"));
+    await p.evaluate(() => document.querySelectorAll(".nb-sets button")[1].click()); await esp(200);
+    await p.evaluate(() => document.querySelector('.nb-kg .nb-cell[title="Trocar no Set 2: arma"]').click()); await esp(300);
+    await p.evaluate(() => { const q = document.querySelector(".nb-pick input[type=search]"); q.value = "2H_BOW"; q.dispatchEvent(new Event("input")); document.querySelector(".nb-res .nb-it").click(); }); await esp(300);
+    const s2 = await p.evaluate(() => ({ on: [...document.querySelectorAll(".forma-esc .nb-skg")].map(x => x.querySelectorAll(".nb-skcard.on").length), arma: document.querySelector(".nb-pick .nb-skg:nth-of-type(3) .on b") }));
+    conf("trocar a arma do Set 2 já marca só o E dela", JSON.stringify(s2.on) === "[0,0,1,0]", s2);
+    await p.evaluate(() => { NB_CLOUD = false; [...document.querySelectorAll("#nbBox .nb-new")].pop().click(); }); await esp(500);
+    const g = await p.evaluate(() => { const b = nbMine()[0]; return { w: b.w, w2: b.w2, sk: b.sk }; }); conf("salvar guarda o E dos dois sets", g.sk && g.sk.w.includes(E.esp) && g.sk.w2.length === 1 && /BOW/.test(g.w2), g);
+    await p.evaluate(() => nbForm(nbPreDeBuild({ id: "velha", t: "Velha", w: "T8_MAIN_SWORD", w2: "T8_2H_BOW" }))); await esp(700);
+    conf("editar build antiga sem o E já mostra o E", (await ico(".nb-kg .nb-cell[title=Arma] .kx-sm")).includes(E.esp), await ico(".nb-kg .kx-sm"));
+    const sg = await p.evaluate(async () => { await pvSkLoad(); return pvSugSkills({}, "w", "T8_MAIN_SWORD"); }); conf("PvP e ZvZ mostram o E da arma", sg && sg[2] === E.esp, sg);
+    conf("E sempre marcado, sem erro de script", !p.erros.length, p.erros); await p.context().close(); };
+
   const pvp = async () => { const p = await abre("pvp", true); await p.evaluate(() => document.querySelector("#pvList .bcard .bc-tog").click()); await esp(1500); const l = await p.evaluate(() => document.documentElement.scrollWidth); conf("PvP no celular não passa da largura da tela", l <= 386, l); await p.context().close(); };
-  await Promise.all([nossas(), posse(), filtro(), filtroBusca(), zvz(), pvp()].map((x, i) => x.catch(e => falhas.push(["Nossas", "Nossas com login", "filtro", "filtro com busca", "ZvZ", "PvP"][i] + " parou: " + e.message))));
+  await Promise.all([nossas(), posse(), filtro(), filtroBusca(), zvz(), pvp(), eSempre()].map((x, i) => x.catch(e => falhas.push(["Nossas", "Nossas com login", "filtro", "filtro com busca", "ZvZ", "PvP", "E da arma"][i] + " parou: " + e.message))));
   await b.close(); ok.forEach(x => console.log("ok   " + x)); falhas.forEach(x => console.log("FALHA " + x)); console.log(`\n${ok.length} testes de builds passaram${falhas.length ? ", " + falhas.length + " falharam" : ""}.`); process.exit(falhas.length ? 1 : 0);
 })();

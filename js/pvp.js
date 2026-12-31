@@ -8,8 +8,9 @@ const pvSkCode = id => (id || "").replace(/^T\d_/, "").replace(/@\d$/, "");
 function pvSugSkills(b, k, id){
   if (!PVSK || !["w", "h", "a", "s"].includes(k)) return null;
   id = id || (k === "w" ? b.w : (b[k] || [])[0]); if (!id) return null;
-  const linha = PVSK[pvSkCode(id)]; if (!linha) return null;
-  const arr = linha.slice(0, k === "w" ? 4 : 2).map(x => x && x[0] || null);
+  const linha = PVSK[pvSkCode(id)] || (k === "w" && armaE(id) ? [] : null); if (!linha) return null;
+  const arr = (k === "w" ? [0, 1, 2, 3].map(i => linha[i]) : linha).slice(0, k === "w" ? 4 : 2).map(x => x && x[0] || null);
+  if (k === "w" && armaE(id)) arr[2] = armaE(id);   /* o E é fixo da arma, não é sugestão */
   return arr.some(Boolean) ? arr : null;
 }
 /* função da arma (tank, healer, support, range, melee): vem de PVP.roles, gerado junto com os dados */

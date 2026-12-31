@@ -348,7 +348,12 @@ const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Pe
 const skLab=(k,i,n,id)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`;
   if(id&&/^PASSIVE_PLATEARMOR_/.test(id)) return "Passiva de placa"; if(id&&/^PASSIVE_/.test(id)) return "Passiva";
   if(id) return {h:"D",a:"R",s:"F"}[k]||"Ativa"; return i===(n||2)-1?"Passiva":({h:"D",a:"R",s:"F"}[k]||"Ativa"); };
-function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return s[k]||[]; const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
+/* cada arma do jogo tem um só E: ele vem sempre com a arma, mesmo quando a build foi salva sem ele */
+const armaE=id=>{ const o=SKS&&SKS.i[semTier(id)]; return (o&&o[2]&&o[2][0])||""; };
+/* habilidades salvas da arma -> posição certa (Q, W, E, passiva), mesmo quando alguma ficou sem escolher; o E é sempre o da arma */
+const skArma=(id,l)=>{ l=[].concat(l||[]); const o=SKS&&SKS.i[semTier(id)]; if(!o) return l; const p=[];
+  l.forEach((v,i)=>{ if(!v) return; const k=o.findIndex(x=>x.includes(v)); p[k<0?i:k]=v; }); const e=armaE(id); if(e) p[2]=e; return Array.from(p,v=>v||""); };
+function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return skArma([b[k]].flat()[0],s[k]); const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
 function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),spellLabel(id)); return c; }
 function skillGrid(ids,k,sug){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-sug":""),role:"list"}), n=ids.length;
   if(!n&&!sug) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."}));
@@ -600,7 +605,7 @@ function kbPanel(b){
     }
     if(n&&!b._simples){ const cap=el("span",{class:"kx-slotlab",text:"Todas as peças"}); dyn.append(cap,strip); }
   };
-  draw(); b._skillsRefresh=()=>draw();
+  draw(); b._skillsRefresh=()=>draw(); if(!SKS) skLoad().then(()=>{ if(SKS){ draw(); if(b._glance) b._glance(); } });
 
   if(b._simples){ box.classList.add("kx-simples"); box.append(L); return box; }
 
