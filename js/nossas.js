@@ -356,6 +356,7 @@ const nbId=t=>(t||"build").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
 
 /* ---------- formulário de criação ---------- */
 let NB_CAT=null, NB_REFRESH=null, NB_IDS=null;
+const nbTem=(t,c,e)=>{ const id=`T${t}_${c}`; return !NB_IDS||(NB_IDS.has(id)&&(!e||!!NB_IDS.get(id))); };   // a peça existe nesse tier e aceita o encanto?
 const NB_FILTER={ t:r=>r[1]==="gathering"&&/_TOOL_/.test(r[0]), gh:r=>r[1]==="gathering"&&/_HEAD_GATHERER_/.test(r[0]), ga:r=>r[1]==="gathering"&&/_ARMOR_GATHERER_/.test(r[0]), gs:r=>r[1]==="gathering"&&/_SHOES_GATHERER_/.test(r[0]), gk:r=>r[1]==="gathering"&&/_BACKPACK_GATHERER_/.test(r[0]), gb:r=>r[1]==="bags", m:r=>r[1]==="mounts",
   /* itens de coleta entram nas peças a que pertencem: ferramenta = arma, chapéu/traje/botas = elmo/peito/botas, mochila = capa */
   w:r=>r[1]==="weapons"||(r[1]==="gathering"&&/_TOOL_/.test(r[0])), o:r=>r[1]==="offhands", h:r=>r[1]==="head"||(r[1]==="gathering"&&/_HEAD_GATHERER_/.test(r[0])), a:r=>r[1]==="armors"||(r[1]==="gathering"&&/_ARMOR_GATHERER_/.test(r[0])), s:r=>r[1]==="shoes"||(r[1]==="gathering"&&/_SHOES_GATHERER_/.test(r[0])), c:r=>(r[1]==="capes"&&r[2]!=="other")||(r[1]==="gathering"&&/_BACKPACK_GATHERER_/.test(r[0])), p:r=>r[1]==="consumables"&&r[2]==="potions", f:r=>(r[1]==="consumables"&&r[2]==="food")||(r[1]==="crafting"&&r[2]==="fish") };
@@ -417,31 +418,32 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       const w1=s&&cs===1&&!sel[s]&&!(s==="o"&&is2h(0))&&SETS[0].sel[s];
       if(w1){ const tr=el("button",{type:"button",class:"kx-c nb-cell nb-trocar",title:"Trocar no Set 2: "+lab.toLowerCase()}), im=fullImg(w1,"nico kx-big"); if(im) tr.append(im);
         const l=(SETS[0].sk[s]||[]).filter(Boolean), auto=!!CONS_LAB[s]&&CONS_RE.test((idInfo(w1)||{}).c||"");
-        if(l.length||auto){ const ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); if(auto){ const bdg=consImg(w1,"kx-sm nb-consi"); if(bdg) ov.append(bdg); } else l.forEach(v=>ov.append(spellImg(v,"kx-sm"))); tr.append(ov); }
+        if(l.length||auto){ const ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); if(auto){ const bdg=consImg(w1,"kx-sm nb-consi"); if(bdg) ov.append(bdg); } else l.forEach(v=>ov.append(spellImg(v,"kx-sm",()=>({id:w1,q:QS[s]||1})))); tr.append(ov); }
         tr.append(el("span",{class:"nb-lk",text:"Trocar"})); tr.addEventListener("click",()=>openPick(s,lab)); grid.append(tr); return; }
       const cell=el("button",{type:"button",class:"kx-c nb-cell"+(s?"":" vazio")+(s&&!sel[s]?" nb-add":"")}); if(!s){ grid.append(cell); cell.disabled=true; return; }
       cell.title=lab;
       if(sel[s]){ const im=fullImg(sel[s],"nico kx-big"); if(im) cell.append(im);
         const auto=!!CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"");
         if(auto){ const ov=el("div",{class:"kx-ov"}), bdg=consImg(sel[s],"kx-sm nb-consi"); if(bdg){ ov.append(bdg); cell.append(ov); } }
-        else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=nSk(s), ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm")); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
+        else if(["w","h","a","s"].includes(s)&&spellOpts(s,sel[s]).some(x=>x.length)){ const n=nSk(s), ov=el("div",{class:"kx-ov"+(s==="w"?" kx-left":"")}); for(let i=0;i<n;i++){ const v=(sk[s]||[])[i]; if(v) ov.append(spellImg(v,"kx-sm",()=>({id:sel[s],q:QS[s]||1}))); else ov.append(el("span",{class:"nb-spph",text:"+",title:posLab(s,i)})); } cell.append(ov); } }
       else cell.append(el("span",{class:"nb-plus",text:"+"}),el("small",{text:lab}));
       if(sel[s]){ const volta=cs===1&&!!SETS[0].sel[s]&&!(s==="o"&&is2h(0)), rt=volta?"Voltar para a peça do Set 1":"Remover "+lab.toLowerCase(), x=el("span",{class:"nb-x",role:"button",tabindex:"0",title:rt,"aria-label":rt,text:"✕"});
         const rm=ev=>{ ev.stopPropagation(); ev.preventDefault(); delete sel[s]; delete sk[s]; if(curPick&&curPick[0]===s){ curPick=null; pick.textContent=""; } draw(); };
         x.addEventListener("click",rm); x.addEventListener("keydown",ev=>{ if(ev.key==="Enter"||ev.key===" ") rm(ev); }); cell.append(x); }
       cell.addEventListener("click",()=>openPick(s,lab)); grid.append(cell); }); drawSets(); drawEx(); drawQ(); };
   /* qualidade de cada peça de equipamento (vale para os dois sets); "todas" aplica a todas de uma vez */
+  let skRedraw=null;   // refaz os números das habilidades abertas quando muda a qualidade ou o encanto
   const drawQ=()=>{ qBox.textContent=""; const idQ=pecaDe, ks=["w","o","h","a","s","c"].filter(idQ); if(!ks.length) return;
     qBox.append(el("h4",{text:"Qualidade e encantamento das peças"}),el("p",{class:"muted small",text:"Qualidade (quadradinhos, cor da borda): Normal por padrão; muda o IP e o que vai ao Albion ao copiar. Encantamento (bolinhas .0 a .4): troca o encanto da peça escolhida."}));
-    if(!NB_IDS&&NB_CAT) NB_IDS=new Set(NB_CAT.i.map(r=>r[0]));
-    const enOf=k=>(idInfo(idQ(k))||{e:0}).e, hasEn=(k,e)=>{ const m=idInfo(idQ(k)); return !!m&&(!NB_IDS||NB_IDS.has(`T${m.t}_${m.c}${e?"@"+e:""}`)); };
+    if(!NB_IDS&&NB_CAT) NB_IDS=new Map(NB_CAT.i.map(r=>[r[0],r[4]]));   /* o catálogo traz a peça sem o @ e diz se ela aceita encanto */
+    const enOf=k=>(idInfo(idQ(k))||{e:0}).e, hasEn=(k,e)=>{ const m=idInfo(idQ(k)); return !!m&&nbTem(m.t,m.c,e); };
     const setEn=(k,e)=>{ if(!hasEn(k,e)) return false; SETS.forEach(st=>{ const m=idInfo(st.sel[k]); if(m) st.sel[k]=`T${m.t}_${m.c}${e?"@"+e:""}`; }); return true; };
     const offUnavail=(g,ks)=>{ [...g.querySelectorAll(".ep-d")].forEach((bt,e)=>{ if(!ks.some(k=>hasEn(k,e))){ bt.disabled=true; bt.title="Sem esse encantamento nesta peça"; } }); };
-    const all0=el("div",{class:"nb-qr nb-qa"}); const eAll=ePick(ks.every(k=>enOf(k)===enOf(ks[0]))?enOf(ks[0]):-1,"Encantamento de todas as peças",e=>{ if(e<0) e=0; ks.forEach(k=>setEn(k,e)); draw(); });
+    const all0=el("div",{class:"nb-qr nb-qa"}); const eAll=ePick(ks.every(k=>enOf(k)===enOf(ks[0]))?enOf(ks[0]):-1,"Encantamento de todas as peças",e=>{ if(e<0) e=0; ks.forEach(k=>setEn(k,e)); draw(); if(skRedraw) skRedraw(); });
     offUnavail(eAll,ks); all0.append(el("b",{text:"Encantamento de todas"}),eAll); qBox.append(all0);
-    const rows=[]; const all=el("div",{class:"nb-qr nb-qa"}); const apick=qPick(ks.every(k=>(QS[k]||1)===(QS[ks[0]]||1))?(QS[ks[0]]||1):1,"Qualidade de todas as peças",q=>{ ks.forEach(k=>{ QS[k]=q; }); rows.forEach(([k,x])=>{ x.value=String(q); }); });
+    const rows=[]; const all=el("div",{class:"nb-qr nb-qa"}); const apick=qPick(ks.every(k=>(QS[k]||1)===(QS[ks[0]]||1))?(QS[ks[0]]||1):1,"Qualidade de todas as peças",q=>{ ks.forEach(k=>{ QS[k]=q; }); rows.forEach(([k,x])=>{ x.value=String(q); }); if(skRedraw) skRedraw(); });
     all.append(el("b",{text:"Todas as peças"}),apick); qBox.append(all);
-    ks.forEach(k=>{ const id=idQ(k), i=idInfo(id)||{c:""}; const r=el("div",{class:"nb-qr"}); const im=fullImg(id,"nico nb-qi",QS[k]||1); const x=qPick(QS[k]||1,"Qualidade: "+itemNome(i.c),q=>{ QS[k]=q; if(im&&im._q) im._q(q); }); rows.push([k,x]); const ex=ePick(enOf(k),"Encantamento: "+itemNome(i.c),e=>{ if(e<0) e=0; setEn(k,e); draw(); }); offUnavail(ex,[k]); if(im) r.append(im); r.append(el("span",{class:"nb-qn",text:itemNome(i.c)}),x,ex); qBox.append(r); }); };
+    ks.forEach(k=>{ const id=idQ(k), i=idInfo(id)||{c:""}; const r=el("div",{class:"nb-qr"}); const im=fullImg(id,"nico nb-qi",QS[k]||1); const x=qPick(QS[k]||1,"Qualidade: "+itemNome(i.c),q=>{ QS[k]=q; if(im&&im._q) im._q(q); if(skRedraw) skRedraw(); }); rows.push([k,x]); const ex=ePick(enOf(k),"Encantamento: "+itemNome(i.c),e=>{ if(e<0) e=0; setEn(k,e); draw(); if(skRedraw) skRedraw(); }); offUnavail(ex,[k]); if(im) r.append(im); r.append(el("span",{class:"nb-qn",text:itemNome(i.c)}),x,ex); qBox.append(r); }); };
   /* coleta e extras: ferramenta, set de coleta, bolsa e montaria (iguais nos dois sets; edite no Set 1) */
   const drawEx=()=>{ exBox.textContent=""; exBox.append(el("h4",{text:"Extras"}),el("p",{class:"muted small",text:cs===1?"Iguais ao Set 1.":"Bolsa e montaria. São as mesmas nos dois sets."}));
     const row=el("div",{class:"nb-exg"}); NB_EXTRAS.forEach(([x,lab])=>{ const id=SETS[0].sel[x]; const c=el("button",{type:"button",class:"nb-xc"+(id?" on":"")+(cs===1?" nb-lock2":""),title:lab,disabled:cs===1});
@@ -450,9 +452,17 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       c.addEventListener("click",()=>openPick(x,lab)); row.append(c); }); exBox.append(row); };
   const openPick=(s,lab)=>{ curPick=[s,lab]; pick.textContent=""; if(matchMedia("(max-width:1100px)").matches) pick.scrollIntoView({block:"nearest",behavior:"smooth"}); const q=el("input",{type:"search",placeholder:`Buscar ${lab.toLowerCase()}…`}), t=el("select",{"aria-label":"Tier"}), e=el("select",{"aria-label":"Encantamento"}), res=el("div",{class:"nb-res"}), spk=el("div",{class:"nb-sk"});
     (["p","f"].includes(s)?[1,2,3,4,5,6,7,8]:[2,3,4,5,6,7,8]).forEach(n=>t.append(el("option",{value:n,text:"T"+n}))); t.value="8"; (["p","f"].includes(s)?[0,1,2,3]:[0,1,2,3,4]).forEach(n=>e.append(el("option",{value:n,text:n?"."+n:"sem encanto"})));
+    { const m=idInfo(sel[s]); if(m){ t.value=String(m.t); e.value=String(m.e); } }
     const head=el("div",{class:"nb-ph"}); head.append(el("b",{text:lab}),q,t,e); if(sel[s]){ const cl=el("button",{type:"button",class:"bc-more",text:"Remover peça"}); cl.addEventListener("click",()=>{ delete sel[s]; delete sk[s]; pick.textContent=""; draw(); }); head.append(cl); }
     const ok=el("button",{type:"button",class:"bc-more",text:"Fechar"}); ok.addEventListener("click",()=>{ pick.textContent=""; }); head.append(ok); pick.append(head,res,spk);
-    const drawSk=()=>{ spk.textContent=""; if(!sel[s]) return;
+    /* tier e encanto da peça escolhida: os números das habilidades acompanham */
+    const barraTier=()=>{ const m=idInfo(sel[s]), tem=(n,x)=>nbTem(n,m.c,x), bar=el("div",{class:"nb-tv"});
+      const por=(n,x)=>{ sel[s]=`T${n}_${m.c}${x&&tem(n,x)?"@"+x:""}`; t.value=String(n); e.value=String(idInfo(sel[s]).e); show(); draw(); drawSk(); };
+      const g=el("div",{class:"seg nb-tvt",role:"group","aria-label":"Tier da peça"}); segButtons(g,[4,5,6,7,8].filter(n=>n===m.t||tem(n,0)).map(n=>[n,"T"+n]),m.t,n=>por(+n,m.e));
+      const ep=ePick(m.e,"Encantamento da peça",x=>por(m.t,Math.max(0,x))); [...ep.querySelectorAll(".ep-d")].forEach((b,x)=>{ if(!tem(m.t,x)) b.disabled=true; });
+      bar.append(el("span",{class:"small",text:"Tier e encanto da peça"}),g,ep); return bar; };
+    const notaIP=()=>{ const m=idInfo(sel[s]), q=QS[s]||1, x=skIP(sel[s],q); return el("p",{class:"muted small nb-base",role:"status",text:`Valores para T${m.t}${m.e?"."+m.e:""}, qualidade ${QNAME[q]}: IP ${x.ip}${x.ficha?`, com ${x.ficha} da sua ficha`:", sem especialização"}. Bônus de outras peças, comida e poção não entram.`}); };
+    const drawSk=()=>{ skRedraw=drawSk; spk.textContent=""; if(!sel[s]) return;
       /* poção, comida e capa: o efeito vem junto com o item e não é escolhido */
       if(CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"")){
         const auto=el("div",{class:"nb-autosk"});
@@ -462,15 +472,15 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         const id=sel[s]; consInfoWait(id,x=>{ if(curPick&&curPick[0]===s&&sel[s]===id){ nm.textContent=x.partes[0]?x.partes[0].split("\n")[0]:x.nome; ds.textContent=x.txt||"Sem habilidade neste item."; } });
         return; }
       if(!["w","h","a","s"].includes(s)) return; const o=spellOpts(s,sel[s]); if(!o.some(x=>x.length)){ if(!/GATHERER|_TOOL_/.test(sel[s])) spk.append(el("p",{class:"muted small",text:"Não tenho a lista de habilidades desta peça."})); return; }
-      const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); esc.append(el("p",{class:"muted small nb-base",text:"Números base do jogo. Dano e cura aumentam com o IP da peça. Resistência aparece em número, sem %, como o jogo escreve."})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
+      const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); esc.append(barraTier(),notaIP()); cols.append(esc); spk.append(cols); const pc={id:sel[s],q:QS[s]||1}, fx=s==="w"&&formaBox(sel[s],pc); if(fx){ cols.classList.add("tem"); cols.append(fx); }
       /* o E da arma vem primeiro e já marcado: aparece assim que a arma é escolhida, sem rolar até ele */
       const ord=s==="w"&&(o[2]||[]).length?[2,0,1,3]:o.map((_,i)=>i);
       ord.forEach(i=>{ const list=o[i]||[]; if(!list.length) return; const eE=s==="w"&&i===2, grp=el("div",{class:"nb-skg"+(eE?" nb-ske":""),"data-i":i});
         const h=el("h5",{class:"nb-skl",text:eE?"E da arma":posLab(s,i)+(s==="w"&&i<3?" (habilidade "+(i+1)+")":"")}); if(eE) h.append(el("span",{class:"nb-skja",text:"já marcado"})); grp.append(h);
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const on=(sk[s]||[])[i]===v;
           const b=el(eE?"div":"button",eE?{class:"nb-skcard on",title:"Cada arma tem um só E, ele vem com ela"}:{type:"button",class:"nb-skcard"+(on?" on":""),"aria-pressed":String(on)});
-          const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm"));
-          const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:spellName(v)}),el("small",{text:spellDesc(v)})); b.append(ic,tx);
+          const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm",pc));
+          const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:spellName(v)}),el("small",{text:spellDesc(v,pc)})); b.append(ic,tx);
           if(!eE) b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=on?undefined:v; draw(); drawSk(); });
           cards.append(b); });
         grp.append(cards); esc.append(grp); }); };

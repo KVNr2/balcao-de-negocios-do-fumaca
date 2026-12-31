@@ -469,7 +469,7 @@ async function renderMU(){ if(partesFaltam("t-matchup")) return;
     const card=el("article",{class:"mu mu-c"+(hi&&good.length?" mine":""),tabIndex:0,role:"button","aria-label":`Abrir a ficha de ${nm(m.w)}`});
     const head=()=>{ const hd=el("div",{class:"mu-hd"}); const wi=m.code?zimg(m.code,8,0,"mu-wi"):null; if(wi){ wi.alt=nm(m.w); wi.title=nm(m.w); hd.append(wi); }
       hd.append(el("h3",{},document.createTextNode(nm(m.w)),el("small",{text:LINE_NAME[m.l]||""})));
-      if(m.sp&&m.sp.length){ const sk=el("div",{class:"mu-sks",title:"Habilidades mais usadas nas builds com esta arma"}); m.sp.forEach((id,i)=>{ const b=el("span",{class:"mu-sk"+(i===3?" pas":"")}); b.append(spellImg(id,"mu-sp"),el("i",{text:["Q","W","E","P"][i]||""})); sk.append(b); }); hd.append(sk); }
+      if(m.sp&&m.sp.length){ const sk=el("div",{class:"mu-sks",title:"Habilidades mais usadas nas builds com esta arma"}); m.sp.forEach((id,i)=>{ const b=el("span",{class:"mu-sk"+(i===3?" pas":"")}); b.append(spellImg(id,"mu-sp","T8_"+m.code),el("i",{text:["Q","W","E","P"][i]||""})); sk.append(b); }); hd.append(sk); }
       return hd; };
     card.append(head());
     const dl=el("dl"); const row=(t,d,cls)=>{ if(!d) return; const dd=el("dd",{class:cls||""}); dd.append(muTexto(d)); dl.append(el("dt",{text:t}),dd); };

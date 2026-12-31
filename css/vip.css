@@ -2537,3 +2537,5 @@ textarea.aj-c{resize:vertical}.aj-c::placeholder{color:var(--smoke)}
 .bg-n{color:var(--smoke);font-variant-numeric:tabular-nums}.bg-t{overflow-wrap:anywhere}.bg-s{font-size:14px;color:var(--saffron)}.bg-s.resolvido{color:var(--c-gain)}.bg-s.descartado{color:var(--smoke)}
 @media (max-width:640px){.aj-2{grid-template-columns:1fr}.pg-linha{flex-direction:column}.bg-lista li{grid-template-columns:auto 1fr auto}.bg-lista li>.tiny{display:none}.pg-chip{min-height:40px}}
 @media (pointer:coarse){.bg-solta b+span{display:none}}
+/* tier e encanto da peça, junto das habilidades */
+.nb-tv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 4px}.nb-tv .ep{margin:0}.nb-tv .ep-n{min-width:0}.nb-tvt button{min-width:44px}

@@ -269,9 +269,27 @@ const SPELL = id => `https://render.albiononline.com/v1/spell/${id}.png`;
 let SKS=null, SKS_P=null; const skLoad=()=>SKS_P||(SKS_P=need("skills").then(d=>{ SKS=d; return d; }).catch(()=>null));
 const spellName=id=>{ const v=SKS&&SKS.s[id]; if(v) return LANG==="en"?v[2]:v[0];
   return id.replace(/^PASSIVE_/,"").replace(/_/g," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()); };   /* sem tradução: ao menos o ID vira um nome legível */
-const spellDesc=id=>{ const v=SKS&&SKS.s[id]; return (v&&(LANG==="en"?v[3]:v[1]))||""; };
-function spellTip(im,id){ const set=()=>{ const d=spellDesc(id); im.title=spellName(id)+(d?"\n\n"+d:""); }; set(); im.addEventListener("mouseenter",set); if(!SKS) skLoad().then(set); }
-function spellImg(id,cls){ const im=el("img",{class:(cls||"kx-sp")+" kx-spell",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; spellTip(im,id);
+/* ===== números da descrição por tier =====
+   data/skills.json traz {d80} dano, escudo e energia, {c50} cura, {r0.15} resistência, {t1.43} segundos de controle, {m9} metros de empurrão e {k0.3} carga.
+   A conta é a do jogo (gamedata.json: AbilityPowerProgression e ItemPowerProgression), com o IP da peça:
+   força = poder de habilidade ÷ 100 × 1,0918^(IP÷100) (1,0825 nas armas de uma mão)
+   dano = base × força · cura = base × força^0,663445601 · resistência = 200 × base × força^0,336554399 · carga = 25 × base × (força^2,264101591 − 1)
+   controle = base × poder ÷ 100 × 1,0564^(IP÷100) (1,0474 em uma mão) × 0,7. Porcentagem, contagem, raio e recarga não mudam com o IP. */
+const skDonoM=()=>skDonoM.m||(skDonoM.m=(()=>{ const m={}; for(const [c,g] of Object.entries(SKS.i)) g.flat().forEach(s=>{ m[s]=m[s]||"T8_"+c; }); for(const [c,g] of Object.entries(SKS.t||{})) g.forEach(s=>{ m[s]=m[s]||"T8_"+c; }); return m; })());
+function skIP(id,q){ const m=idInfo(id); if(!m) return null; const fx=SKS&&SKS.ip&&SKS.ip[`T${m.t}_${m.c}`], qb=(typeof IP_QUAL!=="undefined"&&IP_QUAL[q||1])||0; if(fx) return {ip:fx+100*m.e+qb,ficha:0};
+  const r=typeof ipItem==="function"&&SPECS?ipItem(id):null; return r?{ip:r.ip+qb,ficha:r.ip-r.base}:{ip:100*m.t+300+100*m.e+qb,ficha:0}; }
+function skConta(cod,ip){ const [ap,um]=(SKS&&SKS.f&&SKS.f[cod])||[100,0], n=ip/100, P=ap/100*Math.pow(um?1.0825:1.0918,n), C=ap/100*Math.pow(um?1.0474:1.0564,n)*.7;
+  return {d:v=>v*P,c:v=>v*Math.pow(P,.663445601),r:v=>200*v*Math.pow(P,.336554399),k:v=>25*v*(Math.pow(P,2.264101591)-1),t:v=>v*C,m:v=>v*C}; }
+/* peça da descrição: {id,q}, só o id, ou uma função que devolve um dos dois; sem peça vale um item T8 que tem a habilidade */
+const skPeca=(id,pc)=>{ pc=typeof pc==="function"?pc():pc; pc=typeof pc==="string"?{id:pc}:pc; return pc&&pc.id?pc:{id:SKS&&skDonoM()[id]||"",q:1}; };
+const spellDesc=(id,pc)=>{ const v=SKS&&SKS.s[id], tx=(v&&(LANG==="en"?v[3]:v[1]))||""; if(!tx.includes("{")) return tx;
+  pc=skPeca(id,pc); const x=skIP(pc.id,pc.q); if(!x) return tx.replace(/\{\w([\d.]+)\}/g,"?"); const F=skConta(idInfo(pc.id).c,x.ip);
+  return tx.replace(/\{([dcrktm])([\d.]+)\}/g,(_,k,b)=>{ const n=F[k](+b), s=k==="t"||k==="m"?String(+n.toFixed(2)):n<10&&k==="d"?String(+n.toFixed(1)):String(Math.round(n+1e-9)); return (LANG==="en"?s:s.replace(".",","))+(k==="t"?" s":k==="m"?" m":""); }); };
+const skTemConta=id=>{ const v=SKS&&SKS.s[id]; return !!v&&v[1].includes("{"); };
+/* "T8.1, Obra-prima, IP 1300 (com a sua ficha)" */
+function skDe(id,pc){ pc=skPeca(id,pc); const m=idInfo(pc.id), x=m&&skIP(pc.id,pc.q); return x?`T${m.t}${m.e?"."+m.e:""}${pc.q>1?", "+QNAME[pc.q]:""}, IP ${x.ip}${x.ficha?" (com a sua ficha)":""}`:""; }
+function spellTip(im,id,pc){ const set=()=>{ const d=spellDesc(id,pc), de=d&&skTemConta(id)&&skDe(id,pc); im.title=spellName(id)+(d?"\n\n"+d:"")+(de?"\n\nValores para "+de:""); }; set(); im.addEventListener("mouseenter",set); if(!SKS) skLoad().then(set); }
+function spellImg(id,cls,pc){ const im=el("img",{class:(cls||"kx-sp")+" kx-spell",alt:"",loading:"lazy",decoding:"async"}); im.referrerPolicy="no-referrer"; spellTip(im,id,pc);
   /* primeiro o arquivo local (icons/spells/ID.png, baixado pelo script), depois o render oficial do jogo */
   const fontes=[`icons/spells/${id}.png`,SPELL(id)]; let i=0; im.onerror=()=>{ if(++i<fontes.length) im.src=fontes[i]; else im.remove(); }; im.src=fontes[0]; return im; }
 /* rótulo de texto: corrige sozinho quando o dicionário de skills chega depois da renderização */
@@ -348,9 +366,9 @@ const armaBate=(sel,cs)=>!sel.length||cs.some(c=>sel.includes(c)||!!W2LINE&&sel.
 /* ===== metamorfos: habilidades fixas da forma (data/skills.json, "t"): Q, W, E de voltar e passiva ===== */
 const formaDe=id=>(SKS&&SKS.t&&SKS.t[semTier(id)])||null;
 const formaNome=id=>{ const e=((SKS.i[semTier(id)]||[])[2]||[])[0]; return e?spellName(e).replace(/^.*?\s-\s/,"").replace(/ Transformation$/,""):""; };
-function formaBox(id){ const f=formaDe(id); if(!f) return null; const cx=el("section",{class:"forma-fx","aria-label":"Habilidades depois da transformação"});
+function formaBox(id,pc){ const f=formaDe(id); pc=pc||id; if(!f) return null; const cx=el("section",{class:"forma-fx","aria-label":"Habilidades depois da transformação"});
   cx.append(el("b",{class:"forma-t",text:"Transformado: "+formaNome(id)}),el("p",{class:"muted tiny",text:"Fixas desta arma, não dá para trocar. Toque numa para ler."}));
-  const g=el("div",{class:"forma-g",role:"list"}); f.forEach((x,i)=>{ if(!x) return; const c=el("details",{class:"forma-s",role:"listitem"}), r=el("summary"), t=el("span",{class:"forma-x"}); t.append(el("small",{text:skLab("w",i)}),el("b",{text:spellName(x)})); r.append(spellImg(x,"forma-i"),t); c.append(r,el("p",{class:"forma-d",text:spellDesc(x)})); g.append(c); }); cx.append(g); return cx; }
+  const g=el("div",{class:"forma-g",role:"list"}); f.forEach((x,i)=>{ if(!x) return; const c=el("details",{class:"forma-s",role:"listitem"}), r=el("summary"), t=el("span",{class:"forma-x"}); t.append(el("small",{text:skLab("w",i)}),el("b",{text:spellName(x)})); r.append(spellImg(x,"forma-i",pc),t); const d=el("p",{class:"forma-d",text:spellDesc(x,pc)}); c.addEventListener("toggle",()=>{ d.textContent=spellDesc(x,pc); }); c.append(r,d); g.append(c); }); cx.append(g); return cx; }
 const SLOT_N={w:"Arma",w2:"Arma alternativa",o:"Mão secundária",h:"Elmo",a:"Peito",s:"Botas",c:"Capa",p:"Poção",f:"Comida",gb:"Bolsa",m:"Montaria"};
 /* rótulo da habilidade: pelo id quando dá (armadura de placa tem 3: R, Passiva e a passiva própria de placa) */
 const skLab=(k,i,n,id)=>{ if(k==="w"||k==="w2") return ["Q","W","E","Passiva"][i]||`Q${i+1}`;
@@ -362,11 +380,11 @@ const armaE=id=>{ const o=SKS&&SKS.i[semTier(id)]; return (o&&o[2]&&o[2][0])||""
 const skArma=(id,l)=>{ l=[].concat(l||[]); const o=SKS&&SKS.i[semTier(id)]; if(!o) return l; const p=[];
   l.forEach((v,i)=>{ if(!v) return; const k=o.findIndex(x=>x.includes(v)); p[k<0?i:k]=v; }); const e=armaE(id); if(e) p[2]=e; return Array.from(p,v=>v||""); };
 function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return skArma([b[k]].flat()[0],s[k]); const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
-function skillCell(id,lab){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i"),el("small",{text:lab}),spellLabel(id)); return c; }
-function skillGrid(ids,k,sug){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-sug":""),role:"list"}), n=ids.length;
+function skillCell(id,lab,pc){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i",pc),el("small",{text:lab}),spellLabel(id)); return c; }
+function skillGrid(ids,k,sug,pc){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-sug":""),role:"list"}), n=ids.length;
   if(!n&&!sug) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."}));
   else (n?ids:Array(k==="w"?4:2).fill(null)).forEach((x,i)=>{ const lab=skLab(k,i,n||(k==="w"?4:2),x);
-    if(x) g.append(skillCell(x,lab));
+    if(x) g.append(skillCell(x,lab,pc));
     else if(sug){ const c=el("div",{class:"kx-sk kx-sk-q",role:"listitem",title:"O killboard não informa as habilidades usadas; não há sugestão para esta posição."}); c.append(el("span",{class:"kx-sk-qi",text:"?"}),el("small",{text:lab})); g.append(c); }
   }); return g; }
 /* carregamento do Albion (Loadouts > Colar texto): JSON no mesmo formato que o jogo gera em "Copiar como texto" */
@@ -544,6 +562,8 @@ function kbPanel(b){
   const idsOf=k=>[].concat(k==="w"?[b.w,b.w2].flat():k==="gb"?[b.x&&b.x.gb]:(b[k]||[])).filter(Boolean);
   const curId=k=>{ const a=idsOf(k); if(k==="o"&&/^T\d_2H_/.test(curId("w")||"")) return null; return k==="w"||k==="gb"?a[set()]||a[0]||null:pecaDo(b[k],set())||null; };   /* com 2 mãos no set aberto, não há secundária */
   const sksOf=k=>b._pvSug?(pvSugSkills(b,k,curId(k))||[]):bSkills(b,k==="w"&&set()&&b.w2?"w2":k,set()&&[].concat(b[k]||[])[1]?1:0);   /* peça igual nos dois sets: vale a skill do Set 1 */
+  /* peça como ela vale agora (tier equivalente, encanto e qualidade escolhidos), para os números das habilidades */
+  const pecaAgora=k=>{ let id=curId(k); if(!id) return null; const cs=b._costSel&&b._costSel[k], ov=bEff(b,k,id,b._tier||0); if(ov) id=ov; else if(cs&&cs.from===id) id=cs.id; else if(b._tier) id=albionEquiv(id,b._tier).id; return {id,q:bQf(b)(k)||1}; };
   const KEYS=["w","o","h","a","s","c","f","p","gb"];
 
   /* esquerda: quadro de equipamento clicável, como no site de exemplo */
@@ -570,7 +590,7 @@ function kbPanel(b){
         bt.append(cell);
         const ab=el("span",{class:"kb-abil"});
         if(id&&CONS_RE.test((info||{}).c||"")){ const ci=consImg(id,"kb-spi kb-cosi"); if(ci) ab.append(ci); }
-        else if(id) sksOf(k).forEach(x=>{ if(x) ab.append(spellImg(x,"kb-spi")); });
+        else if(id) sksOf(k).forEach(x=>{ if(x) ab.append(spellImg(x,"kb-spi",()=>pecaAgora(k))); });
         bt.append(ab);
         bt.title=`${SLOT_N[k]||k}: ${info?itemNome(info.c)+(info.t?` · T${info.t}${info.e?"."+info.e:""}`:""):two?"presa pela arma de duas mãos":"vazio"}`;
         if(id) bt.addEventListener("click",()=>{ b._kxSel=k; draw(); }); else bt.disabled=true;
@@ -597,10 +617,10 @@ function kbPanel(b){
       if(out.length){ const al=el("div",{class:"kb-alts"}); al.append(el("span",{class:"kx-slotlab",text:"Trocas: "}));
         out.forEach(x=>{ const ii=idInfo(x), im=fullImg(x,"nico kb-alti"); if(im){ im.title=ii?itemNome(ii.c):x; al.append(im); } }); pick.append(al); }
     }
-    const sg=skillGrid(sksOf(k),k,!!b._pvSug&&!(pid&&CONS_RE.test((pi||{}).c||"")));
+    const sg=skillGrid(sksOf(k),k,!!b._pvSug&&!(pid&&CONS_RE.test((pi||{}).c||"")),()=>pecaAgora(k));
     if(pid&&CONS_RE.test((pi||{}).c||"")){ sg.textContent=""; sg.append(consSkillCell(pid,k)); }
     { const cx=el("div",{class:"forma-dois"}); cx.append(sg); pick.append(cx);
-      if(k==="w"&&/SHAPESHIFTER/.test(pid||"")) skLoad().then(()=>{ const f=formaBox(pid); if(f){ cx.classList.add("tem"); cx.append(f); } }); }
+      if(k==="w"&&/SHAPESHIFTER/.test(pid||"")) skLoad().then(()=>{ const f=formaBox(pid,()=>pecaAgora("w")); if(f){ cx.classList.add("tem"); cx.append(f); } }); }
     if(b._pvSug&&(!b._simples||sksOf(k).some(Boolean))) pick.append(el("p",{class:"kb-aviso muted tiny",text:b._simples?"Sugestão: são as skills mais usadas com este item nas builds da comunidade. A luta não informa as skills.":"Sugestão: o killboard não informa as habilidades usadas em cada luta. Estas são as mais usadas com este item nas builds da comunidade e não refletem a build real."}));
     dyn.append(pick);
 
