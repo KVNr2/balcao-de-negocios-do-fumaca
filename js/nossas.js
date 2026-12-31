@@ -462,7 +462,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         const id=sel[s]; consInfoWait(id,x=>{ if(curPick&&curPick[0]===s&&sel[s]===id){ nm.textContent=x.partes[0]?x.partes[0].split("\n")[0]:x.nome; ds.textContent=x.txt||"Sem habilidade neste item."; } });
         return; }
       if(!["w","h","a","s"].includes(s)) return; const o=spellOpts(s,sel[s]); if(!o.some(x=>x.length)){ if(!/GATHERER|_TOOL_/.test(sel[s])) spk.append(el("p",{class:"muted small",text:"Não tenho a lista de habilidades desta peça."})); return; }
-      const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); esc.append(el("p",{class:"muted small nb-base",text:"Números base do jogo. Dano e cura aumentam com o IP da peça."})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
+      const cols=el("div",{class:"forma-dois"}), esc=el("div",{class:"forma-esc"}); esc.append(el("b",{class:"small",text:"Escolha as habilidades"})); esc.append(el("p",{class:"muted small nb-base",text:"Números base do jogo. Dano e cura aumentam com o IP da peça. Resistência aparece em número, sem %, como o jogo escreve."})); cols.append(esc); spk.append(cols); const fx=s==="w"&&formaBox(sel[s]); if(fx){ cols.classList.add("tem"); cols.append(fx); }
       /* o E da arma vem primeiro e já marcado: aparece assim que a arma é escolhida, sem rolar até ele */
       const ord=s==="w"&&(o[2]||[]).length?[2,0,1,3]:o.map((_,i)=>i);
       ord.forEach(i=>{ const list=o[i]||[]; if(!list.length) return; const eE=s==="w"&&i===2, grp=el("div",{class:"nb-skg"+(eE?" nb-ske":""),"data-i":i});

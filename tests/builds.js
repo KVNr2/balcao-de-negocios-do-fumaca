@@ -105,7 +105,7 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
   const eSempre = async () => { const p = await abre("builds"), ico = q => p.evaluate(q => [...document.querySelectorAll(q)].map(x => (x.getAttribute("src") || "").split("/").pop().replace(".png", "")), q);
     await p.evaluate(() => { nbSaveMine([{ id: "velha", t: "Velha", w: "T8_MAIN_SWORD", w2: "T8_2H_BOW", h: ["T8_HEAD_LEATHER_SET1"] }]); [...document.querySelectorAll("#subTabs button")].find(x => /Nossas/.test(x.textContent)).click(); }); await esp(900);
     await p.evaluate(() => skLoad()); const E = await p.evaluate(() => ({ esp: armaE("T8_MAIN_SWORD"), arco: armaE("T8_2H_BOW"), todas: Object.keys(SKS.i).filter(k => /^(MAIN|2H)_/.test(k) && !/_TOOL_/.test(k)).every(k => armaE("T8_" + k)) }));
-    const ds = await p.evaluate(() => ({ ruins: Object.entries(SKS.s).filter(([, v]) => /…|\.\.\.|None|[${}[\]]|(^|[^\w])-\d/.test(v[1] + v[3])).map(x => x[0]), fl: SKS.s.POISONARROW[1], n: Object.keys(SKS.s).length }));
+    const ds = await p.evaluate(() => ({ ruins: Object.entries(SKS.s).filter(([, v]) => /…|\.\.\.|None|[${}[\]]|(^|[^\w])-\d|0,\d+ da sua Energia|(Acima|Abaixo|abaixo) de 0,/.test(v[1] + v[3])).map(x => x[0]), fl: SKS.s.POISONARROW[1], n: Object.keys(SKS.s).length }));
     conf("descrições das habilidades com os números do jogo", !ds.ruins.length && ds.n > 500 && /causando 23 de dano físico/.test(ds.fl) && /56 de dano mágico durante 6 s/.test(ds.fl), ds);
     conf("todas as armas têm o seu E", E.todas && E.esp && E.arco, E);
     const v = await p.evaluate(() => { const b = nbMine()[0]; return [bSkills(b, "w"), bSkills(b, "w2")]; }); conf("build salva sem o E mostra o E nos dois sets", v[0][2] === E.esp && v[1][2] === E.arco, v);
