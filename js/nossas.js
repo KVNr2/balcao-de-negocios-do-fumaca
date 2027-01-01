@@ -145,7 +145,7 @@ function nbCard(b){
   nbConts(b).slice(0,3).forEach(k=>meta.append(el("span",{class:"tag",text:k?contName(k):"Outro"}))); if(nbConts(b).length>3) meta.append(el("span",{class:"tag mute",text:"+"+(nbConts(b).length-3)}));
   meta.append(el("span",{class:"tag "+(b.meu?"good":"mute"),text:"por "+(b.meu?"você":b.au||"Balcão do Fumaça")}));
   { const t=gbSpecTag(b); if(t) meta.append(t); const gaps=gbGaps(b); if(gaps.length) meta.append(el("span",{class:"tag bad",text:`Sem spec em ${gaps.join(" e ")}`})); }
-  if(b.w2){ const s2=armasDe(b)[1], so2=nbLine.length&&!armaBate(nbLine,armasDe(b).slice(0,1)); if(s2!==b.wc) meta.append(el("span",{class:"tag"+(so2?" good":" mute"),title:so2?"A arma do filtro está no Set 2 desta build":"Arma da alternativa",text:"Set 2: "+codeName(s2)})); }
+  { const t=swapTag(b,!!b.w2&&nbLine.length&&!armaBate(nbLine,armasDe(b).slice(0,1))); if(t) meta.append(t); }
   if(b.local) meta.append(el("span",{class:"tag bad",text:"Só no seu navegador"}));
   (b.tg||[]).slice(0,3).forEach(t=>meta.append(el("span",{class:"tag mute",text:t}))); mid.append(meta); top.append(mid);
   const ib=albionBadge(b); rt.append(nbVoteBtn(b)); top.append(rt); card.append(top);
@@ -157,7 +157,7 @@ function nbCard(b){
   if(nbPodeEditar(b)){ const ed=el("button",{type:"button",class:"bc-more",text:"Editar",title:"Você é o autor desta build"}); ed.addEventListener("click",e=>{ e.stopPropagation(); nbForm(nbPreDeBuild(b)); }); act.append(ed); }
   act.append(ib);
   card.append(act); if(!open) gbCardClick(card,()=>{ nbOpen=b.id; nbRender(); });
-  if(open){ card.append(kbPanel(b)); qMoveTop(card); } return card;
+  if(open){ b._swap=1; card.append(kbPanel(b)); qMoveTop(card); } return card;
 }
 /* ---------- composições em "Nossas builds" ---------- */
 function nbCompTexto(c){
@@ -200,7 +200,7 @@ function nbBuildMini(m,c,tags,vaga,voltar){
   else mid.append(el("h4",{text:b.t||b.nome||""}));
   const wn=el("div",{class:"bc-wname"}); wn.append(el("span",{class:"bc-wlabel",text:b.nome||codeName(b.wc||"")}),el("span",{class:"bc-activity",text:contName(b.k)})); mid.append(wn);
   (tags||[]).forEach(t=>meta.append(el("span",{class:"tag"+(t==="Padrão"?" nb-pad":""),text:t})));
-  meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")})); mid.append(meta); top.append(mid);
+  meta.append(el("span",{class:"tag mute",text:"por "+(b.au||"Balcão do Fumaça")})); { const t=swapTag(b); if(t) meta.append(t); } mid.append(meta); top.append(mid);
   card.append(gbStrip(b));
   act.textContent=""; const ver=el("button",{type:"button",class:"bc-more bc-tog",text:"Ver detalhes ▾"}); act.append(ver); card.append(act);
   /* mantém nbView="comp": o detalhe entra no próprio card da composição, com trilha para voltar */
@@ -258,7 +258,7 @@ function nbCompCard(c){
         nbSubVaga=+nbSubBuild.i===nbSubBuild.i?{c:c.id,i:nbSubBuild.i}:null; nbSubBuild=null; nbRender();
         setTimeout(()=>{ const d=document.querySelector("#nbBox .bcard.nb-comp.open"); if(d) d.scrollIntoView({behavior:"smooth",block:"start"}); },60); });
       head.append(back,el("span",{class:"muted",text:"/"}),el("b",{text:subB.t||subB.nome||"Detalhes da build"}));
-      det.append(head,el("p",{class:"small muted",text:"Detalhes da build sem sair da composição."}),kbPanel(subB));
+      det.append(head,el("p",{class:"small muted",text:"Detalhes da build sem sair da composição."}),kbPanel((subB._swap=1,subB._set=0,subB)));   /* aqui não há botões de set: o quadro abre no Set 1, com a faixa do swap */
     } else if(sub){
       /* composição dentro da composição: as opções de uma vaga, com o caminho de volta */
       const head=el("div",{class:"nb-cp-trilha"}); const back=el("button",{type:"button",class:"cc-back",text:`← ${c.t}`});

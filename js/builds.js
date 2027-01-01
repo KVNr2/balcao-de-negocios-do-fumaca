@@ -381,6 +381,24 @@ const armaE=id=>{ const o=SKS&&SKS.i[semTier(id)]; return (o&&o[2]&&o[2][0])||""
 const skArma=(id,l)=>{ l=[].concat(l||[]); const o=SKS&&SKS.i[semTier(id)]; if(!o) return l; const p=[];
   l.forEach((v,i)=>{ if(!v) return; const k=o.findIndex(x=>x.includes(v)); p[k<0?i:k]=v; }); const e=armaE(id); if(e) p[2]=e; return Array.from(p,v=>v||""); };
 function bSkills(b,k,set){ const s=b.sk||{}; if(k==="w"||k==="w2") return skArma([b[k]].flat()[0],s[k]); const v=s[k]; return Array.isArray(v)?(v[set||0]||[]):[]; }
+/* swap = o Set 2 contado do jeito de quem joga: só as peças que mudam na troca, com as habilidades delas. Mesma regra do bot (swapDe em png.ts). */
+function swapDe(b){ const um=v=>[].concat(v||[])[0]||"", w1=um(b.w), w2=um(b.w2), duas=/^T\d_2H_/.test(w2||w1), l=[];
+  for(const k of ["w","o","h","a","s","c","p","f"]){ if(k==="o"&&duas) continue;
+    const a=k==="w"?[w1,w2]:[].concat(b[k]||[]), id=a[1]; if(!id) continue;
+    const sk="whas".includes(k)?bSkills(b,k==="w"?"w2":k,1).filter(Boolean):[];
+    if(id===a[0]&&(!sk.length||sk.join()===bSkills(b,k,0).filter(Boolean).join())) continue;   /* a mesma peça só conta quando as habilidades mudam */
+    l.push({k,id,sk}); }
+  return l.length?{pecas:l,saiSec:duas&&!/^T\d_2H_/.test(w1)&&!!um(b.o)}:null; }
+const swapTexto=s=>{ const n=s.pecas.map((p,i)=>p.k==="w"?codeName(semTier(p.id)):i?SLOT_N[p.k].toLowerCase():SLOT_N[p.k]); return n.length>1?n.slice(0,-1).join(", ")+" e "+n[n.length-1]:n[0]; };
+const swapTag=(b,good)=>{ const s=swapDe(b); return s?el("span",{class:"tag swap"+(good?" good":""),title:good?"A arma do filtro está no swap desta build":"Peças que mudam na troca (Set 2)",text:"Swap: "+swapTexto(s)}):null; };
+function swapBox(b){ const s=swapDe(b); if(!s) return null; const bx=el("section",{class:"kb-swapbox","aria-label":"Swap"}), h=el("div",{class:"kb-swh"});
+  h.append(el("b",{text:"Swap"}),el("span",{text:"Só as peças que mudam. O resto do set fica igual."})); bx.append(h);
+  const g=el("div",{class:"kb-swg",role:"list"}); s.pecas.forEach(({k,id,sk})=>{ const i=idInfo(id)||{c:""}, c=el("div",{class:"kb-swp",role:"listitem"}), im=fullImg(id,"nico kb-swi",bQf(b)(k)), t=el("div",{class:"kb-swt"}), nm=el("b",{text:itemNome(i.c)});
+    if(im) c.append(im); if(CONS_RE.test(i.c)) consName(id,nm); t.append(el("small",{text:SLOT_N[k]}),nm); c.append(t);
+    if(sk.length){ const u=el("ul",{class:"kb-sws"}), todas="w"===k?bSkills(b,"w2"):sk; todas.forEach((x,j)=>{ if(!x) return; const li=el("li"); li.append(spellImg(x,"kb-spi",{id,q:bQf(b)(k)||1}),el("small",{text:skLab(k,j,todas.length,x)}),spellLabel(x)); u.append(li); }); c.append(u); }
+    g.append(c); }); bx.append(g);
+  if(s.saiSec) bx.append(el("p",{class:"kb-swn",text:"A mão secundária sai, porque a arma do swap é de duas mãos."}));
+  return bx; }
 function skillCell(id,lab,pc){ const c=el("div",{class:"kx-sk",role:"listitem"}); c.append(spellImg(id,"kx-sk-i",pc),el("small",{text:lab}),spellLabel(id)); return c; }
 function skillGrid(ids,k,sug,pc){ const g=el("div",{class:"kx-skillgrid"+(sug?" kb-sug":""),role:"list"}), n=ids.length;
   if(!n&&!sug) g.append(el("span",{class:"small muted",text:"Sem habilidades registradas nesta peça."}));
@@ -600,6 +618,7 @@ function kbPanel(b){
       board.append(cg);
     });
     dyn.append(board);
+    if(b._swap&&!set()){ const sw=swapBox(b); if(sw) dyn.append(sw); }   /* com o Set 2 aberto, o próprio quadro já mostra as peças do swap */
     dyn.append(el("p",{class:"kb-hint muted",text:b._simples?"Toque numa peça para ver as habilidades dela.":"Selecione uma peça para ver as habilidades e as trocas."}));
 
     /* painel da peça selecionada */

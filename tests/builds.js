@@ -144,7 +144,26 @@ const falhas = [], ok = [], conf = (n, c, i) => { (c ? ok : falhas).push(n + (c 
     const sg = await p.evaluate(async () => { await pvSkLoad(); return pvSugSkills({}, "w", "T8_MAIN_SWORD"); }); conf("PvP e ZvZ mostram o E da arma", sg && sg[2] === E.esp, sg);
     conf("E sempre marcado, sem erro de script", !p.erros.length, p.erros); await p.context().close(); };
 
+  /* swap (Set 2) em Nossas: a faixa mostra só o que muda, com as skills; build sem swap fica como era */
+  const swap = async () => { for (const cel of [false, true]) { const p = await abre("builds", cel), onde = cel ? "celular" : "computador";
+    await p.evaluate(() => { const base = { w: "T8_MAIN_NATURESTAFF_AVALON", o: ["T8_OFF_HORN_KEEPER"], h: ["T8_HEAD_LEATHER_UNDEAD"], ks: ["bau"], sk: { w: ["SOUL_LINK"], h: [["ARMOR_CD_RESET", "PASSIVE_CD_REDUCTION"]] } };
+      nbSaveMine([{ ...base, id: "sem", t: "Sem swap" }, { ...base, id: "com", t: "Com swap", w2: "T8_2H_HOLYSTAFF_UNDEAD", sk: { ...base.sk, w2: ["GENEROUSHEAL", "HEALINGBEAM", "CELESTIAL_SPHERE", "PASSIVE_HOLY_ASCENDED"] } },
+        { ...base, id: "elmo", t: "Swap de elmo", h: ["T8_HEAD_LEATHER_UNDEAD", "T8_HEAD_CLOTH_SET1"], c: ["", "T8_CAPEITEM_MORGANA"], sk: { ...base.sk, h: [["ARMOR_CD_RESET", "PASSIVE_CD_REDUCTION"], ["ENERGYSHIELD2", "PASSIVE_INCREASED_DAMAGE"]] } },
+        { id: "comp", tipo: "comp", t: "Comp", ks: ["bau"], v: [{ f: "Healer", e: "", g: "p", n: 1, b: [{ ...base, id: "com", t: "Com swap" }] }] }]);
+      [...document.querySelectorAll("#subTabs button")].find(x => /Nossas/.test(x.textContent)).click(); }); await esp(900); await p.evaluate(() => skLoad());
+    const ver = id => p.evaluate(async id => { nbView = "build"; nbOpen = id; nbRender(); await new Promise(f => setTimeout(f, 400)); const c = document.querySelector("#nbBox .bcard.open"), x = c.querySelector(".kb-swapbox"), t = c.querySelector(".tag.swap");
+      return { tag: t && t.textContent, pecas: x && [...x.querySelectorAll(".kb-swt")].map(e => e.innerText.replace(/\n/g, ": ")), sk: x && [...x.querySelectorAll(".kb-sws li")].map(e => e.querySelector("small").textContent + " " + e.querySelector("span").textContent), nota: !!x && !!x.querySelector(".kb-swn"), larg: document.documentElement.scrollWidth }; }, id);
+    const c = await ver("com"), e = await ver("elmo"), s = await ver("sem");
+    conf(`swap no ${onde}: a faixa traz a arma, as quatro habilidades e avisa que a secundária sai`, c.tag === "Swap: Cajado da Redenção" && c.pecas.join() === "Arma: Cajado da Redenção" && c.sk.length === 4 && /^Q /.test(c.sk[0]) && /^Passiva /.test(c.sk[3]) && c.nota, c);
+    conf(`swap no ${onde}: elmo com as habilidades dele e capa que só existe no swap`, e.tag === "Swap: Elmo e capa" && e.pecas.length === 2 && e.sk.length === 2 && /^D /.test(e.sk[0]) && !e.nota, e);
+    conf(`swap no ${onde}: build sem swap não muda`, !s.tag && !s.pecas, s); if (cel) conf("swap no celular não passa da largura da tela", c.larg <= 386 && e.larg <= 386, [c.larg, e.larg]);
+    const st2 = await p.evaluate(async () => { nbOpen = "com"; nbRender(); await new Promise(f => setTimeout(f, 300)); [...document.querySelectorAll("#nbBox .bcard.open .bld-seg button")].find(x => x.textContent === "Set 2").click(); await new Promise(f => setTimeout(f, 300)); return !!document.querySelector("#nbBox .kb-swapbox"); });
+    conf(`swap no ${onde}: com o Set 2 aberto o quadro já mostra as peças, sem faixa repetida`, st2 === false);
+    const cp = await p.evaluate(async () => { nbView = "comp"; nbOpen = "comp"; nbSubBuild = null; nbRender(); await new Promise(f => setTimeout(f, 300)); const t = !!document.querySelector("#nbBox .nb-cp-b .tag.swap"); nbSubBuild = { c: "comp", m: "com" }; nbRender(); await new Promise(f => setTimeout(f, 400)); return [t, document.querySelectorAll("#nbBox .kb-sws li").length, nbJson(NB_ALL.find(x => x.id === "com")).includes("_swap")]; });
+    conf(`swap no ${onde}: dentro da composição também aparece, com as habilidades, e nada da tela é salvo`, JSON.stringify(cp) === "[true,4,false]", cp);
+    conf(`swap no ${onde} sem erro de script`, !p.erros.length, p.erros); await p.context().close(); } };
+
   const pvp = async () => { const p = await abre("pvp", true); await p.evaluate(() => document.querySelector("#pvList .bcard .bc-tog").click()); await esp(1500); const l = await p.evaluate(() => document.documentElement.scrollWidth); conf("PvP no celular não passa da largura da tela", l <= 386, l); await p.context().close(); };
-  await Promise.all([nossas(), posse(), filtro(), filtroBusca(), zvz(), pvp(), eSempre()].map((x, i) => x.catch(e => falhas.push(["Nossas", "Nossas com login", "filtro", "filtro com busca", "ZvZ", "PvP", "E da arma"][i] + " parou: " + e.message))));
+  await Promise.all([nossas(), posse(), filtro(), filtroBusca(), zvz(), pvp(), eSempre(), swap()].map((x, i) => x.catch(e => falhas.push(["Nossas", "Nossas com login", "filtro", "filtro com busca", "ZvZ", "PvP", "E da arma", "swap"][i] + " parou: " + e.message))));
   await b.close(); ok.forEach(x => console.log("ok   " + x)); falhas.forEach(x => console.log("FALHA " + x)); console.log(`\n${ok.length} testes de builds passaram${falhas.length ? ", " + falhas.length + " falharam" : ""}.`); process.exit(falhas.length ? 1 : 0);
 })();
