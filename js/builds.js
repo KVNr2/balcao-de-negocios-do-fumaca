@@ -277,7 +277,8 @@ const spellName=id=>{ const v=SKS&&SKS.s[id]; if(v) return LANG==="en"?v[2]:v[0]
    controle = base × poder ÷ 100 × 1,0564^(IP÷100) (1,0474 em uma mão) × 0,7. Porcentagem, contagem, raio e recarga não mudam com o IP. */
 const skDonoM=()=>skDonoM.m||(skDonoM.m=(()=>{ const m={}; for(const [c,g] of Object.entries(SKS.i)) g.flat().forEach(s=>{ m[s]=m[s]||"T8_"+c; }); for(const [c,g] of Object.entries(SKS.t||{})) g.forEach(s=>{ m[s]=m[s]||"T8_"+c; }); return m; })());
 function skIP(id,q){ const m=idInfo(id); if(!m) return null; const fx=SKS&&SKS.ip&&SKS.ip[`T${m.t}_${m.c}`], qb=(typeof IP_QUAL!=="undefined"&&IP_QUAL[q||1])||0; if(fx) return {ip:fx+100*m.e+qb,ficha:0};
-  const r=typeof ipItem==="function"&&SPECS?ipItem(id):null; return r?{ip:r.ip+qb,ficha:r.ip-r.base}:{ip:100*m.t+300+100*m.e+qb,ficha:0}; }
+  const r=typeof ipItem==="function"&&SPECS?ipItem(id):null; const ex=typeof IS_EXAMPLE!=="undefined"&&IS_EXAMPLE;   /* a ficha de exemplo não é a da pessoa: conta sem especialização */
+  return r?(ex?{ip:r.base+qb,ficha:0}:{ip:r.ip+qb,ficha:r.ip-r.base}):{ip:100*m.t+300+100*m.e+qb,ficha:0}; }
 function skConta(cod,ip){ const [ap,um]=(SKS&&SKS.f&&SKS.f[cod])||[100,0], n=ip/100, P=ap/100*Math.pow(um?1.0825:1.0918,n), C=ap/100*Math.pow(um?1.0474:1.0564,n)*.7;
   return {d:v=>v*P,c:v=>v*Math.pow(P,.663445601),r:v=>200*v*Math.pow(P,.336554399),k:v=>25*v*(Math.pow(P,2.264101591)-1),t:v=>v*C,m:v=>v*C}; }
 /* peça da descrição: {id,q}, só o id, ou uma função que devolve um dos dois; sem peça vale um item T8 que tem a habilidade */

@@ -119,7 +119,7 @@ function nbPreDeBuild(b){
 }
 async function nbPublicar(b,bt){
   bt.disabled=true; bt.textContent="Publicando…";
-  try{ const o=JSON.parse(nbJson(b)); delete o.id;
+  try{ const o=JSON.parse(nbJson(b)); delete o.id; delete o.votos;
     const novo=await nbEnviar(b.id,o,false); if(!novo) throw 0; if(nbOpen===b.id) nbOpen=novo; nbSaveMine(nbMine().filter(x=>x.id!==b.id)); NB_REPO=null; await nbLoad(); nbRender(); }
   catch(e){ bt.disabled=false; bt.textContent="Falhou, tentar de novo"; }
 }
@@ -278,6 +278,8 @@ function nbCompCard(c){
     card.append(det); }
   return card;
 }
+/* a build como foi salva, sem o que a tela acrescenta a ela (de onde veio, arma sem tier, linha e nome calculados, e os campos de tela, que começam com _) */
+const nbJson=b=>{ const {local,cloud,repo,meu,user_id,wc,wc2,l,nome,...o}=b; return JSON.stringify(o,(k,v)=>k[0]==="_"?undefined:v,1); };
 function nbExport(b){ const a=el("a",{href:URL.createObjectURL(new Blob([nbJson(b)],{type:"application/json"})),download:b.id+".json"}); document.body.append(a); a.click(); a.remove();
   alert("Arquivo baixado. Para publicar: coloque-o na pasta builds/ do site e acrescente o nome em builds/index.json (veja builds/LEIA-ME.md)."); }
 
@@ -462,7 +464,8 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
       const ep=ePick(m.e,"Encantamento da peça",x=>por(m.t,Math.max(0,x))); [...ep.querySelectorAll(".ep-d")].forEach((b,x)=>{ if(!tem(m.t,x)) b.disabled=true; });
       bar.append(el("span",{class:"small",text:"Tier e encanto da peça"}),g,ep); return bar; };
     const notaIP=()=>{ const m=idInfo(sel[s]), q=QS[s]||1, x=skIP(sel[s],q); return el("p",{class:"muted small nb-base",role:"status",text:`Valores para T${m.t}${m.e?"."+m.e:""}, qualidade ${QNAME[q]}: IP ${x.ip}${x.ficha?`, com ${x.ficha} da sua ficha`:", sem especialização"}. Bônus de outras peças, comida e poção não entram.`}); };
-    const drawSk=()=>{ skRedraw=drawSk; spk.textContent=""; if(!sel[s]) return;
+    const drawSk=()=>{ /* mudou o encanto no quadro da esquerda: a busca acompanha, para a próxima peça não voltar ao encanto antigo */
+      const de=sel[s]; skRedraw=()=>{ const m=idInfo(sel[s]); if(m&&sel[s]!==de){ t.value=String(m.t); e.value=String(m.e); show(); } drawSk(); }; spk.textContent=""; if(!sel[s]) return;
       /* poção, comida e capa: o efeito vem junto com o item e não é escolhido */
       if(CONS_LAB[s]&&CONS_RE.test((idInfo(sel[s])||{}).c||"")){
         const auto=el("div",{class:"nb-autosk"});
@@ -479,7 +482,7 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
         const cards=el("div",{class:"nb-skc"}); list.forEach(v=>{ const on=(sk[s]||[])[i]===v;
           const b=el(eE?"div":"button",eE?{class:"nb-skcard on",title:"Cada arma tem um só E, ele vem com ela"}:{type:"button",class:"nb-skcard"+(on?" on":""),"aria-pressed":String(on)});
           const ic=el("span",{class:"nb-skic"}); ic.append(spellImg(v,"kx-sm",pc));
-          const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:spellName(v)}),el("small",{text:spellDesc(v,pc)})); b.append(ic,tx);
+          const tx=el("span",{class:"nb-sktx"}); tx.append(el("b",{text:spellName(v)}),el("small",{text:spellDesc(v,pc)||"O jogo não traz a descrição desta habilidade."})); b.append(ic,tx);
           if(!eE) b.addEventListener("click",()=>{ sk[s]=sk[s]||[]; sk[s][i]=on?undefined:v; draw(); drawSk(); });
           cards.append(b); });
         grp.append(cards); esc.append(grp); }); };
@@ -500,7 +503,9 @@ async function nbForm(pre){ if(!nbSrc||nbSrc!=="nos") return;
     [q,t,e].forEach(n=>n.addEventListener("input",show)); show(); q.focus({preventScroll:true}); };
   draw(); drawSets(); NB_REFRESH=()=>{ draw(); if(curPick) openPick(curPick[0],curPick[1]); };
   const err=el("p",{class:"nb-err small",hidden:true}), save=el("button",{type:"button",class:"bc-more nb-new",text:editando?"Salvar alterações":"Salvar build"});
-  save.addEventListener("click",()=>{ if(!nome.value.trim()||!SETS[0].sel.w){ err.hidden=false; err.textContent="Dê um nome à build e escolha pelo menos a arma."; return; }
+  /* o aviso do que falta some assim que o nome e a arma estão lá */
+  let falta=false; ["input","click"].forEach(ev=>body.addEventListener(ev,()=>{ if(falta&&nome.value.trim()&&SETS[0].sel.w){ falta=false; err.hidden=true; } }));
+  save.addEventListener("click",()=>{ if(!nome.value.trim()||!SETS[0].sel.w){ falta=true; err.hidden=false; err.textContent="Dê um nome à build e escolha pelo menos a arma."; return; }
     const b={id:editando?pre.edit.id:nbId(nome.value),t:nome.value.trim(),au:editando&&pre.edit.au||"",ks:[...K.st],k:[...K.st][0]||"",tg:[...T.st],desc:ds.value.trim(),data:new Date().toISOString().slice(0,10),votos:editando?(+pre.edit.votos||0):0};
     /* Set 1 = recomendado, Set 2 = alternativa (peças, e habilidades de arma/elmo/peito/botas) */
     const S1=SETS[0], S2=SETS[1], K2={};
