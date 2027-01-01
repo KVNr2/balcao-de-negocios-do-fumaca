@@ -36,7 +36,7 @@
       .catch(function (e) { erro = "Não consegui carregar as contas (" + e.message + ")."; })
       .then(function () { return get("acesso_lista?select=discord_id,ign,email,criado_em&order=criado_em.desc"); })
       .then(function (r) { emails = r || []; emErro = ""; }).catch(function (e) { emErro = "Não consegui carregar os e-mails do Discord (" + e.message + ")."; })
-      .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=neq.lida&order=id.desc&limit=100"); })
+      .then(function () { return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=neq.lida&order=id.desc&limit=300"); })
       .then(function (r) { portais = r || []; poErro = ""; return get("avalon_leitura?select=id,de,para,dados,por,criado_em&dados->>motivo=eq.lida&order=id.desc&limit=1000"); })
       .then(function (r) { lidos = r || []; }).catch(function (e) { poErro = "Não consegui carregar os portais sem tempo (" + e.message + ")."; })
       .then(function () { return get("avalon_atalho?select=resultado,por,criado_em&order=id.desc&limit=1000"); })
@@ -71,7 +71,7 @@
     nome_sem_tempo: ["Leu o mapa, não o tempo", "O nome foi reconhecido, mas o tempo para fechar não.", "Precisa melhorar a leitura. O print fica no PC da pessoa: ocr-auto-semtempo.png."],
     leu_outro_portal: ["Leu outro portal", "O mouse estava em cima de outro portal.", "Nada a corrigir."],
     jogo_sem_foco: ["Jogo fora da frente", "O Albion não era a janela da frente.", "Nada a corrigir."],
-    longe_do_portal: ["Nenhum portal por perto", "O programa não conhece portal a menos de 60 m de onde a pessoa estava.", "Conferir a posição do portal nesse mapa."],
+    longe_do_portal: ["Nenhum portal por perto", "O programa não conhece portal a menos de 20 m de onde a pessoa estava.", "Conferir a posição do portal nesse mapa."],
     captura_falhou: ["A foto da tela falhou", "O Windows não entregou a imagem da tela.", "Ver o PC da pessoa."],
     leitor_falhou: ["O leitor de texto falhou", "O leitor do Windows deu erro.", "Ver o erro abaixo e o PC da pessoa."],
     atalho_lendo: ["Atalho em uso", "A leitura pelo atalho estava acontecendo na mesma hora.", "Nada a corrigir."],
@@ -103,6 +103,25 @@
         return '<div class="conta"><div><div class="nome">' + esc(pessoa(u)) + '</div><div class="mail" style="word-break:normal">' + por[u].length + (por[u].length === 1 ? " uso, em " : " usos, o último em ") + data(por[u][0].criado_em) + "<br>" + esc(conta(por[u])) + "</div></div></div>";
       }).join("") + "</div>" : "");
   }
+  /* até a 3.0.4, quem leu o nome só nas fotos guardadas saía como "não apareceu" ou "ilegível" */
+  function motivo(d) { return (d.fotos || {}).nome && ["sem_caixinha", "caixinha_ilegivel"].indexOf(d.motivo) >= 0 ? "nome_sem_tempo" : d.motivo; }
+  /* o mesmo portal (os dois lados são um só) com o tempo lido ou já sabido, até 2 min antes ou depois: a Rede não ficou sem ele */
+  function salvoPerto(r) {
+    var t = new Date(r.criado_em).getTime(), m = null;
+    lidos.forEach(function (x) {
+      var s = (new Date(x.criado_em).getTime() - t) / 1000;
+      if ((x.de === r.de && x.para === r.para || x.de === r.para && x.para === r.de) && Math.abs(s) <= 120 && (m === null || Math.abs(s) < Math.abs(m))) m = s;
+    });
+    return m;
+  }
+  /* quantas travessias tiveram o tempo lido, da versão mais nova para a mais velha; a versão de teste ("3.0.5 ocr-1") conta à parte */
+  function porVersao(leu, falhou) {
+    var v = {}, soma = function (d, k) { var n = d.versao || "?"; v[n] = v[n] || { leu: 0, falhou: 0 }; v[n][k]++; };
+    leu.forEach(function (o) { soma(o.d, "leu"); }); falhou.forEach(function (r) { soma(r.dados || {}, "falhou"); });
+    return Object.keys(v).sort(function (a, b) { return b.localeCompare(a, "pt-BR", { numeric: true }); }).slice(0, 4).map(function (n) {
+      var t = v[n].leu + v[n].falhou; return n + ": " + v[n].leu + " de " + t + " (" + Math.round(100 * v[n].leu / t) + "%)";
+    }).join("; ");
+  }
   function htmlPortais() {
     var q = busca.trim().toLowerCase(), pessoa = function (u) { var c = contas.filter(function (x) { return x.user_id === u; })[0], e = c && emails.filter(function (x) { return x.email === String(c.email).toLowerCase(); })[0]; return e ? e.ign : c ? c.nome || c.email : "conta apagada"; };
     var mapa = function (m) { return mapas && mapas[m] ? mapas[m].replace(/ - /g, "-") + " (" + m + ")" : m; };
@@ -110,20 +129,20 @@
     var conta = function (o) { return Object.keys(PAS).filter(function (k) { return o && +o[k]; }).map(function (k) { return +o[k] + " " + PAS[k]; }).join(", "); };
     var lst = function (v) { return Array.isArray(v) ? v.map(String).join(" | ") : ""; };
     var ac = lidos.map(function (r) { return { r: r, d: r.dados || {}, quem: pessoa(r.por), par: mapa(r.de) + " → " + mapa(r.para) }; });
-    var leu = ac.filter(function (o) { return (o.d.leu || {}).como !== "sabida"; }), falhou = portais.filter(function (r) { return (r.dados || {}).fotos; }).length, tot = leu.length + falhou, por = {};
+    var leu = ac.filter(function (o) { return (o.d.leu || {}).como !== "sabida"; }), falharam = portais.filter(function (r) { return (r.dados || {}).fotos; }), tot = leu.length + falharam.length, por = {}, salvos = falharam.filter(function (r) { return salvoPerto(r) !== null; }).length;
     leu.forEach(function (o) { var k = (o.d.leu || {}).como; por[k] = (por[k] || 0) + 1; });
     var resumo = tot ? '<p class="mail" style="word-break:normal"><b>O tempo foi lido em ' + leu.length + " de " + tot + " travessias (" + Math.round(100 * leu.length / tot) + "%).</b> " +
-      Object.keys(COMO).filter(function (k) { return por[k]; }).map(function (k) { return por[k] + " " + COMO[k]; }).join(", ") + (ac.length > leu.length ? ". Fora da conta: " + (ac.length - leu.length) + (ac.length - leu.length === 1 ? " travessia em que" : " travessias em que") + " o tempo já estava na Rede" : "") + "." + (portais.length >= 100 || lidos.length >= 1000 ? " Só os registros mais novos entram na conta." : "") + "</p>" : "";
+      Object.keys(COMO).filter(function (k) { return por[k]; }).map(function (k) { return por[k] + " " + COMO[k]; }).join(", ") + (ac.length > leu.length ? ". Fora da conta: " + (ac.length - leu.length) + (ac.length - leu.length === 1 ? " travessia em que" : " travessias em que") + " o tempo já estava na Rede" : "") + "." + (portais.length >= 300 || lidos.length >= 1000 ? " Só os registros mais novos entram na conta." : "") + "<br>Por versão, da mais nova: " + esc(porVersao(leu, falharam)) + "." + (salvos ? "<br>" + salvos + (salvos === 1 ? " das travessias sem tempo não deixou" : " das travessias sem tempo não deixaram") + " a Rede sem ele: o tempo do mesmo portal entrou por outra leitura, até 2 minutos antes ou depois." : "") + "</p>" : "";
     var acertos = ac.filter(function (o) { return !q || (o.quem + " " + o.par).toLowerCase().indexOf(q) >= 0; }).slice(0, 100);
     var htmlAcertos = acertos.length ? '<div class="acoes" style="margin:16px 0"><button data-a="acertos" aria-expanded="' + verAcertos + '">' + (verAcertos ? "Esconder" : "Ver") + " acertos (" + acertos.length + (acertos.length === 100 ? " mais novos" : "") + ')</button></div>' + (verAcertos ? '<div class="lista">' + acertos.map(function (o) {
       return '<div class="conta"><div><div class="nome">' + esc(lidosTxt(o.d)) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' + fotosTxt(o.d) + "<span>Tela " + esc((o.d.tela || []).join(" x ")) + ", versão " + esc(o.d.versao || "?") + "</span></div></div></div>";
     }).join("") + "</div>" : "") : "";
     return '<h2>Portais sem tempo</h2><p class="mail">Alguém atravessou um portal da Estrada e o tempo para fechar não foi lido. Os registros somem em 30 dias.</p>' + resumo + (poErro ? '<div class="msg">' + esc(poErro) + "</div>" : "") +
       '<div class="lista">' + (l.length ? l.map(function (o) {
-        var d = o.d, m = MOT[d.motivo] || [d.motivo || "Motivo desconhecido", "", ""], f = conta(d.fim), li = lst(d.linhas), le = lst(d.lidos);
+        var d = o.d, sp = salvoPerto(o.r), j = d.jogo || {}, m = MOT[motivo(d)] || [d.motivo || "Motivo desconhecido", "", ""], f = conta(d.fim), li = lst(d.linhas), le = lst(d.lidos);
         return '<div class="conta"><div><div class="nome">' + esc(m[0]) + '</div><div class="mail" style="word-break:normal">' + esc(o.quem) + ", " + data(o.r.criado_em) + "<br>" + esc(o.par) + '</div><div class="info">' +
-          (m[1] ? '<span style="color:var(--parch-2);font-size:15px">' + esc(m[1]) + " <b>" + esc(m[2]) + "</b></span>" : "") + (f ? "<span>No último minuto: " + esc(f) + "</span>" : "") + (li ? "<span>Texto lido: " + esc(li) + "</span>" : "") +
-          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + fotosTxt(d) + "<span>Tela " + esc((d.tela || []).join(" x ")) + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
+          (m[1] ? '<span style="color:var(--parch-2);font-size:15px">' + esc(m[1]) + " <b>" + esc(m[2]) + "</b></span>" : "") + (sp !== null ? "<span>A Rede não ficou sem o tempo deste portal: ele entrou por outra leitura, " + Math.round(Math.abs(sp)) + " s " + (sp < 0 ? "antes" : "depois") + ".</span>" : "") + (f ? "<span>No último minuto: " + esc(f) + "</span>" : "") + (li ? "<span>Texto lido: " + esc(li) + "</span>" : "") +
+          (le ? "<span>Mapas lidos: " + esc(le) + "</span>" : "") + (d.erro ? "<span>Erro: " + esc(d.erro) + "</span>" : "") + fotosTxt(d) + "<span>Tela " + esc((d.tela || []).join(" x ")) + (j.escala ? ", tamanho da caixinha no programa " + Math.round(100 * j.escala) + "%" : "") + ", versão " + esc(d.versao || "?") + "</span></div></div></div>";
       }).join("") : '<div class="vazio">' + (portais.length ? "Nenhum relato nesta busca." : "Nenhum relato até agora.") + "</div>") + "</div>" + htmlAcertos + htmlAtalho(pessoa);
   }
 
